@@ -6,6 +6,22 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- `NumericKeys<any>` now resolves to `any` instead of `string`, so an adapter typed with a concrete entity (e.g. `VSRepoMikroOrmAdapter<Book>`) is assignable to `VSRepoAdapter` / `VSRepoAdapter<any>` again
+- `NumericKeys` no longer includes `undefined` in its union when the entity has optional fields (e.g. `NumericKeys<{ id: number; pages?: number }>` is `"id" | "pages"`, it was `"id" | "pages" | undefined`), so `undefined` is no longer accepted as the `field` of `increment`, `decrement`, `multiply`, `divide`, `sum`, `average`, `min` and `max`
+
+## [Unreleased] (Português)
+
+### Corrigido
+
+- `NumericKeys<any>` agora resolve para `any` em vez de `string`, então um adapter tipado com uma entidade concreta (ex.: `VSRepoMikroOrmAdapter<Book>`) volta a ser atribuível a `VSRepoAdapter` / `VSRepoAdapter<any>`
+- `NumericKeys` não inclui mais `undefined` na união quando a entidade tem campos opcionais (ex.: `NumericKeys<{ id: number; pages?: number }>` é `"id" | "pages"`, antes era `"id" | "pages" | undefined`), então `undefined` deixa de ser aceito como `field` de `increment`, `decrement`, `multiply`, `divide`, `sum`, `average`, `min` e `max`
+
+---
+
 ## [3.0.0-dev.7] - 2026-11-21
 
 ### Added

@@ -20,3 +20,5 @@ linkedin/
 vsrepo-*.tgz
 
 coverage
+
+*.patch
