@@ -46,7 +46,7 @@ Esta é a coisa mais importante a acertar antes de abrir uma Issue ou um PR.
 | **core (`vsrepo`)**      | A classe de repository, os decorators `@DynamicMethod`/`@QueryMethod`, o engine de parsing de nomes, os query builders, transações, soft-delete, tratamento de erros, logging, e o próprio contrato `VSRepoAdapter`. |
 | **adapter**              | Tudo que é específico de ORM: traduzir um `VSRepoWhere` no `where`/`include` do Prisma, mapear erros do driver, a sintaxe de placeholders, `runInTransaction`.                                                       |
 
-O core **nunca importa um ORM**. O suporte a Prisma 7 e Drizzle é distribuído como pacotes separados exatamente para o core poder continuar agnóstico de ORM:
+O core **nunca importa um ORM**. O suporte a Prisma 7, Drizzle e MikroORM é distribuído como pacotes separados exatamente para o core poder continuar agnóstico de ORM:
 
 - [Escrevendo seu próprio adapter](./docs/writing-an-adapter.pt-BR.md) — o contrato, método a método
 - [Publicando um adapter](./docs/writing-an-adapter.pt-BR.md#publicando-um-adapter) — publicando o seu em qualquer escopo, e o checklist para um `@vsrepo/*-adapter` oficial

@@ -111,6 +111,7 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 | [Query builder](./docs/query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução, incluindo paginação, visibilidade de soft-delete e transações.                                 |
 | [Raw query builder](./docs/raw-query-builder.pt-BR.md)                   | A API fluente `createRawQueryBuilder()` para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs (`with`/`withRecursive`).       |
 | [Transações](./docs/transactions.pt-BR.md)                               | Rodando vários repositories na mesma transação nativa do ORM.                                                                                                                   |
+| [Integração com NestJS](./docs/nestjs.pt-BR.md)                          | O módulo `@vsrepo/nestjs`: registrar o adapter uma vez, injetar repositories, vários bancos e `@Transactional()`.                                                               |
 | [Tipos utilitários](./docs/utility-types.pt-BR.md)                       | Os tipos utilitários exportados (`InferMethodType`, `InferMethodReturn`, `KeysOfType`, ...) e onde cada um é usado.                                                             |
 | [Escrevendo seu próprio adapter](./docs/writing-an-adapter.pt-BR.md)     | Do que um adapter é responsável, e como implementar o contrato `VSRepoAdapter` para um novo ORM ou banco.                                                                       |
 | [Tratamento de erros](./docs/error-handling.pt-BR.md)                    | `VSRepoError`, `VSRepoErrorType`, e `VSRepoAdapterError`/`AdapterErrorCode`.                                                                                                    |
@@ -125,12 +126,13 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 
 O VSRepository é **agnóstico de ORM por design**: o pacote core (`vsrepo`) traz apenas a classe de repository, os decoradores, o engine de parsing de nomes, o tratamento de erros e o logging — nenhum adapter de produção. O suporte a ORM vive em pacotes `@vsrepo/*-adapter` separados e versionados de forma independente, então cada um pode acompanhar o ciclo de releases do seu próprio ORM.
 
-| Adapter                               | Status                                                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prisma 7 (`@vsrepo/prisma7-adapter`)  | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                             |
-| Drizzle (`@vsrepo/drizzle-adapter`)   | 🔵 **Alpha** — `npm i @vsrepo/drizzle-adapter@alpha`. A API ainda pode mudar. [Repositório](https://github.com/jaobrabo123/VSRepoDrizzleAdapter). |
-| Outros ORMs (Prisma 8, TypeORM, etc.) | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                    |
-| Adapters customizados                 | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                     |
+| Adapter                                | Status                                                                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                              |
+| Drizzle (`@vsrepo/drizzle-adapter`)    | 🔵 **Alpha** — `npm i @vsrepo/drizzle-adapter@alpha`. A API ainda pode mudar. [Repositório](https://github.com/jaobrabo123/VSRepoDrizzleAdapter).  |
+| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟠 **Em desenvolvimento** — ainda não publicado no npm. Feito sobre o MikroORM 7. [Código](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
+| Outros ORMs (Prisma 8, TypeORM, etc.)  | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                     |
+| Adapters customizados                  | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                      |
 
 O status completo e como instalar cada um: [Status dos adapters](./docs/adapters.pt-BR.md). Para publicar o seu, veja [Publicando o seu próprio adapter](./docs/writing-an-adapter.pt-BR.md#publicando-o-seu-próprio-adapter).
 

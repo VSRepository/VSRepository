@@ -46,7 +46,7 @@ This is the single most important thing to get right before opening an Issue or 
 | **core (`vsrepo`)**     | The repository class, the `@DynamicMethod`/`@QueryMethod` decorators, the name-parsing engine, the query builders, transactions, soft-delete, error handling, logging, and the `VSRepoAdapter` contract itself. |
 | **adapter**             | Anything ORM-specific: translating a `VSRepoWhere` into a Prisma `where`/`include`, mapping driver errors, the placeholder syntax, `runInTransaction`.                                                          |
 
-The core **never imports an ORM**. Support for Prisma 7 and Drizzle ships as separate packages precisely so the core can stay ORM-agnostic:
+The core **never imports an ORM**. Support for Prisma 7, Drizzle and MikroORM ships as separate packages precisely so the core can stay ORM-agnostic:
 
 - [Writing your own adapter](./docs/writing-an-adapter.md) — the contract, method by method
 - [Publishing an adapter](./docs/writing-an-adapter.md#publishing-an-adapter) — publishing your own under any scope, and the checklist for an official `@vsrepo/*-adapter`
