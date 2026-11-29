@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.8] - 2026-11-29
 
 ### Fixed
 
@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 - Documented the NestJS integration ([`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS)): new [NestJS integration](./docs/nestjs.md) guide, an "Integrations" section in the README, and a pointer from the Transactions guide to `@Transactional()`
 - Added the MikroORM adapter ([`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter), in development) to the adapter status in the README and in the Adapter status guide, and to the list of separate adapter packages in CONTRIBUTING
 
-## [Unreleased] (Português)
+## [3.0.0-dev.8] - 2026-11-29 (Português)
 
 ### Corrigido
 
