@@ -97,4 +97,8 @@ await userRepository.transaction(async tx => {
 });
 ```
 
+## Transações no NestJS
+
+Em uma aplicação NestJS, o módulo [`@vsrepo/nestjs`](./nestjs.pt-BR.md) adiciona um decorator `@Transactional()`: todo repository chamado enquanto o método decorado executa usa a mesma transação, sem precisar passar `{ db: tx }`. Veja [Integração com NestJS](./nestjs.pt-BR.md#transações).
+
 [⬆️ Voltar ao topo](#top)

@@ -8,6 +8,8 @@ import { NumericLike } from "./numeric-like.type.js";
  *
  * @publicApi
  */
-export type NumericKeys<T> = {
-    [P in keyof T]: NonNullable<UnwrapReference<T[P]>> extends NumericLike ? P : never;
-}[keyof T];
+export type NumericKeys<T> = 0 extends 1 & T
+    ? any
+    : {
+          [P in keyof T]-?: NonNullable<UnwrapReference<T[P]>> extends NumericLike ? P : never;
+      }[keyof T];

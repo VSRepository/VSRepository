@@ -6,6 +6,32 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [3.0.0-dev.8] - 2026-11-29
+
+### Fixed
+
+- `NumericKeys<any>` now resolves to `any` instead of `string`, so an adapter typed with a concrete entity (e.g. `VSRepoMikroOrmAdapter<Book>`) is assignable to `VSRepoAdapter` / `VSRepoAdapter<any>` again
+- `NumericKeys` no longer includes `undefined` in its union when the entity has optional fields (e.g. `NumericKeys<{ id: number; pages?: number }>` is `"id" | "pages"`, it was `"id" | "pages" | undefined`), so `undefined` is no longer accepted as the `field` of `increment`, `decrement`, `multiply`, `divide`, `sum`, `average`, `min` and `max`
+
+### Documentation
+
+- Documented the NestJS integration ([`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS)): new [NestJS integration](./docs/nestjs.md) guide, an "Integrations" section in the README, and a pointer from the Transactions guide to `@Transactional()`
+- Added the MikroORM adapter ([`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter), in development) to the adapter status in the README and in the Adapter status guide, and to the list of separate adapter packages in CONTRIBUTING
+
+## [3.0.0-dev.8] - 2026-11-29 (Português)
+
+### Corrigido
+
+- `NumericKeys<any>` agora resolve para `any` em vez de `string`, então um adapter tipado com uma entidade concreta (ex.: `VSRepoMikroOrmAdapter<Book>`) volta a ser atribuível a `VSRepoAdapter` / `VSRepoAdapter<any>`
+- `NumericKeys` não inclui mais `undefined` na união quando a entidade tem campos opcionais (ex.: `NumericKeys<{ id: number; pages?: number }>` é `"id" | "pages"`, antes era `"id" | "pages" | undefined`), então `undefined` deixa de ser aceito como `field` de `increment`, `decrement`, `multiply`, `divide`, `sum`, `average`, `min` e `max`
+
+### Documentação
+
+- Documentada a integração com NestJS ([`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS)): novo guia de [Integração com NestJS](./docs/nestjs.pt-BR.md), uma seção "Integrações" no README e uma referência do guia de Transações ao `@Transactional()`
+- Adicionado o adapter do MikroORM ([`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter), em desenvolvimento) ao status dos adapters no README e no guia de Status dos adapters, e à lista de pacotes de adapters separados no CONTRIBUTING
+
+---
+
 ## [3.0.0-dev.7] - 2026-11-21
 
 ### Added
