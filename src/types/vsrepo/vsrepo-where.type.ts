@@ -1,6 +1,8 @@
 import { DecimalLike } from "../utils/decimal-like.type.js";
 import { FieldKind, FieldType } from "../utils/field-kind.type.js";
 
+type VSRepoNullable<V> = undefined extends V ? V | null : V;
+
 /**
  * Operators available to filter a single scalar field's value.
  *
@@ -10,7 +12,7 @@ export type VSRepoFieldOperators<V> = {
     /** Matches records where the field equals `V`. */
     equals?: V;
     /** Negates the given value or operator object. */
-    not?: V | VSRepoFieldOperators<V>;
+    not?: VSRepoNullable<V> | VSRepoFieldOperators<V>;
 } & (NonNullable<V> extends infer U
     ? (U extends number | bigint | Date | DecimalLike
           ? {
@@ -37,17 +39,17 @@ export type VSRepoFieldOperators<V> = {
         ? {}
         : {
               /** Matches records where the field is one of the given values. */
-              in?: V[];
+              in?: NonNullable<V>[];
               /** Matches records where the field is none of the given values. */
-              notIn?: V[];
+              notIn?: NonNullable<V>[];
               /** Matches records where the field is greater than the given value. */
-              gt?: V;
+              gt?: NonNullable<V>;
               /** Matches records where the field is greater than or equal to the given value. */
-              gte?: V;
+              gte?: NonNullable<V>;
               /** Matches records where the field is less than the given value. */
-              lt?: V;
+              lt?: NonNullable<V>;
               /** Matches records where the field is less than or equal to the given value. */
-              lte?: V;
+              lte?: NonNullable<V>;
           });
 
 /**
@@ -56,7 +58,7 @@ export type VSRepoFieldOperators<V> = {
  *
  * @publicApi
  */
-export type VSRepoFieldWhere<V> = V | VSRepoFieldOperators<V>;
+export type VSRepoFieldWhere<V> = VSRepoNullable<V> | VSRepoFieldOperators<V>;
 
 /**
  * Field-level filters for an entity, without the top-level `AND`/`OR`/`NOT`
