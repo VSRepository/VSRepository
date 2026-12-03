@@ -148,6 +148,19 @@ await invoiceRepository.transaction(async tx => {
 
 `setDb()` returns the builder itself, so it can be chained (`qb.setDb(tx).execute()`). It's also handy together with `clone()` to run the same query against another client without touching the original builder.
 
+## ORM-specific options with `adapterOptions()`
+
+`adapterOptions(options)` sets ORM-specific options that are forwarded untouched to `adapter.query()` when `execute()` runs, and are kept by `clone()`. What it accepts depends on the adapter you use (see [`adapterOptions`](./base-methods.md#adapteroptions)).
+
+```typescript
+await invoiceRepository
+    .createRawQueryBuilder()
+    .select("*")
+    .from("invoice")
+    .adapterOptions({ timeoutMs: 5_000 })
+    .execute();
+```
+
 ## Reusing and cloning a builder
 
 `clone()` returns an independent builder with the same clauses (including any CTEs) and `db`. Changes made to either one afterwards don't affect the other:

@@ -222,14 +222,25 @@ The record is fetched with the `select`/`relations` from the options, so load th
 
 Most methods accept an options object as their last argument, with a shape that depends on the method:
 
-| Type                                      | Fields                                                                                       | Used by                                                                                                                                                                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — the read methods, which also apply `defaultOrdering` unless `order` is passed.                                                        |
-| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`                                       | Single-record methods that return an `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., the `*Returning` methods and the soft-delete single-record methods.         |
-| `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `mergeConfig` | `merge`, `combine` — the same fetch options as `MethodOptions`, plus `mergeConfig`.                                                                                                                              |
-| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`                                                                                  | Methods that don't return a shaped `Entity` — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, the `*Many` numeric methods and the soft-delete batch methods. |
+| Type                                      | Fields                                                                                                         | Used by                                                                                                                                                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — the read methods, which also apply `defaultOrdering` unless `order` is passed.                                                        |
+| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Single-record methods that return an `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., the `*Returning` methods and the soft-delete single-record methods.         |
+| `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`, `mergeConfig` | `merge`, `combine` — the same fetch options as `MethodOptions`, plus `mergeConfig`.                                                                                                                              |
+| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`, `adapterOptions`                                                                                  | Methods that don't return a shaped `Entity` — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, the `*Many` numeric methods and the soft-delete batch methods. |
 
-`createMany` and `createManyReturning` also accept `ignoreConflicts`. `transaction`, `query` and `getDbClient` accept their own options or none at all.
+`createMany` and `createManyReturning` also accept `ignoreConflicts`. `transaction`, `query` and `getDbClient` accept their own options or none at all (`transaction` and `query` also accept `adapterOptions`).
+
+#### `adapterOptions`
+
+Every options type above accepts `adapterOptions`: ORM-specific options that the core doesn't interpret and forwards untouched to the adapter method behind the call (for instance, a lock mode or a load strategy). What it accepts is defined by **the adapter you use**, which declares the type through the `adapterOptions` field of its `OrmTypes` and documents each field — check its README.
+
+```typescript
+await bookRepository.findOne({ id: 1 }, { adapterOptions: { lockMode: "optimistic", lockVersion: 3 } });
+```
+
+- The type comes from the third generic of the repository (`VSRepository<Entity, PKType, OrmTypes>`). Without it, `adapterOptions` is `any`.
+- It is a single object shared by all methods: the adapter's documentation says which fields each method honors, and a field that doesn't apply to a method is ignored by it.
 
 ---
 
@@ -292,9 +303,9 @@ await userRepository.multiply("balance", 2, { id: "user-1" }); // balance = bala
 await userRepository.divide("balance", 4, { id: "user-1" }); // balance = balance / 4
 ```
 
-All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`) as their last argument.
+All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`) as their last argument.
 
-Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns `{ count }`, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`):
+Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns `{ count }`, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
 await productRepository.incrementMany("stock", 10, { category: "books" }); // { count: 42 }
@@ -311,7 +322,7 @@ await userRepository.min("balance");
 await userRepository.max("balance");
 ```
 
-All four return `number | null` — `null` when no record matches, mirroring SQL's `SUM()`/`AVG()`/`MIN()`/`MAX()`, which return `NULL` (not `0`) over an empty set. They accept `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db` only — no `select`/`relations`, since the result is a plain number, not a shaped `Entity`).
+All four return `number | null` — `null` when no record matches, mirroring SQL's `SUM()`/`AVG()`/`MIN()`/`MAX()`, which return `NULL` (not `0`) over an empty set. They accept `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db` and `adapterOptions` only — no `select`/`relations`, since the result is a plain number, not a shaped `Entity`).
 
 Both groups respect soft-delete/`see` the same way every other base method does — `sum("balance")` only totals non-deleted records by default, pass `{ see: "all" }` or `{ see: "removed" }` to change that.
 

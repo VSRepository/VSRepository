@@ -49,6 +49,22 @@ The contract is the abstract class `VSRepoAdapter<T>`. Every instance method bel
 
 `AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
 
+### Supporting `adapterOptions`
+
+Callers can pass an `adapterOptions` object in the options of any method (and in `query()`, `transaction()` and the query builders). The core never interprets it: it reaches your method as `options.adapterOptions`, in `AdapterMethodOptions`, `AdapterQueryOptions` and `VSRepoTransactionOptions`, typed as `any` on the contract. Use it for what is specific to your ORM and has no generic equivalent (lock modes, load strategies, query hints...). To support it:
+
+1. Declare the type in the adapter's `OrmTypes`, so callers get it type-checked through `VSRepository<Entity, PKType, OrmTypes>`.
+2. Read `options.adapterOptions` in the methods that make use of it, and ignore the fields that don't apply to a given method.
+3. Document every field in your README/JSDoc, saying which methods honor it.
+
+```typescript
+export type MyOrmTypes = {
+    dbClient: MyClient;
+    dbTransaction: MyTransaction;
+    adapterOptions?: { lockMode?: "optimistic" | "pessimistic"; lockVersion?: number };
+};
+```
+
 The optional `getPkName()` lets the adapter declare the entity's primary-key field to the repository. When instantiating a `VSRepository`, you can omit `pkName` from the constructor config and it will be read from `adapter.getPkName()`. If you omit it and the adapter doesn't implement `getPkName()`, the constructor throws a `VSRepoError`.
 
 The optional static `setGlobalConfig(config)` hook is for defaults owned by the adapter implementation, such as a database client, schema or logging configuration. The core does not call this method automatically and does not interpret `config`; the adapter defines its shape and behavior. Call it on the adapter class before creating adapter instances:
