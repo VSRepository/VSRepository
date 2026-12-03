@@ -35,6 +35,7 @@ export {
 // Public types
 export type { VSRepoConfig } from "./types/vsrepo/vsrepo-config.type.js";
 export type { VSRepoOrmTypes } from "./types/vsrepo/vsrepo-orm-types.type.js";
+export type { VSRepoAdapterOptions } from "./types/vsrepo/vsrepo-adapter-options.type.js";
 export type {
     VSRepoWhere,
     VSRepoWherePlain,

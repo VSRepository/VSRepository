@@ -5,6 +5,7 @@ import { OrderTuple } from "../../types/utils/order-tuple.type.js";
 import { SortDirection } from "../../types/utils/ordering.type.js";
 import { VSRawQueryBuilderCteQuery } from "../../types/vsrepo/vs-raw-query-builder-cte-query.type.js";
 import { VSRawQueryBuilderTarget } from "../../types/vsrepo/vs-raw-query-builder-target.type.js";
+import { VSRepoAdapterOptions } from "../../types/vsrepo/vsrepo-adapter-options.type.js";
 import { VSRepoOrmTypes } from "../../types/vsrepo/vsrepo-orm-types.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
@@ -66,6 +67,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     private orderByClauses: VSSql[] = [];
     private limitValue?: number;
     private offsetValue?: number;
+    private adapterOptionsValue?: any;
 
     /**
      * @internal
@@ -100,8 +102,8 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         return VSSql.raw(value);
     }
 
-    private newSubBuilder(): VSRawQueryBuilder<OrmTypes> {
-        return new VSRawQueryBuilder<OrmTypes>(this.db, this.adapter, this.logger);
+    private newSubBuilder(): VSRawQueryBuilder<VSRepoOrmTypes> {
+        return new VSRawQueryBuilder(this.db, this.adapter, this.logger);
     }
 
     private resolveSubquery(value: VSRawQueryBuilder | ((sub: VSRawQueryBuilder) => VSRawQueryBuilder | VSSql)): VSSql {
@@ -394,7 +396,17 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         return this;
     }
 
-    /** Returns an independent builder with the same clauses and `db`. */
+    /**
+     * Sets the ORM-specific options forwarded to the adapter when the query runs, replacing any
+     * previous `adapterOptions`.
+     */
+    adapterOptions(adapterOptions: VSRepoAdapterOptions<OrmTypes>): this {
+        this.adapterOptionsValue = adapterOptions;
+
+        return this;
+    }
+
+    /** Returns an independent builder with the same clauses, `db` and `adapterOptions`. */
     clone(): VSRawQueryBuilder<OrmTypes> {
         const copy = new VSRawQueryBuilder<OrmTypes>(this.db, this.adapter, this.logger);
 
@@ -410,6 +422,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         copy.limitValue = this.limitValue;
         copy.offsetValue = this.offsetValue;
         copy.distinctSelectMode = this.distinctSelectMode;
+        copy.adapterOptionsValue = this.adapterOptionsValue;
 
         return copy;
     }
@@ -495,6 +508,11 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
         this.logger.logDebug(`Running VSRawQueryBuilder's 'execute':`, { query: text, args });
 
-        return await this.adapter.query<T>(text, { args, db: this.db, modifying: false });
+        return await this.adapter.query<T>(text, {
+            args,
+            db: this.db,
+            modifying: false,
+            adapterOptions: this.adapterOptionsValue,
+        });
     }
 }

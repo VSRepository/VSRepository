@@ -69,7 +69,7 @@ type ExactRelationOptions<S, F> = S extends object
 
 /**
  * Applies `ExactSpec` to `select` and `relations` and `ExactRelationsOptions` to `relationsOptions`;
- * `see`/`db` pass through, unknown keys become `never`.
+ * `see`/`db`/`adapterOptions` pass through, unknown keys become `never`.
  */
 type ExactOptions<O, E> = {
     [K in keyof O]: K extends "select"
@@ -78,7 +78,7 @@ type ExactOptions<O, E> = {
           ? ExactSpec<O[K], VSRepoRelations<E>>
           : K extends "relationsOptions"
             ? ExactRelationsOptions<O[K], E>
-            : K extends "see" | "db"
+            : K extends "see" | "db" | "adapterOptions"
               ? O[K]
               : never;
 };

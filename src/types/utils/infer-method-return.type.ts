@@ -13,6 +13,7 @@ type InferMethodReturnOptions = {
     relationsOptions?: object | undefined;
     see?: SeeMode | undefined;
     db?: unknown;
+    adapterOptions?: unknown;
 };
 
 /** Flattens an intersection into a single object type (keeps modifiers). */

@@ -10,4 +10,6 @@ export type AdapterQueryOptions = {
     db?: any;
     /** Whether the statement modifies data (`INSERT`/`UPDATE`/`DELETE`). */
     modifying?: boolean;
+    /** ORM-specific options forwarded from the caller's `adapterOptions`. */
+    adapterOptions?: any;
 };

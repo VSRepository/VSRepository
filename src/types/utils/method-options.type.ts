@@ -6,6 +6,7 @@ import { VSRepoSelect } from "../vsrepo/vsrepo-select.type.js";
 import { ClientOrTransaction } from "./client-or-transaction.type.js";
 import { Pagination } from "./pagination.type.js";
 import { Ordering } from "./ordering.type.js";
+import { VSRepoAdapterOptions } from "../vsrepo/vsrepo-adapter-options.type.js";
 
 /**
  * Options accepted by the repository methods that return entities.
@@ -33,4 +34,8 @@ export type MethodOptions<T, K extends VSRepoOrmTypes = VSRepoOrmTypes> = {
     pagination?: Pagination;
     /** Ordering to apply to the query. Overrides the repository's `defaultOrdering`. */
     order?: Ordering<T>;
+    /**
+     * ORM-specific options forwarded as-is to the adapter (e.g. lock mode, load strategy).
+     */
+    adapterOptions?: VSRepoAdapterOptions<K>;
 };

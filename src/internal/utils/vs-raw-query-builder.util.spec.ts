@@ -996,6 +996,41 @@ describe("VSRawQueryBuilder", () => {
         });
     });
 
+    describe("adapterOptions", () => {
+        const adapterOptions = { timeout: 10 };
+
+        it("should forward adapterOptions to adapter.query when executing", async () => {
+            vi.spyOn(adapter, "query").mockResolvedValue([]);
+            vi.spyOn(logger, "logDebug").mockReturnValue(undefined);
+
+            await qb.from("user").adapterOptions(adapterOptions).execute();
+
+            expect(adapter.query).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ adapterOptions }));
+        });
+
+        it("should keep the adapterOptions in the clone without sharing later changes with the original", async () => {
+            vi.spyOn(adapter, "query").mockResolvedValue([]);
+            vi.spyOn(logger, "logDebug").mockReturnValue(undefined);
+
+            const qb2 = qb.from("user").adapterOptions({ a: 1 }).clone();
+            qb2.adapterOptions({ a: 2 });
+
+            await qb.execute();
+            await qb2.execute();
+
+            expect(adapter.query).toHaveBeenNthCalledWith(
+                1,
+                expect.any(String),
+                expect.objectContaining({ adapterOptions: { a: 1 } }),
+            );
+            expect(adapter.query).toHaveBeenNthCalledWith(
+                2,
+                expect.any(String),
+                expect.objectContaining({ adapterOptions: { a: 2 } }),
+            );
+        });
+    });
+
     describe("execute", () => {
         it("should run a query with the provided args", async () => {
             const resolved = [{ a: 1 }, { b: 2 }];

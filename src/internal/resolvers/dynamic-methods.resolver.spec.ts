@@ -209,6 +209,65 @@ describe("DynamicMethodsResolver", () => {
             expect(adapter.findMany).toHaveBeenCalledWith({ age: "value" }, expect.anything());
         });
 
+        describe("adapterOptions", () => {
+            const adapterOptions = { lockVersion: 3 };
+
+            it("should forward adapterOptions to the adapter method", async () => {
+                const repo = buildRepo("findByName");
+
+                await repo.findByName!("Ana", { adapterOptions });
+
+                expect(adapter.findMany).toHaveBeenCalledWith(
+                    { name: "Ana" },
+                    {
+                        db: "default-db",
+                        adapterOptions,
+                        select: undefined,
+                        relations: undefined,
+                        relationsOptions: undefined,
+                    },
+                );
+            });
+
+            it.each([
+                ["countByName", "count"],
+                ["existsByName", "exists"],
+                ["deleteManyByName", "deleteMany"],
+            ])("should forward adapterOptions of %s to adapter.%s", async (method, adapterMethod) => {
+                const repo = buildRepo(method);
+
+                await repo[method]!("Ana", { adapterOptions });
+
+                expect((adapter as any)[adapterMethod]).toHaveBeenCalledWith(
+                    { name: "Ana" },
+                    expect.objectContaining({ adapterOptions }),
+                );
+            });
+
+            it("should forward adapterOptions to both methods in findAndCount", async () => {
+                const repo = buildRepo("findAndCountByName");
+
+                await repo.findAndCountByName!("Ana", { adapterOptions });
+
+                expect((adapter as any).findMany).toHaveBeenCalledWith(
+                    { name: "Ana" },
+                    expect.objectContaining({ adapterOptions }),
+                );
+                expect((adapter as any).count).toHaveBeenCalledWith(
+                    { name: "Ana" },
+                    { db: "default-db", adapterOptions },
+                );
+            });
+
+            it("should not send the key when adapterOptions isn't provided", async () => {
+                const repo = buildRepo("findByName");
+
+                await repo.findByName!("Ana");
+
+                expect(Object.keys(vi.mocked(adapter.findMany).mock.lastCall![1]!)).not.toContain("adapterOptions");
+            });
+        });
+
         describe("method resolution", () => {
             it("should resolve a method through proxyTo", async () => {
                 const repo = buildRepo("searchUsers", { proxyTo: "findByNameAndAge" });

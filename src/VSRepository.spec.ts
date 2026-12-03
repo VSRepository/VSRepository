@@ -1147,6 +1147,55 @@ describe("VSRepository", () => {
         });
     });
 
+    describe("adapterOptions", () => {
+        const adapterOptions = { lockVersion: 3 };
+
+        it.each<[string, (repo: UserRepository) => Promise<unknown>, string]>([
+            ["find", r => r.find(W, { adapterOptions }), "findMany"],
+            ["findOne", r => r.findOne(W, { adapterOptions }), "findOne"],
+            ["findOneOrThrow", r => r.findOneOrThrow(W, { adapterOptions }), "findOneOrThrow"],
+            ["get", r => r.get("1", { adapterOptions }), "findOne"],
+            ["getOrThrow", r => r.getOrThrow("1", { adapterOptions }), "findOneOrThrow"],
+            ["save", r => r.save({ name: "Ana" }, { adapterOptions }), "save"],
+            ["save (array)", r => r.save([{ name: "Ana" }], { adapterOptions }), "saveMany"],
+            ["create", r => r.create({ name: "Ana" }, { adapterOptions }), "create"],
+            ["createMany", r => r.createMany([{ name: "Ana" }], { adapterOptions }), "createMany"],
+            ["delete", r => r.delete(W, { adapterOptions }), "delete"],
+            ["deleteMany", r => r.deleteMany(W, { adapterOptions }), "deleteMany"],
+            ["update", r => r.update(W, { age: 1 }, { adapterOptions }), "update"],
+            ["patch", r => r.patch("1", { age: 1 }, { adapterOptions }), "update"],
+            ["updateMany", r => r.updateMany(W, { age: 1 }, { adapterOptions }), "updateMany"],
+            ["upsert", r => r.upsert(W, { name: "Ana" }, { age: 1 }, { adapterOptions }), "upsert"],
+            ["count", r => r.count(W, { adapterOptions }), "count"],
+            ["exists", r => r.exists(W, { adapterOptions }), "exists"],
+            ["increment", r => r.increment("age", 1, W, { adapterOptions }), "incrementOne"],
+        ])("should forward adapterOptions of %s to adapter.%s untouched", async (_name, call, adapterMethod) => {
+            await call(make());
+
+            const received = mocks[adapterMethod]!.mock.lastCall!.at(-1);
+
+            expect(received).toEqual({ ...DB, adapterOptions });
+            expect(received.adapterOptions).toBe(adapterOptions);
+        });
+
+        it("should not add the key when adapterOptions isn't provided", async () => {
+            await make().find(W);
+
+            expect(Object.keys(mocks.findMany!.mock.lastCall!.at(-1))).not.toContain("adapterOptions");
+        });
+
+        it("should forward adapterOptions of query() to adapter.query", async () => {
+            await make().query("select 1", { adapterOptions });
+
+            expect(mocks.query).toHaveBeenCalledWith("select 1", {
+                args: [],
+                db: "default-db",
+                modifying: false,
+                adapterOptions,
+            });
+        });
+    });
+
     describe("transaction", () => {
         it("should run the function through the adapter and return its result", async () => {
             const fn = vi.fn().mockResolvedValue("done");
@@ -1161,6 +1210,15 @@ describe("VSRepository", () => {
         it("should forward the transaction options", async () => {
             const fn = vi.fn();
             const options: VSRepoTransactionOptions = { isolationLevel: "Serializable" };
+
+            await make().transaction(fn, options);
+
+            expect(mocks.runInTransaction).toHaveBeenCalledWith(fn, options);
+        });
+
+        it("should forward adapterOptions in the transaction options", async () => {
+            const fn = vi.fn();
+            const options = { isolationLevel: "Serializable", adapterOptions: { readOnly: true } } as const;
 
             await make().transaction(fn, options);
 
