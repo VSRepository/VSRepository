@@ -856,7 +856,8 @@ export class DynamicMethodsResolver<T, K> {
                     argsSimulation.push(DEBUG_ARG_SYMBOL);
                 }
 
-                const vsrepoArgs = cacheFn(argsSimulation);
+                // Passa db como DEBUG_ARG_SYMBOL para não dar problemar ao tentar carregar o dbClient na construção
+                const vsrepoArgs = cacheFn(argsSimulation, { db: DEBUG_ARG_SYMBOL });
 
                 const { db: _, ...options } = vsrepoArgs.options ?? {};
 

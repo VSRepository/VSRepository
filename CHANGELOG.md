@@ -6,6 +6,36 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `adapterOptions` option: ORM-specific options (lock mode, load strategy, ...) that the core forwards untouched to the adapter. It is accepted by `MethodOptions`, `SimpleMethodOptions`, `RestrictMethodOptions` and `MergeOptions` (so by every base method and dynamic method), by `VSRepoQueryOptions` (`query()`) and by `VSRepoTransactionOptions` (`transaction()`), and is available on the adapter side in `AdapterMethodOptions`, `AdapterQueryOptions` and `VSRepoTransactionOptions`
+- `VSRepoOrmTypes` accepts an optional `adapterOptions` field with the type the adapter accepts, and the new `VSRepoAdapterOptions<K>` type resolves it
+- `adapterOptions()` method in `VSQueryBuilder` and `VSRawQueryBuilder`; the raw builder keeps it in `clone()` and sends it to `adapter.query()`
+- `VSRepoTransactionOptions` became generic over the ORM types (`VSRepoTransactionOptions<T>`), so `adapterOptions` is typed by the adapter
+
+### Changed
+
+- `where` now accepts `null` for optional fields (fields whose type includes `undefined`), both as the shorthand value and in `not`, since adapters map `null` to `IS NULL`; required fields still reject `null`
+- The `in`, `notIn`, `gt`, `gte`, `lt` and `lte` operators now use `NonNullable<V>`, so they no longer accept `null`/`undefined` coming from optional fields
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Option `adapterOptions`: options específicas do ORM (lock mode, estratégia de carregamento, ...) que o core repassa intactas ao adapter. É aceita por `MethodOptions`, `SimpleMethodOptions`, `RestrictMethodOptions` e `MergeOptions` (logo, por todo método base e dynamic method), por `VSRepoQueryOptions` (`query()`) e por `VSRepoTransactionOptions` (`transaction()`), e está disponível no lado do adapter em `AdapterMethodOptions`, `AdapterQueryOptions` e `VSRepoTransactionOptions`
+- `VSRepoOrmTypes` aceita um campo opcional `adapterOptions` com o tipo que o adapter aceita, e o novo tipo `VSRepoAdapterOptions<K>` o resolve
+- Método `adapterOptions()` no `VSQueryBuilder` e no `VSRawQueryBuilder`; o raw builder o mantém no `clone()` e o envia ao `adapter.query()`
+- `VSRepoTransactionOptions` passou a ser genérico sobre os tipos do ORM (`VSRepoTransactionOptions<T>`), então o `adapterOptions` é tipado pelo adapter
+
+### Alterado
+
+- O `where` agora aceita `null` em campos opcionais (campos cujo tipo inclui `undefined`), tanto como valor direto quanto em `not`, já que os adapters mapeiam `null` para `IS NULL`; campos obrigatórios continuam rejeitando `null`
+- Os operadores `in`, `notIn`, `gt`, `gte`, `lt` e `lte` agora usam `NonNullable<V>`, então não aceitam mais `null`/`undefined` vindos de campos opcionais
+
+---
+
 ## [3.0.0-dev.8] - 2026-11-29
 
 ### Fixed
