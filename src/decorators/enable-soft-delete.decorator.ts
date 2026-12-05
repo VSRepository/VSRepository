@@ -1,5 +1,6 @@
 import { ENABLE_SOFT_DELETE_KEY } from "../internal/constants/enable-soft-delete-key.constant.js";
 import { SoftDeleteMetadata } from "../types/decorators/soft-delete-metadata.type.js";
+import { Class } from "../types/utils/class.type.js";
 import { KeysOfType } from "../types/utils/keys-of-type.type.js";
 import { Primitive } from "../types/utils/primitive.type.js";
 import { VSRepository } from "../VSRepository.js";
@@ -20,7 +21,7 @@ import { VSRepository } from "../VSRepository.js";
  * @publicApi
  */
 export function EnableSoftDelete<T extends object>(
-    field?: T extends typeof VSRepository<infer Entity, any>
+    field?: T extends Class<VSRepository<infer Entity, any>>
         ? (KeysOfType<Entity, Primitive> & string) | (string & {})
         : string,
 ): (target: T) => void {
