@@ -20,6 +20,10 @@ All notable changes to this project will be documented in this file.
 - `where` now accepts `null` for optional fields (fields whose type includes `undefined`), both as the shorthand value and in `not`, since adapters map `null` to `IS NULL`; required fields still reject `null`
 - The `in`, `notIn`, `gt`, `gte`, `lt` and `lte` operators now use `NonNullable<V>`, so they no longer accept `null`/`undefined` coming from optional fields
 
+### Fixed
+
+- `DynamicMethodsResolver` now passes `db` as `DEBUG_ARG_SYMBOL` in debug mode, so it no longer fails when trying to load the `dbClient` during construction
+
 ## [Unreleased] (Português)
 
 ### Adicionado
@@ -33,6 +37,10 @@ All notable changes to this project will be documented in this file.
 
 - O `where` agora aceita `null` em campos opcionais (campos cujo tipo inclui `undefined`), tanto como valor direto quanto em `not`, já que os adapters mapeiam `null` para `IS NULL`; campos obrigatórios continuam rejeitando `null`
 - Os operadores `in`, `notIn`, `gt`, `gte`, `lt` e `lte` agora usam `NonNullable<V>`, então não aceitam mais `null`/`undefined` vindos de campos opcionais
+
+### Corrigido
+
+- O `DynamicMethodsResolver` agora passa `db` como `DEBUG_ARG_SYMBOL` no modo debug, então não dá mais problema ao tentar carregar o `dbClient` na construção
 
 ---
 
