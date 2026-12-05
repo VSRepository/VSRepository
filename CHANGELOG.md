@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - `DynamicMethodsResolver` now passes `db` as `DEBUG_ARG_SYMBOL` in debug mode, so it no longer fails when trying to load the `dbClient` during construction
+- `EnableSoftDelete` now types its `field` parameter against `Class<VSRepository<infer Entity, any>>` instead of the instance type, so the entity fields are correctly suggested by the editor's autocomplete
 
 ## [Unreleased] (Português)
 
@@ -41,6 +42,7 @@ All notable changes to this project will be documented in this file.
 ### Corrigido
 
 - O `DynamicMethodsResolver` agora passa `db` como `DEBUG_ARG_SYMBOL` no modo debug, então não dá mais problema ao tentar carregar o `dbClient` na construção
+- O `EnableSoftDelete` agora tipa o parâmetro `field` com `Class<VSRepository<infer Entity, any>>` em vez do tipo da instância, então os campos da entidade são sugeridos corretamente no autocomplete do editor
 
 ---
 
