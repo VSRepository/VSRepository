@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.9] - 2026-12-06
 
 ### Added
 
@@ -27,7 +27,7 @@ All notable changes to this project will be documented in this file.
 - `DynamicMethodsResolver` now passes `db` as `DEBUG_ARG_SYMBOL` in debug mode, so it no longer fails when trying to load the `dbClient` during construction
 - `EnableSoftDelete` now types its `field` parameter against `Class<VSRepository<infer Entity, any>>` instead of the instance type, so the entity fields are correctly suggested by the editor's autocomplete
 
-## [Unreleased] (Português)
+## [3.0.0-dev.9] - 2026-12-06 (Português)
 
 ### Adicionado
 
