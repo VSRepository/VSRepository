@@ -45,7 +45,7 @@ O contrato é a classe abstrata `VSRepoAdapter<T>`. Todos os métodos de instân
 | Agregações                | `sum`, `average`, `min`, `max`                                                               | Retornam `number \| null` — `null` quando nenhum registro bate no filtro.                                                                               |
 | Opcional (não `abstract`) | `getPkName?()`                                                                               | Declara o campo de primary key da entidade para que `pkName` possa ser omitido da config do repository.                                                 |
 | Estático opcional         | `setGlobalConfig?(config)`                                                                   | Configura defaults específicos do adapter compartilhados pelas instâncias. Veja abaixo.                                                                 |
-| Estático opcional         | `execInTransaction?(dbClient, fn, options?)`                                                 | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                |
+| Estático opcional         | `execInTransaction?(db, fn, options?)`                                                       | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                |
 
 `AdapterMethodOptions.relationsOptions` diz ao adapter como carregar as relações pedidas via `select`/`relations`: um objeto indexado pelo campo da relação, em que cada relação pode trazer `where` (em relações to-many e em relações to-one que podem ser `null`/`undefined`), `order` e `pagination` (só em relações to-many) e um `relationsOptions` aninhado para as relações dela. Traduza-o para os argumentos de leitura aninhados do seu ORM (por exemplo, o `include: { posts: { where, orderBy, skip, take } }` do Prisma), tanto no caminho do `select` quanto no do `relations`. Se o seu ORM não oferecer suporte, lance um `VSRepoError` claro, e documente. Veja [Filtrando, ordenando e paginando relations com `relationsOptions`](./select-and-relations.pt-BR.md#filtrando-ordenando-e-paginando-relations-com-relationsoptions).
 
@@ -86,9 +86,14 @@ class MyOrmAdapter<T> extends VSRepoAdapter<T> {
 }
 ```
 
-O hook estático opcional `execInTransaction(dbClient, fn, options)` é para ORMs que conseguem abrir
+O hook estático opcional `execInTransaction(db, fn, options)` é para ORMs que conseguem abrir
 uma transação diretamente a partir de um client de banco já existente. Exponha-o quando o ORM
-oferecer essa operação; caso contrário, o adapter não precisa implementá-lo.
+oferecer essa operação; caso contrário, o adapter não precisa implementá-lo. Se o `db` já for uma
+transação, o hook deve abrir uma transação **aninhada** (um save point) dentro dela, fazendo
+rollback só do save point se o `fn` lançar um erro. As `options` dele são o
+`VSRepoTransactionOptions` sem o `db`, já que o `db` é o primeiro argumento.
+
+O `runInTransaction(fn, options)` recebe o `VSRepoTransactionOptions` intacto, incluindo o `options.db`: quando ele estiver definido, abra a transação nesse client em vez do client do próprio adapter, e quando for uma transação existente, crie uma transação aninhada (um save point) dentro dela, fazendo rollback só do save point se o `fn` lançar um erro. O core nunca preenche o `db`, então ele é `undefined` quando quem chama não o passou.
 
 O `getPlaceholder(index)` é **obrigatório**: ele declara a sintaxe de placeholder que seu banco/driver espera para o N-ésimo (base 0) parâmetro ligado numa query raw — ex.: PostgreSQL retorna `` `$${index + 1}` `` (`$1`, `$2`, ...), enquanto SQLite/MySQL ignoram `index` e sempre retornam `"?"`. É ele que faz as funcionalidades de query parametrizada funcionarem: fragmentos `VSSql`, os placeholders próprios do VSRepository (`?1`, `?2`, ... — `vsPlaceholders`, ligado por padrão) e o raw query builder compilam através dele. O core exporta implementações prontas — `getPostgresPlaceholder`, `getSqlitePlaceholder`, `getMySqlPlaceholder`, `getSqlServerPlaceholder`, `getCockroachPlaceholder` e `getVsPlaceholder`. Veja [Query methods](./query-methods.pt-BR.md#fragmentos-parametrizados-com-vssql).
 

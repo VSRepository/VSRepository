@@ -45,7 +45,7 @@ The contract is the abstract class `VSRepoAdapter<T>`. Every instance method bel
 | Aggregations              | `sum`, `average`, `min`, `max`                                                               | Return `number \| null` — `null` when no record matches the filter.                                                                                          |
 | Optional (not `abstract`) | `getPkName?()`                                                                               | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                               |
 | Optional static           | `setGlobalConfig?(config)`                                                                   | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                 |
-| Optional static           | `execInTransaction?(dbClient, fn, options?)`                                                 | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                          |
+| Optional static           | `execInTransaction?(db, fn, options?)`                                                       | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                          |
 
 `AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
 
@@ -86,9 +86,14 @@ class MyOrmAdapter<T> extends VSRepoAdapter<T> {
 }
 ```
 
-The optional static `execInTransaction(dbClient, fn, options)` hook is for ORMs that can open a
+The optional static `execInTransaction(db, fn, options)` hook is for ORMs that can open a
 transaction directly from an existing database client. Expose it when the ORM supports that
-operation; otherwise, the adapter does not need to implement it.
+operation; otherwise, the adapter does not need to implement it. If `db` is already a
+transaction, the hook must open a **nested** transaction (a save point) inside it instead, rolling
+back only the save point if `fn` throws. Its `options` are the `VSRepoTransactionOptions` without
+`db`, since `db` is already the first argument.
+
+`runInTransaction(fn, options)` receives the `VSRepoTransactionOptions` untouched, including `options.db`: when it is set, open the transaction on that client instead of the adapter's own, and when it is an existing transaction, create a nested transaction (a save point) inside it, rolling back only the save point if `fn` throws. The core never fills `db` in, so it is `undefined` when the caller didn't pass it.
 
 `getPlaceholder(index)` is **required**: it declares the placeholder syntax your database/driver expects for the Nth (0-based) bound parameter in a raw query — e.g. PostgreSQL returns `` `$${index + 1}` `` (`$1`, `$2`, ...), while SQLite/MySQL ignore `index` and always return `"?"`. It's what makes the parameterized query features work: `VSSql` fragments, VSRepository's own `?1`, `?2`, ... placeholders (`vsPlaceholders`, on by default) and the raw query builder all compile through it. The core exports ready-made implementations — `getPostgresPlaceholder`, `getSqlitePlaceholder`, `getMySqlPlaceholder`, `getSqlServerPlaceholder`, `getCockroachPlaceholder` and `getVsPlaceholder`. See [Query methods](./query-methods.md#parameterized-fragments-with-vssql).
 

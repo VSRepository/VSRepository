@@ -14,11 +14,13 @@ All notable changes to this project will be documented in this file.
 - `VSRepoOrmTypes` accepts an optional `adapterOptions` field with the type the adapter accepts, and the new `VSRepoAdapterOptions<K>` type resolves it
 - `adapterOptions()` method in `VSQueryBuilder` and `VSRawQueryBuilder`; the raw builder keeps it in `clone()` and sends it to `adapter.query()`
 - `VSRepoTransactionOptions` became generic over the ORM types (`VSRepoTransactionOptions<T>`), so `adapterOptions` is typed by the adapter
+- `db` option in `VSRepoTransactionOptions`: sets the database client the transaction is opened on, or, when it is an existing transaction, creates a nested transaction (save point) inside it. The core forwards it untouched to `adapter.runInTransaction()`
 
 ### Changed
 
 - `where` now accepts `null` for optional fields (fields whose type includes `undefined`), both as the shorthand value and in `not`, since adapters map `null` to `IS NULL`; required fields still reject `null`
 - The `in`, `notIn`, `gt`, `gte`, `lt` and `lte` operators now use `NonNullable<V>`, so they no longer accept `null`/`undefined` coming from optional fields
+- The optional static `execInTransaction()` hook (in `VSRepoAdapter` and `VSRepoAdapterConstructor`) renamed its first parameter from `dbClient` to `db` and now takes `Omit<VSRepoTransactionOptions, "db">` as `options`. When `db` is already a transaction, the hook must open a nested transaction (save point) inside it
 
 ### Fixed
 
@@ -33,11 +35,13 @@ All notable changes to this project will be documented in this file.
 - `VSRepoOrmTypes` aceita um campo opcional `adapterOptions` com o tipo que o adapter aceita, e o novo tipo `VSRepoAdapterOptions<K>` o resolve
 - Método `adapterOptions()` no `VSQueryBuilder` e no `VSRawQueryBuilder`; o raw builder o mantém no `clone()` e o envia ao `adapter.query()`
 - `VSRepoTransactionOptions` passou a ser genérico sobre os tipos do ORM (`VSRepoTransactionOptions<T>`), então o `adapterOptions` é tipado pelo adapter
+- Option `db` no `VSRepoTransactionOptions`: define o client do banco em que a transação é aberta, ou, quando é uma transação existente, cria uma transação aninhada (save point) dentro dela. O core a repassa intacta ao `adapter.runInTransaction()`
 
 ### Alterado
 
 - O `where` agora aceita `null` em campos opcionais (campos cujo tipo inclui `undefined`), tanto como valor direto quanto em `not`, já que os adapters mapeiam `null` para `IS NULL`; campos obrigatórios continuam rejeitando `null`
 - Os operadores `in`, `notIn`, `gt`, `gte`, `lt` e `lte` agora usam `NonNullable<V>`, então não aceitam mais `null`/`undefined` vindos de campos opcionais
+- O hook estático opcional `execInTransaction()` (no `VSRepoAdapter` e no `VSRepoAdapterConstructor`) renomeou o primeiro parâmetro de `dbClient` para `db` e agora recebe `Omit<VSRepoTransactionOptions, "db">` como `options`. Quando o `db` já é uma transação, o hook deve abrir uma transação aninhada (save point) dentro dela
 
 ### Corrigido
 

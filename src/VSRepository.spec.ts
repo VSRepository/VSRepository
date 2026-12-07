@@ -1225,6 +1225,111 @@ describe("VSRepository", () => {
             expect(mocks.runInTransaction).toHaveBeenCalledWith(fn, options);
         });
 
+        describe("db option", () => {
+            it("should forward the db client as-is in the transaction options", async () => {
+                const fn = vi.fn();
+                const options: VSRepoTransactionOptions = { db: "other-db" };
+
+                await make().transaction(fn, options);
+
+                expect(mocks.runInTransaction).toHaveBeenCalledWith(fn, { db: "other-db" });
+                expect(mocks.runInTransaction!.mock.calls[0]![1]).toBe(options);
+            });
+
+            it("should forward db together with the other transaction options", async () => {
+                const fn = vi.fn();
+                const options = {
+                    db: "other-db",
+                    isolationLevel: "Serializable",
+                    timeoutMs: 5000,
+                    adapterOptions: { readOnly: true },
+                } as const;
+
+                await make().transaction(fn, options);
+
+                expect(mocks.runInTransaction).toHaveBeenCalledWith(fn, options);
+            });
+
+            it("should not fill db with the repository's client when it is omitted", async () => {
+                const fn = vi.fn();
+
+                await make().transaction(fn, { isolationLevel: "Serializable" });
+
+                expect(mocks.runInTransaction!.mock.calls[0]![1]).not.toHaveProperty("db");
+                expect(mocks.getDbClient).not.toHaveBeenCalled();
+            });
+
+            it("should let the adapter open a nested transaction when db is an existing transaction", async () => {
+                mocks.runInTransaction!.mockImplementation(async (fn: (tx: unknown) => unknown, options?: any) =>
+                    fn(options?.db ? `nested(${options.db})` : "tx"),
+                );
+                const repository = make();
+                const inner = vi.fn().mockResolvedValue("inner-result");
+
+                const result = await repository.transaction(async tx => {
+                    const innerResult = await repository.transaction<string>(inner, { db: tx });
+
+                    return `outer+${innerResult}`;
+                });
+
+                expect(result).toBe("outer+inner-result");
+                expect(mocks.runInTransaction).toHaveBeenCalledTimes(2);
+                expect(mocks.runInTransaction!.mock.calls[1]![1]).toEqual({ db: "tx" });
+                expect(inner).toHaveBeenCalledWith("nested(tx)");
+            });
+
+            it("should let an error thrown by a nested transaction propagate unchanged", async () => {
+                mocks.runInTransaction!.mockImplementation(async (fn: (tx: unknown) => unknown, options?: any) =>
+                    fn(options?.db ? "nested-tx" : "tx"),
+                );
+                const failure = new Error("nested rollback");
+                const repository = make();
+
+                await expect(
+                    repository.transaction(async tx =>
+                        repository.transaction(
+                            async () => {
+                                throw failure;
+                            },
+                            { db: tx },
+                        ),
+                    ),
+                ).rejects.toBe(failure);
+            });
+
+            it("should let the outer transaction recover from a failed nested one", async () => {
+                mocks.runInTransaction!.mockImplementation(async (fn: (tx: unknown) => unknown, options?: any) =>
+                    fn(options?.db ? "nested-tx" : "tx"),
+                );
+                const repository = make();
+
+                const result = await repository.transaction(async tx => {
+                    try {
+                        await repository.transaction(
+                            async () => {
+                                throw new Error("nested rollback");
+                            },
+                            { db: tx },
+                        );
+                    } catch {
+                        return "recovered";
+                    }
+
+                    return "not-recovered";
+                });
+
+                expect(result).toBe("recovered");
+            });
+
+            it("should still reject with a BASE error when fn is invalid, even with db", async () => {
+                const error = await catchAsyncError(() => make().transaction("fn" as any, { db: "other-db" }));
+
+                expect(error).toBeInstanceOf(VSRepoError);
+                expect(error.type).toBe(VSRepoErrorType.BASE);
+                expect(mocks.runInTransaction).not.toHaveBeenCalled();
+            });
+        });
+
         it("should rethrow what the function throws", async () => {
             const failure = new Error("rollback");
 

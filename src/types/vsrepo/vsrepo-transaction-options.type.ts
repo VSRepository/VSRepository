@@ -20,5 +20,11 @@ export type VSRepoTransactionOptions<T extends VSRepoOrmTypes = VSRepoOrmTypes> 
      */
     adapterOptions?: VSRepoAdapterOptions<T>;
 
+    /**
+     * Database client or transaction the transaction must be opened on. Defaults to the repository's own client.
+     *
+     * Pass a client to run the transaction on a specific connection, or an existing transaction (e.g. the `tx` of
+     * an outer `transaction()` callback) to create a nested transaction (a save point) inside it.
+     */
     db?: ClientOrTransaction<T>;
 };
