@@ -1,4 +1,5 @@
 import { VSRepoIsolationLevel } from "../../internal/enums/vsrepo-isolation-level.enum.js";
+import { ClientOrTransaction } from "../utils/client-or-transaction.type.js";
 import { VSRepoAdapterOptions } from "./vsrepo-adapter-options.type.js";
 import { VSRepoOrmTypes } from "./vsrepo-orm-types.type.js";
 
@@ -18,4 +19,6 @@ export type VSRepoTransactionOptions<T extends VSRepoOrmTypes = VSRepoOrmTypes> 
      * ORM-specific options forwarded as-is to the adapter.
      */
     adapterOptions?: VSRepoAdapterOptions<T>;
+
+    db?: ClientOrTransaction<T>;
 };
