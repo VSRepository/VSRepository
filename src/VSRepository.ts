@@ -243,7 +243,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
      */
     async transaction<R, TX = OrmTypes["dbTransaction"]>(
         fn: (tx: TX) => Promise<R>,
-        options?: VSRepoTransactionOptions,
+        options?: VSRepoTransactionOptions<OrmTypes>,
     ): Promise<R> {
         if (typeof fn !== "function") {
             this.fail("'fn' must be a valid function", VSRepoErrorType.BASE);
@@ -369,6 +369,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             args: queryOptions.args,
             db: queryOptions.db,
             modifying: queryOptions.modifying ?? false,
+            adapterOptions: queryOptions.adapterOptions,
         });
 
         const resolved = queryOptions.singleResult && Array.isArray(result) ? (result[0] ?? null) : result;

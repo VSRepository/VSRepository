@@ -45,9 +45,25 @@ The contract is the abstract class `VSRepoAdapter<T>`. Every instance method bel
 | Aggregations              | `sum`, `average`, `min`, `max`                                                               | Return `number \| null` — `null` when no record matches the filter.                                                                                          |
 | Optional (not `abstract`) | `getPkName?()`                                                                               | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                               |
 | Optional static           | `setGlobalConfig?(config)`                                                                   | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                 |
-| Optional static           | `execInTransaction?(dbClient, fn, options?)`                                                 | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                          |
+| Optional static           | `execInTransaction?(db, fn, options?)`                                                       | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                          |
 
 `AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
+
+### Supporting `adapterOptions`
+
+Callers can pass an `adapterOptions` object in the options of any method (and in `query()`, `transaction()` and the query builders). The core never interprets it: it reaches your method as `options.adapterOptions`, in `AdapterMethodOptions`, `AdapterQueryOptions` and `VSRepoTransactionOptions`, typed as `any` on the contract. Use it for what is specific to your ORM and has no generic equivalent (lock modes, load strategies, query hints...). To support it:
+
+1. Declare the type in the adapter's `OrmTypes`, so callers get it type-checked through `VSRepository<Entity, PKType, OrmTypes>`.
+2. Read `options.adapterOptions` in the methods that make use of it, and ignore the fields that don't apply to a given method.
+3. Document every field in your README/JSDoc, saying which methods honor it.
+
+```typescript
+export type MyOrmTypes = {
+    dbClient: MyClient;
+    dbTransaction: MyTransaction;
+    adapterOptions?: { lockMode?: "optimistic" | "pessimistic"; lockVersion?: number };
+};
+```
 
 The optional `getPkName()` lets the adapter declare the entity's primary-key field to the repository. When instantiating a `VSRepository`, you can omit `pkName` from the constructor config and it will be read from `adapter.getPkName()`. If you omit it and the adapter doesn't implement `getPkName()`, the constructor throws a `VSRepoError`.
 
@@ -70,9 +86,14 @@ class MyOrmAdapter<T> extends VSRepoAdapter<T> {
 }
 ```
 
-The optional static `execInTransaction(dbClient, fn, options)` hook is for ORMs that can open a
+The optional static `execInTransaction(db, fn, options)` hook is for ORMs that can open a
 transaction directly from an existing database client. Expose it when the ORM supports that
-operation; otherwise, the adapter does not need to implement it.
+operation; otherwise, the adapter does not need to implement it. If `db` is already a
+transaction, the hook must open a **nested** transaction (a save point) inside it instead, rolling
+back only the save point if `fn` throws. Its `options` are the `VSRepoTransactionOptions` without
+`db`, since `db` is already the first argument.
+
+`runInTransaction(fn, options)` receives the `VSRepoTransactionOptions` untouched, including `options.db`: when it is set, open the transaction on that client instead of the adapter's own, and when it is an existing transaction, create a nested transaction (a save point) inside it, rolling back only the save point if `fn` throws. The core never fills `db` in, so it is `undefined` when the caller didn't pass it.
 
 `getPlaceholder(index)` is **required**: it declares the placeholder syntax your database/driver expects for the Nth (0-based) bound parameter in a raw query — e.g. PostgreSQL returns `` `$${index + 1}` `` (`$1`, `$2`, ...), while SQLite/MySQL ignore `index` and always return `"?"`. It's what makes the parameterized query features work: `VSSql` fragments, VSRepository's own `?1`, `?2`, ... placeholders (`vsPlaceholders`, on by default) and the raw query builder all compile through it. The core exports ready-made implementations — `getPostgresPlaceholder`, `getSqlitePlaceholder`, `getMySqlPlaceholder`, `getSqlServerPlaceholder`, `getCockroachPlaceholder` and `getVsPlaceholder`. See [Query methods](./query-methods.md#parameterized-fragments-with-vssql).
 

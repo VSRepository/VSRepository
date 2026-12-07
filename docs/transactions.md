@@ -31,12 +31,55 @@ await userRepository.transaction(
 );
 ```
 
-| Option           | Type                   | Description                                                                           |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| `isolationLevel` | `VSRepoIsolationLevel` | Isolation level to use for the transaction. Defaults to the underlying ORM's default. |
-| `timeoutMs`      | `number`               | Maximum time (in ms) the transaction is allowed to run before being aborted.          |
+| Option           | Type                   | Description                                                                                   |
+| ---------------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `isolationLevel` | `VSRepoIsolationLevel` | Isolation level to use for the transaction. Defaults to the underlying ORM's default.         |
+| `timeoutMs`      | `number`               | Maximum time (in ms) the transaction is allowed to run before being aborted.                  |
+| `adapterOptions` | adapter-defined        | ORM-specific options forwarded as-is to the adapter. What it accepts depends on your adapter. |
+| `db`             | client or transaction  | Client to open the transaction on, or an existing transaction to nest it inside.              |
 
 `VSRepoIsolationLevel` mirrors the SQL isolation levels: `READ_UNCOMMITTED`, `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE`, and `SNAPSHOT`. Support for a given level depends on the adapter/underlying ORM and database.
+
+## Choosing the client and nested transactions
+
+By default, `transaction()` opens the transaction on the repository's own client. The `db` option changes that, and accepts either of two things:
+
+- **A database client**: the transaction is opened on that client instead of the repository's, which is useful when the same repository has to work against another connection (a replica, another tenant, ...):
+
+    ```typescript
+    await userRepository.transaction(
+        async tx => {
+            await userRepository.save({ name: "Maria", email: "maria@email.com" }, { db: tx });
+        },
+        { db: otherClient },
+    );
+    ```
+
+- **An existing transaction**: the new transaction is created **nested** inside it, which on SQL databases means a save point. If the nested callback throws, only the work done inside it is rolled back (to the save point); the outer transaction can catch the error and carry on:
+
+    ```typescript
+    await userRepository.transaction(async tx => {
+        const user = await userRepository.save({ name: "Maria", email: "maria@email.com" }, { db: tx });
+
+        try {
+            await userLogsRepository.transaction(
+                async nestedTx => {
+                    await userLogsRepository.save(
+                        { action: "User created", data: { userId: user.id } },
+                        { db: nestedTx },
+                    );
+
+                    await sendWelcomeEmail(user); // if this throws, only the log above is rolled back
+                },
+                { db: tx },
+            );
+        } catch (err) {
+            // the save point was rolled back, but `user` is still part of the outer transaction
+        }
+    });
+    ```
+
+The core only forwards `db` to the adapter, which is the one that opens the transaction or the save point, so how nested transactions behave (and whether they are supported) depends on the adapter/underlying ORM. The other options (`isolationLevel`, `timeoutMs`, `adapterOptions`) are forwarded together with it.
 
 ## Return value and error propagation
 

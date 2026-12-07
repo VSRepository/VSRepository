@@ -653,6 +653,10 @@ export class DynamicMethodsResolver<T, K> {
                     : this.mergeWheresResolver.resolve(options.see, specificWhere);
         }
 
+        if (options.adapterOptions !== undefined) {
+            vsrepoArgs.options.adapterOptions = options.adapterOptions;
+        }
+
         if (!withoutSelect) {
             vsrepoArgs.options.select = specificSelect ?? options.select;
             vsrepoArgs.options.relations = options.relations;
@@ -852,7 +856,8 @@ export class DynamicMethodsResolver<T, K> {
                     argsSimulation.push(DEBUG_ARG_SYMBOL);
                 }
 
-                const vsrepoArgs = cacheFn(argsSimulation);
+                // Passa db como DEBUG_ARG_SYMBOL para não dar problemar ao tentar carregar o dbClient na construção
+                const vsrepoArgs = cacheFn(argsSimulation, { db: DEBUG_ARG_SYMBOL });
 
                 const { db: _, ...options } = vsrepoArgs.options ?? {};
 
@@ -896,6 +901,7 @@ export class DynamicMethodsResolver<T, K> {
                     const records = await (this.adapter as any).findMany(vsrepoArgs.where, vsrepoArgs.options);
                     const count = await (this.adapter as any).count(vsrepoArgs.where, {
                         db: vsrepoArgs.options.db,
+                        adapterOptions: vsrepoArgs.options.adapterOptions,
                     });
 
                     result = { result: records, count };

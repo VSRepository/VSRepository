@@ -27,4 +27,6 @@ export type AdapterMethodOptions<T> = {
     order?: Ordering<T>;
     /** Database client or transaction to run this operation in. */
     db?: any;
+    /** ORM-specific options forwarded from the caller's `adapterOptions`. */
+    adapterOptions?: any;
 };

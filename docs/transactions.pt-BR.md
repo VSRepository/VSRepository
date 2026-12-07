@@ -31,12 +31,55 @@ await userRepository.transaction(
 );
 ```
 
-| Option           | Type                   | Descrição                                                                          |
-| ---------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| `isolationLevel` | `VSRepoIsolationLevel` | Nível de isolamento usado na transação. O padrão é o default do ORM por trás dela. |
-| `timeoutMs`      | `number`               | Tempo máximo (em ms) que a transação pode rodar antes de ser abortada.             |
+| Option           | Type                   | Descrição                                                                                       |
+| ---------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `isolationLevel` | `VSRepoIsolationLevel` | Nível de isolamento usado na transação. O padrão é o default do ORM por trás dela.              |
+| `timeoutMs`      | `number`               | Tempo máximo (em ms) que a transação pode rodar antes de ser abortada.                          |
+| `adapterOptions` | definido pelo adapter  | Options específicas do ORM repassadas intactas ao adapter. O que aceita depende do seu adapter. |
+| `db`             | client ou transaction  | Client em que a transação será aberta, ou uma transação existente para aninhá-la.               |
 
 `VSRepoIsolationLevel` espelha os níveis de isolamento SQL: `READ_UNCOMMITTED`, `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE` e `SNAPSHOT`. O suporte a um determinado nível depende do adapter/ORM e do banco de dados por trás dele.
+
+## Escolhendo o client e transações aninhadas
+
+Por padrão, o `transaction()` abre a transação no client do próprio repository. A option `db` muda isso, e aceita uma de duas coisas:
+
+- **Um client do banco**: a transação é aberta nesse client em vez do client do repository, o que é útil quando o mesmo repository precisa trabalhar com outra conexão (uma réplica, outro tenant, ...):
+
+    ```typescript
+    await userRepository.transaction(
+        async tx => {
+            await userRepository.save({ name: "Maria", email: "maria@email.com" }, { db: tx });
+        },
+        { db: otherClient },
+    );
+    ```
+
+- **Uma transação existente**: a nova transação é criada **aninhada** nela, o que em bancos SQL significa um save point. Se o callback aninhado lançar um erro, só o que foi feito dentro dele sofre rollback (até o save point); a transação externa pode capturar o erro e seguir em frente:
+
+    ```typescript
+    await userRepository.transaction(async tx => {
+        const usuario = await userRepository.save({ name: "Maria", email: "maria@email.com" }, { db: tx });
+
+        try {
+            await userLogsRepository.transaction(
+                async nestedTx => {
+                    await userLogsRepository.save(
+                        { action: "Usuário criado", data: { userId: usuario.id } },
+                        { db: nestedTx },
+                    );
+
+                    await sendWelcomeEmail(usuario); // se isso lançar um erro, só o log acima sofre rollback
+                },
+                { db: tx },
+            );
+        } catch (err) {
+            // o save point sofreu rollback, mas o `usuario` continua fazendo parte da transação externa
+        }
+    });
+    ```
+
+O core apenas repassa o `db` ao adapter, que é quem abre a transação ou o save point, então como as transações aninhadas se comportam (e se são suportadas) depende do adapter/ORM por trás dele. As outras options (`isolationLevel`, `timeoutMs`, `adapterOptions`) são repassadas junto com ele.
 
 ## Valor de retorno e propagação de erro
 

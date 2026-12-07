@@ -38,7 +38,7 @@ class UserRepository extends VSRepository<User, string> {
 }
 ```
 
-> **O `MethodOptions` é sempre aceito:** todo método dinâmico, qualquer que seja o prefixo, aceita um `MethodOptions<Entity, OrmTypes>` opcional (`select`, `relations`, `relationsOptions`, `see`, `db`, ...) como seu **último** argumento — o resolver trata o argumento além do que o nome exige como `MethodOptions`. Você ainda precisa **declará-lo na assinatura TS** para o TypeScript deixar você passá-lo (como em todos os exemplos acima); os exemplos mais abaixo às vezes o omitem por brevidade, ao demonstrar outra coisa, mas ele está disponível em todos eles também.
+> **O `MethodOptions` é sempre aceito:** todo método dinâmico, qualquer que seja o prefixo, aceita um `MethodOptions<Entity, OrmTypes>` opcional (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`, ...) como seu **último** argumento — o resolver trata o argumento além do que o nome exige como `MethodOptions`. Você ainda precisa **declará-lo na assinatura TS** para o TypeScript deixar você passá-lo (como em todos os exemplos acima); os exemplos mais abaixo às vezes o omitem por brevidade, ao demonstrar outra coisa, mas ele está disponível em todos eles também.
 
 ## Prefixos disponíveis
 

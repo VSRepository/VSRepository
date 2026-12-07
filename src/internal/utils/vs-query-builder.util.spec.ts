@@ -105,6 +105,87 @@ describe("VSRawQueryBuilder", () => {
         });
     });
 
+    describe("adapterOptions", () => {
+        const adapterOptions = { lockVersion: 3 };
+
+        it("should forward adapterOptions to every read terminal method", async () => {
+            vi.spyOn(adapter, "findMany").mockResolvedValue([]);
+            vi.spyOn(adapter, "findOne").mockResolvedValue(null);
+            vi.spyOn(adapter, "findOneOrThrow").mockResolvedValue({} as any);
+
+            qb.adapterOptions(adapterOptions);
+            await qb.getResult();
+            await qb.getOneResult();
+            await qb.getOneResultOrThrow();
+
+            for (const method of ["findMany", "findOne", "findOneOrThrow"] as const) {
+                expect(adapter[method]).toHaveBeenCalledWith(undefined, expect.objectContaining({ adapterOptions }));
+            }
+        });
+
+        it("should forward adapterOptions to count and exists", async () => {
+            vi.spyOn(adapter, "count").mockResolvedValue(0);
+            vi.spyOn(adapter, "exists").mockResolvedValue(false);
+
+            qb.adapterOptions(adapterOptions);
+            await qb.getCount();
+            await qb.getExistence();
+
+            expect(adapter.count).toHaveBeenCalledWith(undefined, expect.objectContaining({ adapterOptions }));
+            expect(adapter.exists).toHaveBeenCalledWith(undefined, expect.objectContaining({ adapterOptions }));
+        });
+
+        it("should forward adapterOptions to both adapter's methods in getResultAndCount", async () => {
+            vi.spyOn(adapter, "findMany").mockResolvedValue([]);
+            vi.spyOn(adapter, "count").mockResolvedValue(0);
+
+            await qb.adapterOptions(adapterOptions).getResultAndCount();
+
+            expect(adapter.findMany).toHaveBeenCalledWith(undefined, expect.objectContaining({ adapterOptions }));
+            expect(adapter.count).toHaveBeenCalledWith(undefined, expect.objectContaining({ adapterOptions }));
+        });
+
+        it("should replace the previous adapterOptions", async () => {
+            vi.spyOn(adapter, "findMany").mockResolvedValue([]);
+
+            await qb.adapterOptions({ a: 1 }).adapterOptions({ b: 2 }).getResult();
+
+            expect(adapter.findMany).toHaveBeenCalledWith(
+                undefined,
+                expect.objectContaining({ adapterOptions: { b: 2 } }),
+            );
+        });
+
+        it("should keep the adapterOptions in the clone without sharing later changes with the original", async () => {
+            vi.spyOn(adapter, "findMany").mockResolvedValue([]);
+
+            const qb2 = qb.adapterOptions({ a: 1 }).clone();
+            qb2.adapterOptions({ a: 2 });
+
+            await qb.getResult();
+            await qb2.getResult();
+
+            expect(adapter.findMany).toHaveBeenNthCalledWith(
+                1,
+                undefined,
+                expect.objectContaining({ adapterOptions: { a: 1 } }),
+            );
+            expect(adapter.findMany).toHaveBeenNthCalledWith(
+                2,
+                undefined,
+                expect.objectContaining({ adapterOptions: { a: 2 } }),
+            );
+        });
+
+        it("should not send the key when adapterOptions isn't set", async () => {
+            vi.spyOn(adapter, "findMany").mockResolvedValue([]);
+
+            await qb.getResult();
+
+            expect(Object.keys(vi.mocked(adapter.findMany).mock.lastCall![1]!)).not.toContain("adapterOptions");
+        });
+    });
+
     describe("relationsOptions", () => {
         const relationsOptions: VSRepoRelationsOptions<User> = {
             posts: { where: { published: true }, order: { createdAt: "desc" }, pagination: { limit: 10, offset: 5 } },

@@ -30,12 +30,15 @@ export abstract class VSRepoAdapter<T = any> {
      * Opens a transaction directly from a database client when the underlying ORM supports it.
      *
      * Adapters should expose this method when their ORM can start a transaction directly from a
-     * `dbClient`.
+     * `db`. When `db` is already a transaction, it must open a nested transaction (a save point)
+     * inside it instead.
+     *
+     * @param db Database client to open the transaction on, or an existing transaction to nest it in.
      */
     static execInTransaction?<R>(
-        dbClient: any,
+        db: any,
         fn: (tx: any) => Promise<R>,
-        options?: VSRepoTransactionOptions,
+        options?: Omit<VSRepoTransactionOptions, "db">,
     ): Promise<R>;
 
     /**

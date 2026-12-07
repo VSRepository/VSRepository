@@ -5,6 +5,7 @@ import { Ordering } from "../../types/utils/ordering.type.js";
 import { PaginatedResult } from "../../types/utils/paginated-result.type.js";
 import { Pagination } from "../../types/utils/pagination.type.js";
 import { SeeMode } from "../../types/utils/see-mode.type.js";
+import { VSRepoAdapterOptions } from "../../types/vsrepo/vsrepo-adapter-options.type.js";
 import { VSRepoOrmTypes } from "../../types/vsrepo/vsrepo-orm-types.type.js";
 import { VSRepoRelations } from "../../types/vsrepo/vsrepo-relations.type.js";
 import { VSRepoRelationsOptions } from "../../types/vsrepo/vsrepo-relations-options.type.js";
@@ -126,14 +127,18 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
     async getCount(): Promise<number> {
         const where = this.resolveWhere();
 
-        return this.execute("getCount", { where }, () => this.adapter.count(where, { db: this.db }));
+        return this.execute("getCount", { where }, () =>
+            this.adapter.count(where, { db: this.db, adapterOptions: this.options.adapterOptions }),
+        );
     }
 
     /** Checks whether at least one record matches the filter. */
     async getExistence(): Promise<boolean> {
         const where = this.resolveWhere();
 
-        return this.execute("getExistence", { where }, () => this.adapter.exists(where, { db: this.db }));
+        return this.execute("getExistence", { where }, () =>
+            this.adapter.exists(where, { db: this.db, adapterOptions: this.options.adapterOptions }),
+        );
     }
 
     /**
@@ -157,7 +162,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
         return this.execute("getResultAndCount", { where, options }, async () => {
             const result = await this.adapter.findMany(where, { ...options, db: this.db });
-            const count = await this.adapter.count(where, { db: this.db });
+            const count = await this.adapter.count(where, { db: this.db, adapterOptions: this.options.adapterOptions });
 
             return { result, count };
         });
@@ -214,6 +219,16 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
      */
     relationsOptions(relationsOptions: VSRepoRelationsOptions<Entity>): this {
         this.options.relationsOptions = relationsOptions;
+
+        return this;
+    }
+
+    /**
+     * Sets the ORM-specific options forwarded to the adapter by the terminal methods, replacing any
+     * previous `adapterOptions`.
+     */
+    adapterOptions(adapterOptions: VSRepoAdapterOptions<OrmTypes>): this {
+        this.options.adapterOptions = adapterOptions;
 
         return this;
     }
