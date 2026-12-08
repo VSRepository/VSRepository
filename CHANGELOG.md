@@ -16,6 +16,14 @@ All notable changes to this project will be documented in this file.
 
 - `OrderByField` no longer limits the nesting of to-one relations to 3 levels: the `Depth` type parameter was removed, so a to-one relation can be ordered by at any depth (e.g. `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), the same way `where` and `relations` already work
 
+### Fixed
+
+- `findAndCount` now forwards `adapterOptions` to the underlying `count` call too (it was only forwarded to `findMany`), so ORM-specific options reach both queries — matching what `findAndCountBy…`/`findAndCountWhere…` and `getResultAndCount()` already did
+
+### Documentation
+
+- Documented that `findAndCount` forwards `adapterOptions` to both the `findMany` and the `count` queries (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`)
+
 ## [Unreleased] (Português)
 
 ### Adicionado
@@ -25,6 +33,14 @@ All notable changes to this project will be documented in this file.
 ### Alterado
 
 - `OrderByField` não limita mais o aninhamento de relações to-one a 3 níveis: o parâmetro de tipo `Depth` foi removido, então é possível ordenar por uma relação to-one em qualquer profundidade (ex.: `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), do mesmo jeito que `where` e `relations` já funcionam
+
+### Corrigido
+
+- O `findAndCount` agora repassa o `adapterOptions` também para a chamada de `count` (antes só era repassado ao `findMany`), então as options específicas do ORM chegam às duas queries — igual ao que `findAndCountBy…`/`findAndCountWhere…` e `getResultAndCount()` já faziam
+
+### Documentação
+
+- Documentado que o `findAndCount` repassa o `adapterOptions` para as queries de `findMany` e de `count` (`docs/base-methods.md` e `docs/base-methods.pt-BR.md`)
 
 ---
 
