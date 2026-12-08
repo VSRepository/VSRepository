@@ -410,7 +410,10 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
                 const whereResolved = this.mergeWheresResolver.resolve(opt.see, where);
 
                 const result = await this.adapter.findMany(whereResolved, this.resolveDefaultOrdering(opt));
-                const count = await this.adapter.count(whereResolved, { db: opt.db });
+                const count = await this.adapter.count(whereResolved, {
+                    db: opt.db,
+                    adapterOptions: opt.adapterOptions,
+                });
 
                 return { result, count };
             },

@@ -130,7 +130,7 @@ await userRepository.deleteMany({ active: false });
 
 - `result` honors `order`, `pagination` and the repository's `defaultOrdering` (just like `find`).
 - `count` ignores `order` and `pagination` on purpose: it's the total of records matching `where`, so you can compute the number of pages.
-- Both queries use the same resolved `where` (including the soft-delete/`see` filter) and the same `db`, and run one after the other.
+- Both queries use the same resolved `where` (including the soft-delete/`see` filter), the same `db` and the same `adapterOptions`, and run one after the other.
 
 ```typescript
 const pageSize = 20;
