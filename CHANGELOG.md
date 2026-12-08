@@ -6,6 +6,28 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `Between<T>` utility type: a `readonly [T, T]` tuple (`T` is a `NumericLike` — `number`, `bigint` or `DecimalLike` — or a `Date`) for declaring dynamic methods that filter by the `Between`/`NotBetween` filter, e.g. `findByAgeBetween: (age: Between<number>) => ...`
+
+### Changed
+
+- `OrderByField` no longer limits the nesting of to-one relations to 3 levels: the `Depth` type parameter was removed, so a to-one relation can be ordered by at any depth (e.g. `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), the same way `where` and `relations` already work
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Tipo utilitário `Between<T>`: uma tupla `readonly [T, T]` (`T` é um `NumericLike` — `number`, `bigint` ou `DecimalLike` — ou uma `Date`) para declarar métodos dinâmicos que filtram pelo filtro `Between`/`NotBetween`, ex.: `findByAgeBetween: (age: Between<number>) => ...`
+
+### Alterado
+
+- `OrderByField` não limita mais o aninhamento de relações to-one a 3 níveis: o parâmetro de tipo `Depth` foi removido, então é possível ordenar por uma relação to-one em qualquer profundidade (ex.: `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), do mesmo jeito que `where` e `relations` já funcionam
+
+---
+
 ## [3.0.0-dev.9] - 2026-12-06
 
 ### Added

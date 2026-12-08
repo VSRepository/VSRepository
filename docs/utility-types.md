@@ -34,6 +34,7 @@ Beyond the entity-shaping types covered above (`VSRepoSelect`, `VSRepoRelations`
 | `KeysOfType<T, K>`                                                                                                               | Extracts the keys of `T` whose value type is assignable to `K`.                                                                                                                                                                                                                                                                                                  | Constrains `pkName` in [Constructor config](./base-methods.md#constructor-config) to fields of the entity matching the configured primary-key type.                                               |
 | `NumericKeys<T>`                                                                                                                 | Extracts the keys of `T` whose (non-nullable) value type is assignable to `NumericLike`. Nullable numeric fields (`number \| null`) are included.                                                                                                                                                                                                                | Constrains `field` in [Atomic and aggregate methods](./base-methods.md#atomic-and-aggregate-methods) (`increment`, `sum`, etc).                                                                   |
 | `NumericLike`                                                                                                                    | `number \| bigint \| DecimalLike`.                                                                                                                                                                                                                                                                                                                               | [Atomic and aggregate methods](./base-methods.md#atomic-and-aggregate-methods).                                                                                                                   |
+| `Between<T>`                                                                                                                     | `readonly [T, T]` — the inclusive `[min, max]` tuple accepted by the `Between`/`NotBetween` filter. `T` is a `NumericLike` (`number`, `bigint` or `DecimalLike`) or a `Date`.                                                                                                                                                                                    | Declaring dynamic methods with the `Between` filter, e.g. `findByAgeBetween: (age: Between<number>) => ...`.                                                                                      |
 | `DecimalLike`                                                                                                                    | Structural shape of an arbitrary-precision decimal value (`{ toNumber(): number; decimalPlaces(): number }`), matching e.g. Prisma's `Prisma.Decimal` without importing it directly.                                                                                                                                                                             | [Which fields are eligible](./base-methods.md#which-fields-are-eligible).                                                                                                                         |
 | `Primitive`                                                                                                                      | Union of scalar types (`string \| number \| boolean \| bigint \| symbol \| undefined \| null \| Date \| DecimalLike`) treated as leaves — not relations — when walking an entity's shape.                                                                                                                                                                        | Used by `Ordering<T>` to tell scalar fields apart from relation fields.                                                                                                                           |
 | `CollectionLike<T>`                                                                                                              | Structural shape of an ORM collection wrapper (`getItems()`, `add()`, `remove()`, `count()`, as in MikroORM's `Collection`). A field typed as one is a to-many relation of `T`.                                                                                                                                                                                  | [`CollectionLike` and `ReferenceLike`](#collectionliket-and-referenceliket).                                                                                                                      |
@@ -72,6 +73,22 @@ Every type that walks the entity's shape treats them as follows:
 `where`, `order`, `select`, `relations`, `relationsOptions` and `NumericKeys` use the **wrapped** type, so a `ScalarReference<string>` is filtered with `{ contains: "a" }` and a reference to an `Author` with `{ _with: { name: "a" } }`. The inferred return types (`InferMethodReturn`, `InferMethodType`) keep the declared wrapper: a `Collection<Post>` field stays a `Collection<Post>` in the result.
 
 The core doesn't merge these wrappers by itself. For `merge`/`combine`, `CollectionLike` and `ReferenceLike` fields only accept `strategy: "custom"`.
+
+## `Between<T>`
+
+`readonly [T, T]` tuple used to type the argument of dynamic methods that filter by the `Between` (inclusive range) or `NotBetween` filters. `T` must be a `NumericLike` (`number`, `bigint` or `DecimalLike`) or a `Date`:
+
+```typescript
+@DynamicMethod()
+declare findByAgeBetween: (age: Between<number>) => Promise<User[]>;
+
+@DynamicMethod()
+declare findByCreatedAtBetween: (range: Between<Date>) => Promise<User[]>;
+
+// NotBetween accepts the same tuple shape
+@DynamicMethod()
+declare findByScoreNotBetween: (range: Between<number>) => Promise<User[]>;
+```
 
 ## `KeysOfType<T, K>`
 

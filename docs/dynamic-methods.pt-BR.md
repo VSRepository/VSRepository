@@ -132,14 +132,14 @@ Aplicados como sufixos ao nome do campo dentro do método. Vários filtros têm 
 | `False` / `IsFalse`                        | o campo é `false`                                 | não                      |
 | `IgnoreCase` / `IgnoringCase`              | combinador case-insensitive para filtros de texto | sim                      |
 
-Todo filtro, exceto `IgnoreCase`, também aceita um prefixo `Is` opcional (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...) — então `findByAgeIsBetween` e `findByAgeBetween` são o mesmo método.
+Todo filtro, exceto `IgnoreCase`, também aceita um prefixo `Is` opcional (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...) — então `findByAgeIsBetween` e `findByAgeBetween` são o mesmo método. A tupla aceita por `Between`/`NotBetween` pode ser tipada com o tipo utilitário [`Between<T>`](./utility-types.pt-BR.md#betweent).
 
 ```typescript
 @DynamicMethod()
 declare findByNameContainsIgnoreCase: (name: string) => Promise<User[]>;
 
 @DynamicMethod()
-declare findByAgeBetween: (age: [number, number]) => Promise<User[]>;
+declare findByAgeBetween: (age: Between<number>) => Promise<User[]>;
 
 @DynamicMethod()
 declare findByEmailLike: (pattern: string) => Promise<User[]>; // ex.: "%@gmail.com"

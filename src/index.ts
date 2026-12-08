@@ -90,6 +90,7 @@ export type { CompiledQuery } from "./types/utils/compiled-query.type.js";
 export type { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js";
 export type { Class } from "./types/utils/class.type.js";
 export type { VSRepoAdapterConstructor } from "./types/vsrepo/vsrepo-adapter-constructor.type.js";
+export type { Between } from "./types/utils/between.type.js";
 
 // Internal features
 export { VSLogger } from "./internal/utils/vs-logger.util.js";
