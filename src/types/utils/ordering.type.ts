@@ -16,14 +16,12 @@ export type SortDirection = "asc" | "desc" | "ASC" | "DESC";
  *
  * @publicApi
  */
-export type OrderByField<T, Depth extends unknown[] = []> = {
+export type OrderByField<T> = {
     [P in keyof T]?: NonNullable<UnwrapReference<T[P]>> extends Primitive
         ? SortDirection
         : NonNullable<UnwrapReference<T[P]>> extends readonly unknown[] | CollectionLike
           ? never
-          : Depth["length"] extends 3 // limite de profundidade
-            ? never
-            : OrderByField<NonNullable<UnwrapReference<T[P]>>, [...Depth, unknown]>;
+          : OrderByField<NonNullable<UnwrapReference<T[P]>>>;
 };
 
 /**
