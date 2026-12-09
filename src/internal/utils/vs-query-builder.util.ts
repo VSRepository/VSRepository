@@ -1,6 +1,8 @@
 import { VSRepoError } from "../../errors/VSRepoError.js";
 import { AdapterMethodOptions } from "../../types/adapter/adapter-method-options.type.js";
 import { ClientOrTransaction } from "../../types/utils/client-or-transaction.type.js";
+import { CursorOptions } from "../../types/utils/cursor-options.type.js";
+import { CursorResult } from "../../types/utils/cursor-result.type.js";
 import { Ordering } from "../../types/utils/ordering.type.js";
 import { PaginatedResult } from "../../types/utils/paginated-result.type.js";
 import { Pagination } from "../../types/utils/pagination.type.js";
@@ -14,6 +16,13 @@ import { VSRepoWhere } from "../../types/vsrepo/vsrepo-where.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { MergeWheresResolver } from "../resolvers/merge-wheres.resolver.js";
+import {
+    buildKeysetWhere,
+    encodeCursor,
+    invertCursorOrder,
+    normalizeCursorOrder,
+    resolveCursorValues,
+} from "./cursor.util.js";
 import { VSLogger } from "./vs-logger.util.js";
 
 /**
@@ -55,7 +64,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
         private readonly logger: VSLogger,
     ) {}
 
-    private static validateNonNegativeInt(value: number, name: "limit" | "offset"): void {
+    private static validateNonNegativeInt(value: number, name: "limit" | "offset" | "first" | "last"): void {
         if (!Number.isInteger(value) || value < 0) {
             throw new VSRepoError(
                 `${name}: Invalid value: Expected >=0 but received ${value}`,
@@ -165,6 +174,110 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
             const count = await this.adapter.count(where, { db: this.db, adapterOptions: this.options.adapterOptions });
 
             return { result, count };
+        });
+    }
+
+    /**
+     * Fetches a page of records using cursor (keyset) pagination, like MikroORM's `findByCursor()`.
+     * Unlike `limit`/`offset`, it doesn't skip records, so it stays fast on deep pages and doesn't repeat
+     * or lose records when the data changes between pages.
+     *
+     * Requires an `orderBy` made of scalar fields of the entity (not null in the records), and the
+     * order must be deterministic: end it with a unique field (e.g. the primary key), otherwise records
+     * with the same values can be skipped between pages. The fields of the `orderBy` must also be in the result
+     * (`select`), since the cursors are made of them.
+     *
+     * Paginate forwards with `first`/`after` or backwards with `last`/`before`. `after`/`before` accept the
+     * `startCursor`/`endCursor` of a previous page (base64url) or an object with the values of the `orderBy`
+     * fields. The page size defaults to `limit()`; `offset()` isn't allowed. The count only runs when
+     * `count: true` is given, and it ignores the cursor and the page size.
+     *
+     * @example
+     * ```typescript
+     * const qb = userRepository
+     *     .createQueryBuilder()
+     *     .where({ active: true })
+     *     .orderBy([{ createdAt: "desc" }, { id: "desc" }]);
+     *
+     * const page1 = await qb.getCursorResult({ first: 20 });
+     * const page2 = await qb.getCursorResult({ first: 20, after: page1.endCursor });
+     * ```
+     */
+    async getCursorResult(options: CursorOptions<Entity> = {}): Promise<CursorResult<Entity>> {
+        const { first, after, last, before } = options as {
+            first?: number;
+            after?: string | object;
+            last?: number;
+            before?: string | object;
+        };
+        const backward = last !== undefined || before !== undefined;
+
+        if ((first !== undefined || after !== undefined) && backward) {
+            throw new VSRepoError(
+                "Cursor pagination can't mix 'first'/'after' with 'last'/'before'",
+                VSRepoErrorType.QUERY_BUILDER,
+            );
+        }
+        if (this.pagination?.offset !== undefined) {
+            throw new VSRepoError("offset: Cursor pagination doesn't support offset", VSRepoErrorType.QUERY_BUILDER);
+        }
+
+        const pageSize = (backward ? last : first) ?? this.pagination?.limit;
+
+        if (pageSize === undefined) {
+            throw new VSRepoError(
+                `${backward ? "last" : "first"}: The page size is required (or set it with limit())`,
+                VSRepoErrorType.QUERY_BUILDER,
+            );
+        }
+        VSQueryBuilder.validateNonNegativeInt(pageSize, backward ? "last" : "first");
+
+        const fields = normalizeCursorOrder(this.options.order);
+        const position = backward ? before : after;
+        const keyset =
+            position === undefined
+                ? undefined
+                : buildKeysetWhere<Entity>(fields, resolveCursorValues(fields, position), backward);
+
+        const thisWhere = this.resolveWhere();
+        const existingAnd = thisWhere.AND;
+        const where = keyset
+            ? {
+                  ...thisWhere,
+                  AND: [...(Array.isArray(existingAnd) ? existingAnd : existingAnd ? [existingAnd] : []), keyset],
+              }
+            : thisWhere;
+
+        const pageOptions = {
+            ...this.options,
+            order: backward ? invertCursorOrder<Entity>(fields) : this.options.order,
+            // one more than the page size, only to know whether there are more records
+            pagination: { limit: pageSize + 1 },
+        };
+
+        return this.execute("getCursorResult", { where, options: pageOptions }, async () => {
+            const records = await this.adapter.findMany(where, { ...pageOptions, db: this.db });
+            const hasMore = records.length > pageSize;
+            const items = hasMore ? records.slice(0, pageSize) : records;
+
+            if (backward) items.reverse();
+
+            const result: CursorResult<Entity> = {
+                items,
+                startCursor: items.length ? encodeCursor(fields, items[0] as object) : null,
+                endCursor: items.length ? encodeCursor(fields, items[items.length - 1] as object) : null,
+                hasNextPage: backward ? position !== undefined : hasMore,
+                hasPrevPage: backward ? hasMore : position !== undefined,
+            };
+
+            if (options.count === true) {
+                result.totalCount = await this.adapter.count(thisWhere, {
+                    db: this.db,
+                    adapterOptions: this.options.adapterOptions,
+                });
+            }
+
+            return result;
         });
     }
 

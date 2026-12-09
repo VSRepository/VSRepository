@@ -677,4 +677,304 @@ describe("VSRawQueryBuilder", () => {
             });
         });
     });
+    describe("getCursorResult", () => {
+        type Item = { id: number; name: string; createdAt: Date };
+
+        const date = new Date("2026-12-08T10:00:00.000Z");
+        const order: Ordering<Item> = [{ createdAt: "desc" }, { id: "asc" }];
+        const row = (id: number): Item => ({ id, name: `n${id}`, createdAt: date });
+
+        let itemAdapter: VSRepoAdapter<Item>;
+        let itemQb: VSQueryBuilder<Item>;
+
+        const decode = (cursor: string) => JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+        const encode = (payload: object) => Buffer.from(JSON.stringify(payload)).toString("base64url");
+        const cursorFor = (id: number) =>
+            encode({ o: ["createdAt:desc", "id:asc"], v: [{ $d: date.toISOString() }, id] });
+
+        beforeEach(() => {
+            itemAdapter = { findMany: vi.fn(), count: vi.fn() } as any;
+            itemQb = new VSQueryBuilder<Item>(db, itemAdapter, new MergeWheresResolver<Item>(), logger).orderBy(order);
+        });
+
+        it("should fetch one more than the page size and return the first page", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(1), row(2), row(3)]);
+
+            const page = await itemQb.where({ name: { contains: "n" } }).getCursorResult({ first: 2 });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                { name: { contains: "n" } },
+                { db, order, pagination: { limit: 3 } },
+            );
+            expect(page.items).toEqual([row(1), row(2)]);
+            expect(page.hasNextPage).toBe(true);
+            expect(page.hasPrevPage).toBe(false);
+            expect(decode(page.startCursor!)).toEqual({
+                o: ["createdAt:desc", "id:asc"],
+                v: [{ $d: date.toISOString() }, 1],
+            });
+            expect(decode(page.endCursor!).v[1]).toBe(2);
+            expect(page).not.toHaveProperty("totalCount");
+        });
+
+        it("should report no next page when there's no extra record", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(1), row(2)]);
+
+            const page = await itemQb.getCursorResult({ first: 2 });
+
+            expect(page.items).toHaveLength(2);
+            expect(page.hasNextPage).toBe(false);
+        });
+
+        it("should return null cursors on an empty page", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+
+            expect(await itemQb.getCursorResult({ first: 2 })).toEqual({
+                items: [],
+                startCursor: null,
+                endCursor: null,
+                hasNextPage: false,
+                hasPrevPage: false,
+            });
+        });
+
+        it("should add the keyset of an `after` string cursor, as an AND with the other filters", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(4)]);
+
+            const page = await itemQb
+                .where({ name: { contains: "n" } })
+                .getCursorResult({ first: 2, after: cursorFor(3) });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                {
+                    name: { contains: "n" },
+                    AND: [{ OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { gt: 3 } }] }],
+                },
+                { db, order, pagination: { limit: 3 } },
+            );
+            expect((vi.mocked(itemAdapter.findMany).mock.calls[0]![0] as any).AND[0].OR[0].createdAt.lt).toBeInstanceOf(
+                Date,
+            );
+            expect(page.hasPrevPage).toBe(true);
+            expect(page.hasNextPage).toBe(false);
+        });
+
+        it("should merge the keyset with an existing AND object", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+
+            await itemQb.where({ AND: { name: "x" } }).getCursorResult({ first: 2, after: cursorFor(3) });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                {
+                    AND: [{ name: "x" }, { OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { gt: 3 } }] }],
+                },
+                { db, order, pagination: { limit: 3 } },
+            );
+        });
+
+        it("should merge the keyset with an existing AND array, keeping its items", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+
+            await itemQb
+                .where({ AND: [{ name: "a" }, { name: "b" }] })
+                .getCursorResult({ first: 2, after: cursorFor(3) });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                {
+                    AND: [
+                        { name: "a" },
+                        { name: "b" },
+                        { OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { gt: 3 } }] },
+                    ],
+                },
+                { db, order, pagination: { limit: 3 } },
+            );
+        });
+
+        it("should accept an object as `after`", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+
+            await itemQb.getCursorResult({ first: 2, after: row(3) });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                { AND: [{ OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { gt: 3 } }] }] },
+                expect.anything(),
+            );
+        });
+
+        it("should paginate backwards, inverting the order and returning the items in the original order", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(5), row(4), row(3)]);
+
+            const page = await itemQb.getCursorResult({ last: 2, before: cursorFor(6) });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                { AND: [{ OR: [{ createdAt: { gt: date } }, { createdAt: date, id: { lt: 6 } }] }] },
+                { db, order: [{ createdAt: "asc" }, { id: "desc" }], pagination: { limit: 3 } },
+            );
+            expect(page.items).toEqual([row(4), row(5)]);
+            expect(page.hasPrevPage).toBe(true);
+            expect(page.hasNextPage).toBe(true);
+            expect(decode(page.startCursor!).v[1]).toBe(4);
+            expect(decode(page.endCursor!).v[1]).toBe(5);
+        });
+
+        it("should paginate backwards without a cursor, from the end", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(5), row(4)]);
+
+            const page = await itemQb.getCursorResult({ last: 2 });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                {},
+                { db, order: [{ createdAt: "asc" }, { id: "desc" }], pagination: { limit: 3 } },
+            );
+            expect(page.items).toEqual([row(4), row(5)]);
+            expect(page.hasPrevPage).toBe(false);
+            expect(page.hasNextPage).toBe(false);
+        });
+
+        it("should use the limit as the page size when `first`/`last` isn't given", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(1), row(2)]);
+
+            const page = await itemQb.limit(1).getCursorResult();
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith({}, { db, order, pagination: { limit: 2 } });
+            expect(page.items).toEqual([row(1)]);
+        });
+
+        it("should keep the select, relations, relationsOptions and adapterOptions", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+
+            await itemQb
+                .select({ id: true, createdAt: true })
+                .adapterOptions({ lock: true })
+                .getCursorResult({ first: 1 });
+
+            expect(itemAdapter.findMany).toHaveBeenCalledWith(
+                {},
+                {
+                    db,
+                    order,
+                    pagination: { limit: 2 },
+                    select: { id: true, createdAt: true },
+                    adapterOptions: { lock: true },
+                },
+            );
+        });
+
+        it("should not count unless asked", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(1)]);
+
+            await itemQb.getCursorResult({ first: 1 });
+            await itemQb.getCursorResult({ first: 1, count: false });
+
+            expect(itemAdapter.count).not.toHaveBeenCalled();
+        });
+
+        it("should count with the filter only, ignoring the cursor and the page size", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([row(4)]);
+            vi.spyOn(itemAdapter, "count").mockResolvedValue(10);
+
+            const page = await itemQb
+                .where({ name: "x" })
+                .adapterOptions({ some: 1 })
+                .getCursorResult({ first: 2, after: cursorFor(3), count: true });
+
+            expect(itemAdapter.count).toHaveBeenCalledWith({ name: "x" }, { db, adapterOptions: { some: 1 } });
+            expect(page.totalCount).toBe(10);
+        });
+
+        it("should apply the soft delete mode, both in the page and in the count", async () => {
+            const qbSoft = new VSQueryBuilder<Item>(
+                db,
+                itemAdapter,
+                new MergeWheresResolver<Item>("deletedAt"),
+                logger,
+            ).orderBy(order);
+
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
+            vi.spyOn(itemAdapter, "count").mockResolvedValue(0);
+
+            await qbSoft.getCursorResult({ first: 1, after: cursorFor(1), count: true });
+
+            expect(vi.mocked(itemAdapter.findMany).mock.calls[0]![0]).toMatchObject({ deletedAt: null });
+            expect(itemAdapter.count).toHaveBeenCalledWith({ deletedAt: null }, expect.anything());
+        });
+
+        it("should throw without an orderBy", async () => {
+            const noOrder = new VSQueryBuilder<Item>(db, itemAdapter, new MergeWheresResolver<Item>(), logger);
+
+            await expect(noOrder.getCursorResult({ first: 1 })).rejects.toThrow("requires an orderBy");
+            expect(itemAdapter.findMany).not.toHaveBeenCalled();
+        });
+
+        it("should throw when an offset is set", async () => {
+            await expect(itemQb.offset(1).getCursorResult({ first: 1 })).rejects.toThrow("doesn't support offset");
+        });
+
+        it("should throw without a page size", async () => {
+            await expect(itemQb.getCursorResult()).rejects.toThrow("The page size is required");
+            await expect(itemQb.getCursorResult({ before: cursorFor(1) })).rejects.toThrow("last:");
+        });
+
+        it("should throw on an invalid page size", async () => {
+            await expect(itemQb.getCursorResult({ first: -1 })).rejects.toThrow("first: Invalid value");
+            await expect(itemQb.getCursorResult({ last: 1.5 })).rejects.toThrow("last: Invalid value");
+        });
+
+        it("should throw when mixing forward and backward options", async () => {
+            await expect(itemQb.getCursorResult({ first: 1, before: cursorFor(1) } as any)).rejects.toThrow(
+                "can't mix",
+            );
+            await expect(itemQb.getCursorResult({ last: 1, after: cursorFor(1) } as any)).rejects.toThrow("can't mix");
+        });
+
+        it("should throw when the cursor was made with another orderBy", async () => {
+            await expect(
+                itemQb.orderBy({ id: "asc" }).getCursorResult({ first: 1, after: cursorFor(1) }),
+            ).rejects.toThrow("different orderBy");
+        });
+
+        it("should throw when an orderBy field isn't in the result", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockResolvedValue([{ name: "x" } as any]);
+
+            await expect(itemQb.getCursorResult({ first: 1 })).rejects.toThrow("include it in the select");
+        });
+
+        it("should be able to paginate through every page", async () => {
+            const all = [row(1), row(2), row(3), row(4), row(5)];
+
+            vi.spyOn(itemAdapter, "findMany").mockImplementation(async (where: any, opts: any) => {
+                const afterId = where?.AND?.[0]?.OR?.[1]?.id?.gt ?? 0;
+
+                return all.filter(item => item.id > afterId).slice(0, opts.pagination.limit);
+            });
+
+            const seen: number[] = [];
+            let after: string | undefined;
+
+            for (;;) {
+                const page = await itemQb.getCursorResult({ first: 2, after });
+
+                seen.push(...page.items.map(item => item.id));
+
+                if (!page.hasNextPage) break;
+
+                after = page.endCursor!;
+            }
+
+            expect(seen).toEqual([1, 2, 3, 4, 5]);
+        });
+
+        it("should log and propagate errors of the adapter", async () => {
+            vi.spyOn(itemAdapter, "findMany").mockRejectedValue(
+                new VSRepoAdapterError("some error", AdapterErrorCode.UNKNOWN, null),
+            );
+
+            await expect(itemQb.getCursorResult({ first: 1 })).rejects.toThrow(VSRepoAdapterError);
+            expect(logger.logDebug).toHaveBeenCalledWith(
+                "Running VSQueryBuilder's 'getCursorResult':",
+                expect.objectContaining({ see: "active" }),
+            );
+        });
+    });
 });

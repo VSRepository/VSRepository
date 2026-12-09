@@ -1,6 +1,6 @@
 {
   "name": "vsrepo",
-  "version": "3.0.0-dev.9",
+  "version": "3.0.0-dev.10",
   "description": "ORM-agnostic repository pattern library",
   "homepage": "https://github.com/VSRepository/VSRepository#readme",
   "repository": {

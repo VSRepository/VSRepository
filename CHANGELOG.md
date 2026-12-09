@@ -10,6 +10,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `getCursorResult(options?)` method in `VSQueryBuilder`: cursor (keyset) pagination like MikroORM's `findByCursor()`. It paginates forwards (`first`/`after`) or backwards (`last`/`before`), where `after`/`before` accept a base64url-encoded cursor (the `startCursor`/`endCursor` of a page) or an object with the values of the `orderBy` fields, and resolves to a `CursorResult` (`items`, `startCursor`, `endCursor`, `hasNextPage`, `hasPrevPage` and `totalCount`, which only exists, and only runs a count, with `count: true`). It needs an `orderBy` of scalar, non-null fields (no tiebreaker is added) and doesn't support `offset`
+- `CursorResult`, `CursorOptions`, `CursorPosition` and `CursorValues` utility types, for the new `getCursorResult()`
 - `Between<T>` utility type: a `readonly [T, T]` tuple (`T` is a `NumericLike` — `number`, `bigint` or `DecimalLike` — or a `Date`) for declaring dynamic methods that filter by the `Between`/`NotBetween` filter, e.g. `findByAgeBetween: (age: Between<number>) => ...`
 
 ### Changed
@@ -23,11 +25,14 @@ All notable changes to this project will be documented in this file.
 ### Documentation
 
 - Documented that `findAndCount` forwards `adapterOptions` to both the `findMany` and the `count` queries (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`)
+- Documented `getCursorResult()` and the cursor types (`docs/query-builder.md`, `docs/utility-types.md` and their `pt-BR` versions)
 
 ## [Unreleased] (Português)
 
 ### Adicionado
 
+- Método `getCursorResult(options?)` no `VSQueryBuilder`: paginação por cursor (keyset) tipo o `findByCursor()` do MikroORM. Pagina para frente (`first`/`after`) ou para trás (`last`/`before`), onde `after`/`before` aceitam um cursor codificado em base64url (o `startCursor`/`endCursor` de uma página) ou um objeto com os valores dos campos do `orderBy`, e resolve para um `CursorResult` (`items`, `startCursor`, `endCursor`, `hasNextPage`, `hasPrevPage` e `totalCount`, que só existe, e só roda um count, com `count: true`). Precisa de um `orderBy` de campos escalares e não nulos (nenhum critério de desempate é adicionado) e não suporta `offset`
+- Tipos utilitários `CursorResult`, `CursorOptions`, `CursorPosition` e `CursorValues`, para o novo `getCursorResult()`
 - Tipo utilitário `Between<T>`: uma tupla `readonly [T, T]` (`T` é um `NumericLike` — `number`, `bigint` ou `DecimalLike` — ou uma `Date`) para declarar métodos dinâmicos que filtram pelo filtro `Between`/`NotBetween`, ex.: `findByAgeBetween: (age: Between<number>) => ...`
 
 ### Alterado
@@ -41,6 +46,7 @@ All notable changes to this project will be documented in this file.
 ### Documentação
 
 - Documentado que o `findAndCount` repassa o `adapterOptions` para as queries de `findMany` e de `count` (`docs/base-methods.md` e `docs/base-methods.pt-BR.md`)
+- Documentado o `getCursorResult()` e os tipos de cursor (`docs/query-builder.md`, `docs/utility-types.md` e as versões `pt-BR`)
 
 ---
 

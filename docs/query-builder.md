@@ -60,14 +60,15 @@ async function search(filters: { name?: string; onlyActive?: boolean; page: numb
 
 ## Getting results
 
-| Method                  | Returns                               | Adapter call         | Sent to the adapter                                                                                                                          |
-| ----------------------- | ------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getResult()`           | `Entity[]`                            | `findMany`           | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                  |
-| `getOneResult()`        | `Entity \| null`                      | `findOne`            | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                  |
-| `getOneResultOrThrow()` | `Entity` (throws if not found)        | `findOneOrThrow`     | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                  |
-| `getCount()`            | `number`                              | `count`              | `where`, `adapterOptions`                                                                                                                    |
-| `getExistence()`        | `boolean`                             | `exists`             | `where`, `adapterOptions`                                                                                                                    |
-| `getResultAndCount()`   | `{ result: Entity[]; count: number }` | `findMany` + `count` | `findMany`: `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions` — `count`: `where`, `adapterOptions` |
+| Method                      | Returns                               | Adapter call                              | Sent to the adapter                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getResult()`               | `Entity[]`                            | `findMany`                                | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                                                                                                                                         |
+| `getOneResult()`            | `Entity \| null`                      | `findOne`                                 | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                                                                                                                                         |
+| `getOneResultOrThrow()`     | `Entity` (throws if not found)        | `findOneOrThrow`                          | `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions`                                                                                                                                                                         |
+| `getCount()`                | `number`                              | `count`                                   | `where`, `adapterOptions`                                                                                                                                                                                                                                           |
+| `getExistence()`            | `boolean`                             | `exists`                                  | `where`, `adapterOptions`                                                                                                                                                                                                                                           |
+| `getResultAndCount()`       | `{ result: Entity[]; count: number }` | `findMany` + `count`                      | `findMany`: `where`, `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions` — `count`: `where`, `adapterOptions`                                                                                                                        |
+| `getCursorResult(options?)` | `CursorResult<Entity>`                | `findMany` (+ `count` with `count: true`) | `findMany`: `where` (with the cursor's filter), `select`, `relations`, `relationsOptions`, `order` (inverted when going backward), `pagination` (`limit` is the page size + 1), `adapterOptions` — `count`: `where` (without the cursor's filter), `adapterOptions` |
 
 Every terminal method also applies the [`see`](#soft-delete-with-see) mode to the `where` and runs on the builder's `db` (see [`setDb()`](#transactions-and-setdb)). Notes:
 
@@ -92,6 +93,59 @@ const { result, count } = await userRepository
 
 const totalPages = Math.ceil(count / pageSize);
 ```
+
+## Cursor pagination with `getCursorResult()`
+
+Fetches a page using cursor (keyset) pagination, like MikroORM's `findByCursor()`. Instead of skipping records with `offset`, each page starts right after (or right before) a position given by the values of the `orderBy` fields, so deep pages stay fast and no record is repeated or lost when the data changes between pages.
+
+```typescript
+const qb = userRepository
+    .createQueryBuilder()
+    .where({ active: true })
+    .orderBy([{ createdAt: "desc" }, { id: "desc" }]);
+
+const page1 = await qb.getCursorResult({ first: 20 });
+const page2 = await qb.getCursorResult({ first: 20, after: page1.endCursor });
+const previous = await qb.getCursorResult({ last: 20, before: page2.startCursor });
+```
+
+Options (`first`/`after` paginate forwards, `last`/`before` backwards; the two ways can't be mixed):
+
+| Option   | Description                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `first`  | Page size when going forwards. Defaults to the builder's `limit()`.                                                                       |
+| `after`  | Returns the records after this position. Without it, the page starts at the first record.                                                 |
+| `last`   | Page size when going backwards. Defaults to the builder's `limit()`.                                                                      |
+| `before` | Returns the records before this position. Without it, the page ends at the last record.                                                   |
+| `count`  | Also counts the records matching the filter and returns it as `totalCount`. Defaults to `false`: the count only runs when you ask for it. |
+
+`after` and `before` accept a cursor string (the `startCursor`/`endCursor` of a previous page) or an object with the value of every `orderBy` field. Keys that aren't in the `orderBy` are ignored, so the last item of a page can be passed as is:
+
+```typescript
+await qb.getCursorResult({ first: 20, after: lastUser });
+await qb.getCursorResult({ first: 20, after: { createdAt: new Date("2026-12-01"), id: 42 } });
+```
+
+It returns a `CursorResult<Entity>`:
+
+| Field         | Description                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `items`       | The records of the page, always in the order given by `orderBy` (also when going backwards).                  |
+| `startCursor` | Cursor of the first item, or `null` if the page is empty.                                                     |
+| `endCursor`   | Cursor of the last item, or `null` if the page is empty.                                                      |
+| `hasNextPage` | Whether there are records after the page. When going backwards it only tells that `before` was given.         |
+| `hasPrevPage` | Whether there are records before the page. When going forwards it only tells that `after` was given.          |
+| `totalCount`  | Total of records matching the filter, ignoring the cursor and the page size. Only present with `count: true`. |
+
+How it works and what to keep in mind:
+
+- The cursor becomes a filter (`OR` of comparisons over the `orderBy` fields) that is merged, with `AND`, with the `where` and the [soft-delete](#soft-delete-with-see) filter. The page asks the adapter for one record more than the page size, only to know whether there are more of them, so there's no extra query for it.
+- An `orderBy` is required, and it must be deterministic: no tiebreaker is added, so end it with a unique field (e.g. the primary key), otherwise records with the same values can be skipped between pages.
+- The cursor string is base64url-encoded and tied to the `orderBy` it was generated with: using it with another `orderBy` throws. `Date` and `bigint` values survive the round trip as-is; decimal values are kept as strings and compared as strings, so they keep full precision.
+- **Security:** the cursor is only base64url-encoded and carries the `orderBy` field values, so treat it as untrusted input and don't order by sensitive fields. A forged cursor can't bypass the `where`, but an invalid one throws a `VSRepoError`.
+- Only scalar fields of the entity can be in the `orderBy` (ordering by to-one relations isn't supported), and their values can't be `null`.
+- The `orderBy` fields must be in the loaded records, since the cursors are made of them: if you use `select`, include them.
+- `offset()` isn't supported, and `limit()` is only the default of `first`/`last`.
 
 ## Soft-delete with `see()`
 
@@ -148,6 +202,8 @@ try {
     }
 }
 ```
+
+`getCursorResult()` validates its arguments when it runs, also with a `VSRepoError` of the `QUERY_BUILDER` type: a missing page size or `orderBy`, an `offset`, mixing `first`/`after` with `last`/`before`, an invalid or mismatched cursor, and `null` values (or fields missing from the records) in the `orderBy` fields.
 
 Errors thrown by the adapter while the query runs (e.g. `VSRepoAdapterError`) are not wrapped — they reach you unchanged.
 
