@@ -27,29 +27,12 @@ export type CursorValues<T> = {
 export type CursorPosition<T> = string | CursorValues<T>;
 
 /**
- * Options of `VSQueryBuilder.getCursorResult()`. Paginate forwards with `first`/`after`
- * or backwards with `last`/`before`; the two ways can't be mixed.
+ * Options of `VSQueryBuilder.getCursorResult()`. The page size comes from the builder's `limit()` and the
+ * direction (and position) from its `after()`/`before()`.
  *
  * @publicApi
  */
-export type CursorOptions<T> = {
+export type CursorOptions = {
     /** Also run a count of the records matching the filter and return it as `totalCount`. Defaults to `false`. */
     count?: boolean;
-} & (
-    | {
-          /** Page size when paginating forwards. Defaults to the builder's `limit()`. */
-          first?: number;
-          /** Returns the records after this position. Without it, the page starts at the first record. */
-          after?: CursorPosition<T>;
-          last?: never;
-          before?: never;
-      }
-    | {
-          /** Page size when paginating backwards. Defaults to the builder's `limit()`. */
-          last?: number;
-          /** Returns the records before this position. Without it, the page ends at the last record. */
-          before?: CursorPosition<T>;
-          first?: never;
-          after?: never;
-      }
-);
+};

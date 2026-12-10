@@ -34,6 +34,8 @@ For queries whose SQL is too specific for this builder's model — window functi
 | `orderBy(order)`                     | An object or an array of objects with `"asc"`/`"desc"` (lower or upper case). Scalar fields and to-one relations (as a nested ordering) can be ordered. Replaces any previous ordering.                                                                                                                                              |
 | `limit(limit)`                       | Maximum number of records. Must be a non-negative integer.                                                                                                                                                                                                                                                                           |
 | `offset(offset)`                     | Number of records to skip. Must be a non-negative integer.                                                                                                                                                                                                                                                                           |
+| `after(position?)`                   | Only for [`getCursorResult()`](#cursor-pagination-with-getcursorresult): paginates forwards, returning the records after `position` (a cursor string or an object with the `orderBy` values). Without a position, the page starts at the first record. Replaces any previous `after()`/`before()`.                                   |
+| `before(position?)`                  | Only for [`getCursorResult()`](#cursor-pagination-with-getcursorresult): paginates backwards, returning the records before `position`. Without a position, the page ends at the last record. Replaces any previous `after()`/`before()`.                                                                                             |
 | `adapterOptions(options)`            | ORM-specific options forwarded as-is to the adapter by every terminal method (see [`adapterOptions`](./base-methods.md#adapteroptions)). What it accepts depends on your adapter. Replaces any previous value.                                                                                                                       |
 | `see(mode)`                          | Soft-delete visibility: `"active"` (default), `"removed"` or `"all"`. See [Soft-delete with `see()`](#soft-delete-with-see).                                                                                                                                                                                                         |
 
@@ -102,28 +104,33 @@ Fetches a page using cursor (keyset) pagination, like MikroORM's `findByCursor()
 const qb = userRepository
     .createQueryBuilder()
     .where({ active: true })
-    .orderBy([{ createdAt: "desc" }, { id: "desc" }]);
+    .orderBy([{ createdAt: "desc" }, { id: "desc" }])
+    .limit(20);
 
-const page1 = await qb.getCursorResult({ first: 20 });
-const page2 = await qb.getCursorResult({ first: 20, after: page1.endCursor });
-const previous = await qb.getCursorResult({ last: 20, before: page2.startCursor });
+const page1 = await qb.getCursorResult();
+const page2 = await qb.after(page1.endCursor).getCursorResult();
+const previous = await qb.before(page2.startCursor).getCursorResult();
 ```
 
-Options (`first`/`after` paginate forwards, `last`/`before` backwards; the two ways can't be mixed):
+The page size comes from the builder's `limit()` (required), and the direction from `after()`/`before()`. Since the builder is mutable, each of them replaces the previous one: **the last one called prevails**. With neither, it paginates forwards from the first record.
 
-| Option   | Description                                                                                                                               |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `first`  | Page size when going forwards. Defaults to the builder's `limit()`.                                                                       |
-| `after`  | Returns the records after this position. Without it, the page starts at the first record.                                                 |
-| `last`   | Page size when going backwards. Defaults to the builder's `limit()`.                                                                      |
-| `before` | Returns the records before this position. Without it, the page ends at the last record.                                                   |
-| `count`  | Also counts the records matching the filter and returns it as `totalCount`. Defaults to `false`: the count only runs when you ask for it. |
+| Method              | Description                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `limit(n)`          | The page size. Required.                                                                                                       |
+| `after(position?)`  | Paginates forwards: returns the records after this position. Without it (or with `null`), the page starts at the first record. |
+| `before(position?)` | Paginates backwards: returns the records before this position. Without it (or with `null`), the page ends at the last record.  |
 
-`after` and `before` accept a cursor string (the `startCursor`/`endCursor` of a previous page) or an object with the value of every `orderBy` field. Keys that aren't in the `orderBy` are ignored, so the last item of a page can be passed as is:
+`getCursorResult()` has a single, optional, option:
+
+| Option  | Description                                                                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `count` | Also counts the records matching the filter and returns it as `totalCount`. Defaults to `false`: the count only runs when you ask for it. |
+
+`after()` and `before()` accept a cursor string (the `startCursor`/`endCursor` of a previous page) or an object with the value of every `orderBy` field. Keys that aren't in the `orderBy` are ignored, so the last item of a page can be passed as is:
 
 ```typescript
-await qb.getCursorResult({ first: 20, after: lastUser });
-await qb.getCursorResult({ first: 20, after: { createdAt: new Date("2026-12-01"), id: 42 } });
+await qb.after(lastUser).getCursorResult();
+await qb.after({ createdAt: new Date("2026-12-01"), id: 42 }).getCursorResult();
 ```
 
 It returns a `CursorResult<Entity>`:
@@ -133,8 +140,8 @@ It returns a `CursorResult<Entity>`:
 | `items`       | The records of the page, always in the order given by `orderBy` (also when going backwards).                  |
 | `startCursor` | Cursor of the first item, or `null` if the page is empty.                                                     |
 | `endCursor`   | Cursor of the last item, or `null` if the page is empty.                                                      |
-| `hasNextPage` | Whether there are records after the page. When going backwards it only tells that `before` was given.         |
-| `hasPrevPage` | Whether there are records before the page. When going forwards it only tells that `after` was given.          |
+| `hasNextPage` | Whether there are records after the page. When going backwards it only tells that a position was given.       |
+| `hasPrevPage` | Whether there are records before the page. When going forwards it only tells that a position was given.       |
 | `totalCount`  | Total of records matching the filter, ignoring the cursor and the page size. Only present with `count: true`. |
 
 How it works and what to keep in mind:
@@ -145,7 +152,7 @@ How it works and what to keep in mind:
 - **Security:** the cursor is only base64url-encoded and carries the `orderBy` field values, so treat it as untrusted input and don't order by sensitive fields. A forged cursor can't bypass the `where`, but an invalid one throws a `VSRepoError`.
 - Only scalar fields of the entity can be in the `orderBy` (ordering by to-one relations isn't supported), and their values can't be `null`.
 - The `orderBy` fields must be in the loaded records, since the cursors are made of them: if you use `select`, include them.
-- `offset()` isn't supported, and `limit()` is only the default of `first`/`last`.
+- `offset()` isn't supported, and `limit()` is required: it's the page size. `after()`/`before()` only affect `getCursorResult()`.
 
 ## Soft-delete with `see()`
 
@@ -203,7 +210,7 @@ try {
 }
 ```
 
-`getCursorResult()` validates its arguments when it runs, also with a `VSRepoError` of the `QUERY_BUILDER` type: a missing page size or `orderBy`, an `offset`, mixing `first`/`after` with `last`/`before`, an invalid or mismatched cursor, and `null` values (or fields missing from the records) in the `orderBy` fields.
+`getCursorResult()` validates its arguments when it runs, also with a `VSRepoError` of the `QUERY_BUILDER` type: a missing `limit()` (page size) or `orderBy`, an `offset`, an invalid or mismatched cursor, and `null` values (or fields missing from the records) in the `orderBy` fields.
 
 Errors thrown by the adapter while the query runs (e.g. `VSRepoAdapterError`) are not wrapped — they reach you unchanged.
 

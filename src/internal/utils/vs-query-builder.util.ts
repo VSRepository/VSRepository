@@ -1,7 +1,7 @@
 import { VSRepoError } from "../../errors/VSRepoError.js";
 import { AdapterMethodOptions } from "../../types/adapter/adapter-method-options.type.js";
 import { ClientOrTransaction } from "../../types/utils/client-or-transaction.type.js";
-import { CursorOptions } from "../../types/utils/cursor-options.type.js";
+import { CursorOptions, CursorPosition } from "../../types/utils/cursor-options.type.js";
 import { CursorResult } from "../../types/utils/cursor-result.type.js";
 import { Ordering } from "../../types/utils/ordering.type.js";
 import { PaginatedResult } from "../../types/utils/paginated-result.type.js";
@@ -51,6 +51,7 @@ import { VSLogger } from "./vs-logger.util.js";
 export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes> {
     private options: Omit<AdapterMethodOptions<Entity>, "db" | "pagination"> = {};
     private pagination?: Pagination;
+    private cursor?: { backward: boolean; position?: CursorPosition<Entity> };
     private seeMode: SeeMode = "active";
     private whereFilter?: VSRepoWhere<Entity>;
 
@@ -64,7 +65,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
         private readonly logger: VSLogger,
     ) {}
 
-    private static validateNonNegativeInt(value: number, name: "limit" | "offset" | "first" | "last"): void {
+    private static validateNonNegativeInt(value: number, name: "limit" | "offset"): void {
         if (!Number.isInteger(value) || value < 0) {
             throw new VSRepoError(
                 `${name}: Invalid value: Expected >=0 but received ${value}`,
@@ -187,53 +188,39 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
      * with the same values can be skipped between pages. The fields of the `orderBy` must also be in the result
      * (`select`), since the cursors are made of them.
      *
-     * Paginate forwards with `first`/`after` or backwards with `last`/`before`. `after`/`before` accept the
-     * `startCursor`/`endCursor` of a previous page (base64url) or an object with the values of the `orderBy`
-     * fields. The page size defaults to `limit()`; `offset()` isn't allowed. The count only runs when
-     * `count: true` is given, and it ignores the cursor and the page size.
+     * The page size is the builder's `limit()` (required; `offset()` isn't allowed) and the direction is set
+     * with `after()` (forwards, the default) or `before()` (backwards): the last one called prevails. They accept
+     * the `startCursor`/`endCursor` of a previous page (base64url) or an object with the values of the `orderBy`
+     * fields. The count only runs when `count: true` is given, and it ignores the cursor and the page size.
      *
      * @example
      * ```typescript
      * const qb = userRepository
      *     .createQueryBuilder()
      *     .where({ active: true })
-     *     .orderBy([{ createdAt: "desc" }, { id: "desc" }]);
+     *     .orderBy([{ createdAt: "desc" }, { id: "desc" }])
+     *     .limit(20);
      *
-     * const page1 = await qb.getCursorResult({ first: 20 });
-     * const page2 = await qb.getCursorResult({ first: 20, after: page1.endCursor });
+     * const page1 = await qb.getCursorResult();
+     * const page2 = await qb.after(page1.endCursor).getCursorResult();
+     * const previous = await qb.before(page2.startCursor).getCursorResult();
      * ```
      */
-    async getCursorResult(options: CursorOptions<Entity> = {}): Promise<CursorResult<Entity>> {
-        const { first, after, last, before } = options as {
-            first?: number;
-            after?: string | object;
-            last?: number;
-            before?: string | object;
-        };
-        const backward = last !== undefined || before !== undefined;
+    async getCursorResult(options: CursorOptions = {}): Promise<CursorResult<Entity>> {
+        const backward = this.cursor?.backward ?? false;
+        const position = this.cursor?.position;
 
-        if ((first !== undefined || after !== undefined) && backward) {
-            throw new VSRepoError(
-                "Cursor pagination can't mix 'first'/'after' with 'last'/'before'",
-                VSRepoErrorType.QUERY_BUILDER,
-            );
-        }
         if (this.pagination?.offset !== undefined) {
             throw new VSRepoError("offset: Cursor pagination doesn't support offset", VSRepoErrorType.QUERY_BUILDER);
         }
 
-        const pageSize = (backward ? last : first) ?? this.pagination?.limit;
+        const pageSize = this.pagination?.limit;
 
         if (pageSize === undefined) {
-            throw new VSRepoError(
-                `${backward ? "last" : "first"}: The page size is required (or set it with limit())`,
-                VSRepoErrorType.QUERY_BUILDER,
-            );
+            throw new VSRepoError("limit: The page size is required", VSRepoErrorType.QUERY_BUILDER);
         }
-        VSQueryBuilder.validateNonNegativeInt(pageSize, backward ? "last" : "first");
 
         const fields = normalizeCursorOrder(this.options.order);
-        const position = backward ? before : after;
         const keyset =
             position === undefined
                 ? undefined
@@ -302,6 +289,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
         qbClone.options = { ...this.options };
         qbClone.pagination = { ...this.pagination };
+        qbClone.cursor = this.cursor && { ...this.cursor };
         qbClone.whereFilter = this.whereFilter;
         qbClone.seeMode = this.seeMode;
 
@@ -389,6 +377,34 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
         this.pagination ??= {};
         this.pagination.offset = offset;
+
+        return this;
+    }
+
+    /**
+     * Sets `getCursorResult()` to paginate forwards, returning the records after `position`, and replaces any
+     * previous `after()`/`before()`: the last one called prevails. Without a position, the page starts at the first
+     * record (which is also the default when neither is called). It only affects `getCursorResult()`.
+     *
+     * @param position The `startCursor`/`endCursor` of a previous page (base64url) or an object with the values
+     * of the `orderBy` fields.
+     */
+    after(position?: CursorPosition<Entity> | null): this {
+        this.cursor = { backward: false, position: position ?? undefined };
+
+        return this;
+    }
+
+    /**
+     * Sets `getCursorResult()` to paginate backwards, returning the records before `position`, and replaces any
+     * previous `after()`/`before()`: the last one called prevails. Without a position, the page ends at the last
+     * record. It only affects `getCursorResult()`.
+     *
+     * @param position The `startCursor`/`endCursor` of a previous page (base64url) or an object with the values
+     * of the `orderBy` fields.
+     */
+    before(position?: CursorPosition<Entity> | null): this {
+        this.cursor = { backward: true, position: position ?? undefined };
 
         return this;
     }
