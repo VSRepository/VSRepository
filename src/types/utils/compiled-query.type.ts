@@ -1,5 +1,5 @@
 /**
- * Result of `VSSql.compile()`: the SQL string and its positional arguments.
+ * Result of `VSql.compile()`: the SQL string and its positional arguments.
  *
  * @publicApi
  */

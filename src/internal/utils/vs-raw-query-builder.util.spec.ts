@@ -6,7 +6,7 @@ import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { getSqlitePlaceholder, getVsPlaceholder } from "./placeholder-fns.util.js";
 import { VSLogger } from "./vs-logger.util.js";
 import { VSRawQueryBuilder } from "./vs-raw-query-builder.util.js";
-import { VSSql } from "./vs-sql.util.js";
+import { VSql } from "./vs-sql.util.js";
 
 describe("VSRawQueryBuilder", () => {
     const db = { db: 100 };
@@ -49,26 +49,26 @@ describe("VSRawQueryBuilder", () => {
             expect(result).toBe("select * from person");
         });
 
-        it("should accept VSSql as columns", () => {
+        it("should accept VSql as columns", () => {
             const result = qb
-                .select(VSSql.sql`id`, VSSql.sql`name as nome`)
+                .select(VSql.sql`id`, VSql.sql`name as nome`)
                 .from("person")
                 .toSql();
 
             expect(result).toBe("select id, name as nome from person");
         });
 
-        it("should accept VSSql and strings mixed", () => {
+        it("should accept VSql and strings mixed", () => {
             const result = qb
-                .select("id", VSSql.sql`name as nome`)
+                .select("id", VSql.sql`name as nome`)
                 .from("person")
                 .toSql();
 
             expect(result).toBe("select id, name as nome from person");
         });
 
-        it("should not throw if the provided VSSql is empty", () => {
-            const result = qb.select(VSSql.empty).from("person").toSql();
+        it("should not throw if the provided VSql is empty", () => {
+            const result = qb.select(VSql.empty).from("person").toSql();
 
             expect(result).toBe("select  from person");
         });
@@ -97,7 +97,7 @@ describe("VSRawQueryBuilder", () => {
             let thrown: any;
 
             try {
-                const _result = qb.select("id", "name", "", VSSql.sql`age as idade`);
+                const _result = qb.select("id", "name", "", VSql.sql`age as idade`);
                 throw new Error("never");
             } catch (error) {
                 thrown = error;
@@ -141,26 +141,26 @@ describe("VSRawQueryBuilder", () => {
             expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
         });
 
-        it("should accept VSSql as columns", () => {
+        it("should accept VSql as columns", () => {
             const result = qb
-                .selectDistinct(VSSql.sql`id`, VSSql.sql`name as nome`)
+                .selectDistinct(VSql.sql`id`, VSql.sql`name as nome`)
                 .from("person")
                 .toSql();
 
             expect(result).toBe("select distinct id, name as nome from person");
         });
 
-        it("should accept VSSql and strings mixed", () => {
+        it("should accept VSql and strings mixed", () => {
             const result = qb
-                .selectDistinct("id", VSSql.sql`name as nome`)
+                .selectDistinct("id", VSql.sql`name as nome`)
                 .from("person")
                 .toSql();
 
             expect(result).toBe("select distinct id, name as nome from person");
         });
 
-        it("should not throw if the provided VSSql is empty", () => {
-            const result = qb.selectDistinct(VSSql.empty).from("person").toSql();
+        it("should not throw if the provided VSql is empty", () => {
+            const result = qb.selectDistinct(VSql.empty).from("person").toSql();
 
             expect(result).toBe("select distinct  from person");
         });
@@ -195,7 +195,7 @@ describe("VSRawQueryBuilder", () => {
             let thrown: any;
 
             try {
-                const _result = qb.selectDistinct("id", "name", "", VSSql.sql`age as idade`);
+                const _result = qb.selectDistinct("id", "name", "", VSql.sql`age as idade`);
                 throw new Error("never");
             } catch (error) {
                 thrown = error;
@@ -225,10 +225,10 @@ describe("VSRawQueryBuilder", () => {
             expect(result).toBe("select p.id from person p");
         });
 
-        it("should accept a VSSql as table", () => {
+        it("should accept a VSql as table", () => {
             const result = qb
                 .select("p.id")
-                .from(VSSql.sql`person`, "p")
+                .from(VSql.sql`person`, "p")
                 .toSql();
 
             expect(result).toBe("select p.id from person p");
@@ -242,10 +242,10 @@ describe("VSRawQueryBuilder", () => {
             expect(result).toBe("select p.id from (select * from person) p");
         });
 
-        it("should accept a subquery fn that returns a VSSql as table and enclose in parentheses", () => {
+        it("should accept a subquery fn that returns a VSql as table and enclose in parentheses", () => {
             const result = qb
                 .select("p.id")
-                .from(sub => sub.from("person").toVSSql(), "p")
+                .from(sub => sub.from("person").toVSql(), "p")
                 .toSql();
 
             expect(result).toBe("select p.id from (select * from person) p");
@@ -297,9 +297,9 @@ describe("VSRawQueryBuilder", () => {
 
     describe("where/andWhere/orWhere", () => {
         it.each([
-            { method: (condition: string | VSSql) => qb.from("user").where(condition), methodName: "where" },
-            { method: (condition: string | VSSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
-            { method: (condition: string | VSSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
+            { method: (condition: string | VSql) => qb.from("user").where(condition), methodName: "where" },
+            { method: (condition: string | VSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
+            { method: (condition: string | VSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
         ])("$methodName should initialize the where condition, if it's the first called", ({ method }) => {
             const result = method("deleted_at is null").toSql();
 
@@ -307,11 +307,11 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it.each([
-            { method: (condition: string | VSSql) => qb.from("user").where(condition), methodName: "where" },
-            { method: (condition: string | VSSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
-            { method: (condition: string | VSSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
-        ])("$methodName should accept VSSql as condition", ({ method }) => {
-            const result = method(VSSql.sql`deleted_at is null`).toSql();
+            { method: (condition: string | VSql) => qb.from("user").where(condition), methodName: "where" },
+            { method: (condition: string | VSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
+            { method: (condition: string | VSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
+        ])("$methodName should accept VSql as condition", ({ method }) => {
+            const result = method(VSql.sql`deleted_at is null`).toSql();
 
             expect(result).toBe("select * from user where (deleted_at is null)");
         });
@@ -320,7 +320,7 @@ describe("VSRawQueryBuilder", () => {
             const result = qb
                 .from("user")
                 .where("deleted_at is null")
-                .andWhere(VSSql.sql`active = true`)
+                .andWhere(VSql.sql`active = true`)
                 .toSql();
 
             expect(result).toBe("select * from user where (deleted_at is null) and (active = true)");
@@ -330,19 +330,19 @@ describe("VSRawQueryBuilder", () => {
             const result = qb
                 .from("user")
                 .where("deleted_at is null")
-                .orWhere(VSSql.sql`active = true`)
+                .orWhere(VSql.sql`active = true`)
                 .toSql();
 
             expect(result).toBe("select * from user where (deleted_at is null) or (active = true)");
         });
 
-        it("should correct return a VSSql parametrized", () => {
+        it("should correct return a VSql parametrized", () => {
             const result = qb
                 .from("user")
                 .where("deleted_at is null")
-                .orWhere(VSSql.sql`active = ${true}`)
-                .andWhere(VSSql.sql`email like ${"%@vs.com"}`)
-                .toVSSql()
+                .orWhere(VSql.sql`active = ${true}`)
+                .andWhere(VSql.sql`email like ${"%@vs.com"}`)
+                .toVSql()
                 .compile();
 
             expect(result.query).toBe(
@@ -352,9 +352,9 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it.each([
-            { method: (condition: string | VSSql) => qb.from("user").where(condition), methodName: "where" },
-            { method: (condition: string | VSSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
-            { method: (condition: string | VSSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
+            { method: (condition: string | VSql) => qb.from("user").where(condition), methodName: "where" },
+            { method: (condition: string | VSql) => qb.from("user").andWhere(condition), methodName: "andWhere" },
+            { method: (condition: string | VSql) => qb.from("user").orWhere(condition), methodName: "orWhere" },
         ])("$methodName should throw if the provided condition string is empty", ({ method }) => {
             let thrown: any;
 
@@ -377,10 +377,10 @@ describe("VSRawQueryBuilder", () => {
             expect(result).toBe("select * from user group by name");
         });
 
-        it("should accept string and VSSql as columns", () => {
+        it("should accept string and VSql as columns", () => {
             const result = qb
                 .from("user")
-                .groupBy("name", VSSql.sql`age`)
+                .groupBy("name", VSql.sql`age`)
                 .toSql();
 
             expect(result).toBe("select * from user group by name, age");
@@ -390,7 +390,7 @@ describe("VSRawQueryBuilder", () => {
             const result = qb
                 .from("user")
                 .groupBy("name")
-                .groupBy(VSSql.sql`age`)
+                .groupBy(VSql.sql`age`)
                 .toSql();
 
             expect(result).toBe("select * from user group by name, age");
@@ -418,26 +418,26 @@ describe("VSRawQueryBuilder", () => {
 
         it.each([
             {
-                method: (condition: string | VSSql) =>
+                method: (condition: string | VSql) =>
                     qb
                         .from("user")
-                        .groupBy(VSSql.sql`age`)
+                        .groupBy(VSql.sql`age`)
                         .having(condition),
                 methodName: "having",
             },
             {
-                method: (condition: string | VSSql) =>
+                method: (condition: string | VSql) =>
                     qb
                         .from("user")
-                        .groupBy(VSSql.sql`age`)
+                        .groupBy(VSql.sql`age`)
                         .andHaving(condition),
                 methodName: "andHaving",
             },
             {
-                method: (condition: string | VSSql) =>
+                method: (condition: string | VSql) =>
                     qb
                         .from("user")
-                        .groupBy(VSSql.sql`age`)
+                        .groupBy(VSql.sql`age`)
                         .orHaving(condition),
                 methodName: "orHaving",
             },
@@ -450,9 +450,9 @@ describe("VSRawQueryBuilder", () => {
         it("should combine the conditions with 'and'", () => {
             const result = qb
                 .from("user")
-                .groupBy("name", VSSql.sql`age`)
+                .groupBy("name", VSql.sql`age`)
                 .having("name <> 'João'")
-                .andHaving(VSSql.sql`age > 18`)
+                .andHaving(VSql.sql`age > 18`)
                 .toSql();
 
             expect(result).toBe("select * from user group by name, age having (name <> 'João') and (age > 18)");
@@ -461,18 +461,18 @@ describe("VSRawQueryBuilder", () => {
         it("should combine the conditions with 'or'", () => {
             const result = qb
                 .from("user")
-                .groupBy("name", VSSql.sql`age`)
+                .groupBy("name", VSql.sql`age`)
                 .having("name <> 'João'")
-                .orHaving(VSSql.sql`age > 18`)
+                .orHaving(VSql.sql`age > 18`)
                 .toSql();
 
             expect(result).toBe("select * from user group by name, age having (name <> 'João') or (age > 18)");
         });
 
         it.each([
-            { method: (condition: string | VSSql) => qb.from("user").having(condition), methodName: "having" },
-            { method: (condition: string | VSSql) => qb.from("user").andHaving(condition), methodName: "andHaving" },
-            { method: (condition: string | VSSql) => qb.from("user").orHaving(condition), methodName: "orHaving" },
+            { method: (condition: string | VSql) => qb.from("user").having(condition), methodName: "having" },
+            { method: (condition: string | VSql) => qb.from("user").andHaving(condition), methodName: "andHaving" },
+            { method: (condition: string | VSql) => qb.from("user").orHaving(condition), methodName: "orHaving" },
         ])("$methodName should throw if the provided condition string is empty", ({ method }) => {
             let thrown: any;
 
@@ -487,13 +487,13 @@ describe("VSRawQueryBuilder", () => {
             expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
         });
 
-        it("should correct return a VSSql parametrized", () => {
+        it("should correct return a VSql parametrized", () => {
             const result = qb
                 .from("user")
-                .groupBy("name", VSSql.sql`age`)
-                .having(VSSql.sql`name <> ${"João"}`)
-                .orHaving(VSSql.sql`age > ${18}`)
-                .toVSSql()
+                .groupBy("name", VSql.sql`age`)
+                .having(VSql.sql`name <> ${"João"}`)
+                .orHaving(VSql.sql`age > ${18}`)
+                .toVSql()
                 .compile();
 
             expect(result.query).toBe("select * from user group by name, age having (name <> ?1) or (age > ?2)");
@@ -514,10 +514,10 @@ describe("VSRawQueryBuilder", () => {
             expect(result).toBe("select * from user order by id");
         });
 
-        it("should accept VSSql as column", () => {
+        it("should accept VSql as column", () => {
             const result = qb
                 .from("user")
-                .orderBy(VSSql.sql`id`, "DESC")
+                .orderBy(VSql.sql`id`, "DESC")
                 .toSql();
 
             expect(result).toBe("select * from user order by id DESC");
@@ -529,7 +529,7 @@ describe("VSRawQueryBuilder", () => {
         ] as const)("should convert $direction to $uppercased", ({ direction, uppercased }) => {
             const result = qb
                 .from("user")
-                .orderBy(VSSql.sql`id`, direction)
+                .orderBy(VSql.sql`id`, direction)
                 .toSql();
 
             expect(result).toBe(`select * from user order by id ${uppercased}`);
@@ -553,8 +553,8 @@ describe("VSRawQueryBuilder", () => {
             const result = qb
                 .from("user")
                 .orderBy("name")
-                .orderBy(VSSql.sql`id`, "DESC")
-                .orderBy(VSSql.sql`age`)
+                .orderBy(VSql.sql`id`, "DESC")
+                .orderBy(VSql.sql`age`)
                 .toSql();
 
             expect(result).toBe("select * from user order by name, id DESC, age");
@@ -563,7 +563,7 @@ describe("VSRawQueryBuilder", () => {
         it("should accept OrderTuple array as the first param", () => {
             const result = qb
                 .from("user")
-                .orderBy([["name", "asc"], [VSSql.sql`id`, "DESC"], [VSSql.sql`age`]])
+                .orderBy([["name", "asc"], [VSql.sql`id`, "DESC"], [VSql.sql`age`]])
                 .toSql();
 
             expect(result).toBe("select * from user order by name ASC, id DESC, age");
@@ -575,7 +575,7 @@ describe("VSRawQueryBuilder", () => {
             { name: "limit", method: (param: number) => qb.from("user").limit(param) },
             { name: "offset", method: (param: number) => qb.from("user").offset(param) },
         ])("should set the provided param as $name", ({ method, name }) => {
-            const result = method(10).toVSSql().compile();
+            const result = method(10).toVSql().compile();
 
             expect(result.query).toBe(`select * from user ${name} ?1`);
             expect(result.args).toEqual([10]);
@@ -585,7 +585,7 @@ describe("VSRawQueryBuilder", () => {
             { name: "limit", method: (param: number) => qb.from("user").limit(20).limit(30).limit(param) },
             { name: "offset", method: (param: number) => qb.from("user").offset(20).offset(30).offset(param) },
         ])("should replace any pre-existing $name", ({ method, name }) => {
-            const result = method(10).toVSSql().compile();
+            const result = method(10).toVSql().compile();
 
             expect(result.query).toBe(`select * from user ${name} ?1`);
             expect(result.args).toEqual([10]);
@@ -626,14 +626,14 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it("should combine limit with offset if both are provided", () => {
-            const result = qb.from("user").limit(20).offset(40).toVSSql().compile();
+            const result = qb.from("user").limit(20).offset(40).toVSql().compile();
 
             expect(result.query).toBe(`select * from user limit ?1 offset ?2`);
             expect(result.args).toEqual([20, 40]);
         });
 
         it("should ignore the order limit and offset are provided", () => {
-            const result = qb.from("user").offset(40).limit(20).toVSSql().compile();
+            const result = qb.from("user").offset(40).limit(20).toVSql().compile();
 
             expect(result.query).toBe(`select * from user limit ?1 offset ?2`);
             expect(result.args).toEqual([20, 40]);
@@ -652,7 +652,7 @@ describe("VSRawQueryBuilder", () => {
 
         it("should add the provided recursive CTE", () => {
             const result = qb
-                .withRecursive("test", qb => qb.select("user_id").from("order").groupBy("user_id").toVSSql())
+                .withRecursive("test", qb => qb.select("user_id").from("order").groupBy("user_id").toVSql())
                 .from("user", "u")
                 .toSql();
 
@@ -662,8 +662,8 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it.each([
-            { method: (name: string) => qb.with(name, VSSql.empty), name: "with" },
-            { method: (name: string) => qb.withRecursive(name, VSSql.empty), name: "withRecursive" },
+            { method: (name: string) => qb.with(name, VSql.empty), name: "with" },
+            { method: (name: string) => qb.withRecursive(name, VSql.empty), name: "withRecursive" },
         ])("$name should throw if the provided name is empty", ({ method }) => {
             let thrown: any;
 
@@ -679,8 +679,8 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it.each([
-            { method: (columns: string[]) => qb.with("test", VSSql.empty, columns), name: "with" },
-            { method: (columns: string[]) => qb.withRecursive("test", VSSql.empty, columns), name: "withRecursive" },
+            { method: (columns: string[]) => qb.with("test", VSql.empty, columns), name: "with" },
+            { method: (columns: string[]) => qb.withRecursive("test", VSql.empty, columns), name: "withRecursive" },
         ])("$name should throw if some provided column is empty", ({ method }) => {
             let thrown: any;
 
@@ -709,7 +709,7 @@ describe("VSRawQueryBuilder", () => {
                         .from("user")
                         .withRecursive(
                             "test",
-                            new VSRawQueryBuilder(db, adapter, logger).select("*").from("order").toVSSql(),
+                            new VSRawQueryBuilder(db, adapter, logger).select("*").from("order").toVSql(),
                             columns,
                         ),
                 name: "withRecursive",
@@ -749,27 +749,27 @@ describe("VSRawQueryBuilder", () => {
 
         it.each([
             {
-                method: (target: VSSql) =>
+                method: (target: VSql) =>
                     qb.select("u.id", "p.name").from("user", "u").innerJoin(target, "p", "p.user_id = u.id"),
                 name: "inner",
             },
             {
-                method: (target: VSSql) =>
+                method: (target: VSql) =>
                     qb.select("u.id", "p.name").from("user", "u").leftJoin(target, "p", "p.user_id = u.id"),
                 name: "left",
             },
             {
-                method: (target: VSSql) =>
+                method: (target: VSql) =>
                     qb.select("u.id", "p.name").from("user", "u").rightJoin(target, "p", "p.user_id = u.id"),
                 name: "right",
             },
             {
-                method: (target: VSSql) =>
+                method: (target: VSql) =>
                     qb.select("u.id", "p.name").from("user", "u").fullJoin(target, "p", "p.user_id = u.id"),
                 name: "full",
             },
-        ] as const)("$name should accept a VSSql as target", ({ method, name }) => {
-            const result = method(VSSql.sql`post`).toSql();
+        ] as const)("$name should accept a VSql as target", ({ method, name }) => {
+            const result = method(VSql.sql`post`).toSql();
 
             expect(result).toBe(`select u.id, p.name from user u ${name} join post p on p.user_id = u.id`);
         });
@@ -965,17 +965,17 @@ describe("VSRawQueryBuilder", () => {
         });
     });
 
-    describe("toVSSql", () => {
-        it("should return a VSSql", () => {
+    describe("toVSql", () => {
+        it("should return a VSql", () => {
             const result = qb
                 .select("id", "name", "age")
                 .from("user")
                 .limit(10)
                 .offset(2)
                 .where("active = true")
-                .toVSSql();
+                .toVSql();
 
-            expect(result).toBeInstanceOf(VSSql);
+            expect(result).toBeInstanceOf(VSql);
             expect(result.compile()).toEqual({
                 query: "select id, name, age from user where (active = true) limit ?1 offset ?2",
                 args: [10, 2],
@@ -986,7 +986,7 @@ describe("VSRawQueryBuilder", () => {
             let thrown: any;
 
             try {
-                qb.select("id", "name", "age").limit(10).offset(2).where("active = true").toVSSql();
+                qb.select("id", "name", "age").limit(10).offset(2).where("active = true").toVSql();
             } catch (err) {
                 thrown = err;
             }

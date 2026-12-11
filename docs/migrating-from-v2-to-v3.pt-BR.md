@@ -98,7 +98,7 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 
 - **`vsPlaceholders` vem ligado por padrão** — strings SQL cruas usam `?1`, `?2`, ... Passe `vsPlaceholders: false` (no construtor ou no `setGlobalConfig`) para continuar escrevendo a sintaxe nativa do seu banco (`$1`, `?`).
 - **`getPlaceholder()` é obrigatório nos adapters** (veja [Adapters](#adapters)), e a biblioteca traz prontos `getPostgresPlaceholder`, `getSqlitePlaceholder`, `getMySqlPlaceholder`, `getSqlServerPlaceholder`, `getCockroachPlaceholder` e `getVsPlaceholder`, tipados por `GetPlaceholderFn`.
-- Os erros do **`VSSql`** agora têm `type: VSRepoErrorType.VSSQL`, e o `compile()` usa `getVsPlaceholder` por padrão.
+- **`VSSql` foi renomeado para `VSql`** (e `VSRepoErrorType.VSSQL` para `VSRepoErrorType.VSQL`) — mudança breaking; as mensagens de erro agora dizem `VSql`, e o `compile()` usa `getVsPlaceholder` por padrão.
 
 ## Query builders
 
@@ -111,7 +111,7 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 - `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, mergeConfig })` define padrões compartilhados — veja [Configuração global](./base-methods.pt-BR.md#configuração-global).
 - `VSLogLevel.NONE` desativa o logging por completo; `logSlowThresholdMs` foi removido.
 - `TransactionIsolationLevel` foi renomeado para **`VSRepoIsolationLevel`**, e `isolationLevel` também aceita os valores string do enum (`"Serializable"`).
-- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` e `VSSQL` foram adicionados — veja [Tratamento de erros](./error-handling.pt-BR.md).
+- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` foi adicionado e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).
 - O `resolveDynamicMethods()` só emite o aviso uma vez quando chamado mais de uma vez, e o resolver só loga os métodos que resolve quando há pelo menos um.
 - Novos tipos utilitários: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`. A tipagem do `VSRepoWhere` foi reformulada.
 
@@ -135,9 +135,10 @@ Veja [Escrevendo seu próprio adapter](./writing-an-adapter.pt-BR.md#o-contrato-
 5. **Remova** os métodos dinâmicos `create*`, `IgnoreConflicts`, `Distinct` e `Optional` — use `create`/`createMany`/`createManyReturning` (com `ignoreConflicts`) e `selectDistinct()` quando precisar.
 6. **Reescreva** as declarações `@QueryMethod` para receberem argumentos posicionais, usarem placeholders `?1`, `?2`, ... (ou defina `vsPlaceholders: false`), e remova `spreadArgs`/`QueryArgs`/`QueryMethodArg`.
 7. **Renomeie** `TransactionIsolationLevel` para `VSRepoIsolationLevel`.
-8. **Remova** `logSlowThresholdMs` e qualquer tratamento dos tipos de erro `DECORATOR`/`VALIDATOR`.
-9. **Confira** os pontos que dependiam de erros de validação em runtime — formatos inválidos agora só falham em tempo de compilação.
-10. **Rode** o build do TypeScript e os seus testes: a maior parte do que sobrar aparece como erro de tipo.
+8. **Renomeie** `VSSql` → `VSql` (classe e imports) e `VSRepoErrorType.VSSQL` → `VSRepoErrorType.VSQL`.
+9. **Remova** `logSlowThresholdMs` e qualquer tratamento dos tipos de erro `DECORATOR`/`VALIDATOR`.
+10. **Confira** os pontos que dependiam de erros de validação em runtime — formatos inválidos agora só falham em tempo de compilação.
+11. **Rode** o build do TypeScript e os seus testes: a maior parte do que sobrar aparece como erro de tipo.
 
 > Veja o [README principal](../README.pt-BR.md) para instalação, status dos adapters e uso básico.
 

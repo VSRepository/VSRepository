@@ -28,7 +28,7 @@ try {
 | `BASE`            | Invalid usage of a base method (`get`, `save`, `remove`, etc), or invalid repository configuration (e.g. a missing `pkName` when the adapter has no `getPkName()`). |
 | `ADAPTER`         | A `VSRepoAdapter` failed while talking to the underlying ORM/database — always thrown as `VSRepoAdapterError`.                                                      |
 | `QUERY_BUILDER`   | An invalid argument was passed to a [query builder](./query-builder.md#validation-and-errors) method (e.g. a negative `limit`).                                     |
-| `VSSQL`           | Invalid usage of the `VSSql` class (e.g. `VSSql.join()` with an empty list, or `VSSql.raw()` with a non-string).                                                    |
+| `VSQL`            | Invalid usage of the `VSql` class (e.g. `VSql.join()` with an empty list, or `VSql.raw()` with a non-string).                                                       |
 
 ## `VSRepoAdapterError` and `AdapterErrorCode`
 

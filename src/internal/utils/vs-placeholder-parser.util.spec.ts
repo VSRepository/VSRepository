@@ -2,14 +2,14 @@ import { VSRepoError } from "../../errors/VSRepoError.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { getSqlitePlaceholder } from "./placeholder-fns.util.js";
 import { VSPlaceholdersParser } from "./vs-placeholder-parser.util.js";
-import { VSSql } from "./vs-sql.util.js";
+import { VSql } from "./vs-sql.util.js";
 
 describe("VSPlaceholdersParser", () => {
     describe("parse", () => {
-        it("should return a VSSql", () => {
+        it("should return a VSql", () => {
             const result = VSPlaceholdersParser.parse("select * from person where id = ?1", [2]);
 
-            expect(result).toBeInstanceOf(VSSql);
+            expect(result).toBeInstanceOf(VSql);
         });
 
         it("should correctly find the placeholders", () => {

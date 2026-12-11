@@ -20,7 +20,7 @@ import { NumericKeys } from "./types/utils/numeric-keys.type.js";
 import { RestrictMethodOptions } from "./types/utils/restrict-method-options.type.js";
 import { VSQueryBuilder } from "./internal/utils/vs-query-builder.util.js";
 import { VSRawQueryBuilder } from "./internal/utils/vs-raw-query-builder.util.js";
-import { VSSql } from "./internal/utils/vs-sql.util.js";
+import { VSql } from "./internal/utils/vs-sql.util.js";
 import { VSPlaceholdersParser } from "./internal/utils/vs-placeholder-parser.util.js";
 import { ResolvedMethodsResult } from "./types/utils/resolved-methods-result.type.js";
 import { ClientOrTransaction } from "./types/utils/client-or-transaction.type.js";
@@ -307,7 +307,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
      *     .createRawQueryBuilder()
      *     .select("id", "name")
      *     .from("user")
-     *     .where(VSSql.sql`active = ${true}`)
+     *     .where(VSql.sql`active = ${true}`)
      *     .limit(20)
      *     .execute<User[]>();
      * ```
@@ -317,7 +317,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     /**
-     * Runs a raw SQL query, given as a string or as a `VSSql` fragment. Strings use `?1`, `?2`, ...
+     * Runs a raw SQL query, given as a string or as a `VSql` fragment. Strings use `?1`, `?2`, ...
      * placeholders unless `vsPlaceholders` is `false`.
      *
      * Set `options.modifying` for `INSERT`/`UPDATE`/`DELETE` statements and `options.singleResult`
@@ -332,14 +332,14 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
      * ```
      */
     async query<T = any>(query: string, options?: VSRepoQueryOptions<OrmTypes>): Promise<T>;
-    /** Runs a `VSSql` fragment. Parameters come from the fragment itself, so `options.args` isn't accepted. */
-    async query<T = any>(sql: VSSql, options?: Omit<VSRepoQueryOptions<OrmTypes>, "args">): Promise<T>;
-    async query<T = any>(queryOrSql: string | VSSql, options?: VSRepoQueryOptions<OrmTypes>): Promise<T> {
+    /** Runs a `VSql` fragment. Parameters come from the fragment itself, so `options.args` isn't accepted. */
+    async query<T = any>(sql: VSql, options?: Omit<VSRepoQueryOptions<OrmTypes>, "args">): Promise<T>;
+    async query<T = any>(queryOrSql: string | VSql, options?: VSRepoQueryOptions<OrmTypes>): Promise<T> {
         let query: string;
         let args: any[] | undefined = options?.args;
 
-        const sqlFragment: VSSql | undefined =
-            queryOrSql instanceof VSSql
+        const sqlFragment: VSql | undefined =
+            queryOrSql instanceof VSql
                 ? queryOrSql
                 : this.vsPlaceholders
                   ? VSPlaceholdersParser.parse(queryOrSql, args)
@@ -352,7 +352,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         } else if (typeof queryOrSql === "string") {
             query = queryOrSql;
         } else {
-            this.fail("'query' must be a valid string or a 'VSSql' fragment", VSRepoErrorType.BASE);
+            this.fail("'query' must be a valid string or a 'VSql' fragment", VSRepoErrorType.BASE);
         }
 
         const queryOptions = { ...options, args };

@@ -105,14 +105,14 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 
 **Infrastructure**
 
-| Method                       | Description                                                                                                                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transaction(fn, options?)`  | Runs `fn` inside a native transaction of the underlying ORM.                                                                                                                                          |
-| `getDbClient()`              | Returns the ORM client instance.                                                                                                                                                                      |
-| `getAdapter()`               | Returns the adapter, optionally typed as a specific adapter class (`getAdapter<MyAdapter>()`).                                                                                                        |
-| `query<T>(query, options?)`  | Executes a raw SQL statement directly against the database — accepts a plain string or a `VSSql` fragment. See [Ad-hoc raw queries with `query()`](./query-methods.md#ad-hoc-raw-queries-with-query). |
-| `createQueryBuilder(db?)`    | Creates a fluent [query builder](./query-builder.md#query-builder) for queries assembled at runtime.                                                                                                  |
-| `createRawQueryBuilder(db?)` | Creates a fluent [raw query builder](./raw-query-builder.md#raw-query-builder) for hand-written `SELECT` queries too SQL-specific for the query builder — joins, subqueries, CTEs.                    |
+| Method                       | Description                                                                                                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transaction(fn, options?)`  | Runs `fn` inside a native transaction of the underlying ORM.                                                                                                                                         |
+| `getDbClient()`              | Returns the ORM client instance.                                                                                                                                                                     |
+| `getAdapter()`               | Returns the adapter, optionally typed as a specific adapter class (`getAdapter<MyAdapter>()`).                                                                                                       |
+| `query<T>(query, options?)`  | Executes a raw SQL statement directly against the database — accepts a plain string or a `VSql` fragment. See [Ad-hoc raw queries with `query()`](./query-methods.md#ad-hoc-raw-queries-with-query). |
+| `createQueryBuilder(db?)`    | Creates a fluent [query builder](./query-builder.md#query-builder) for queries assembled at runtime.                                                                                                 |
+| `createRawQueryBuilder(db?)` | Creates a fluent [raw query builder](./raw-query-builder.md#raw-query-builder) for hand-written `SELECT` queries too SQL-specific for the query builder — joins, subqueries, CTEs.                   |
 
 ```typescript
 const active = await userRepository.find({ active: true }, { order: { name: "asc" }, pagination: { limit: 20 } });

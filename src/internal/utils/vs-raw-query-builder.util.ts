@@ -10,26 +10,26 @@ import { VSRepoOrmTypes } from "../../types/vsrepo/vsrepo-orm-types.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { VSLogger } from "./vs-logger.util.js";
-import { VSSql } from "./vs-sql.util.js";
+import { VSql } from "./vs-sql.util.js";
 
 type JoinType = "inner" | "left" | "right" | "full";
 type Connector = "and" | "or";
 
 interface JoinClause {
     type: JoinType;
-    target: VSSql;
-    on: VSSql;
+    target: VSql;
+    on: VSql;
 }
 
 interface Condition {
     connector: Connector;
-    sql: VSSql;
+    sql: VSql;
 }
 
 interface CteClause {
     name: string;
     columns?: string[];
-    query: VSSql;
+    query: VSql;
 }
 
 /**
@@ -37,8 +37,8 @@ interface CteClause {
  * CTEs, vendor-specific syntax, ...) for `VSQueryBuilder`.
  *
  * Nothing reaches the database until `execute()` is called. The builder is mutable: use `clone()` to
- * derive variations. Plain strings are inserted into the SQL as-is (like `VSSql.raw`), so never pass
- * user-controlled input in them; use a `VSSql.sql` fragment for values.
+ * derive variations. Plain strings are inserted into the SQL as-is (like `VSql.raw`), so never pass
+ * user-controlled input in them; use a `VSql.sql` fragment for values.
  *
  * @example
  * ```typescript
@@ -46,7 +46,7 @@ interface CteClause {
  *     .createRawQueryBuilder()
  *     .select("u.id", "u.name")
  *     .from("user", "u")
- *     .where(VSSql.sql`u.active = ${true}`)
+ *     .where(VSql.sql`u.active = ${true}`)
  *     .orderBy("u.created_at", "desc")
  *     .limit(20)
  *     .execute<{ id: string; name: string }[]>();
@@ -57,14 +57,14 @@ interface CteClause {
 export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes> {
     private cteClauses: CteClause[] = [];
     private recursiveWith = false;
-    private selectColumns: VSSql[] = [];
+    private selectColumns: VSql[] = [];
     private distinctSelectMode = false;
-    private fromTarget?: VSSql;
+    private fromTarget?: VSql;
     private joinClauses: JoinClause[] = [];
     private whereConditions: Condition[] = [];
-    private groupByColumns: VSSql[] = [];
+    private groupByColumns: VSql[] = [];
     private havingConditions: Condition[] = [];
-    private orderByClauses: VSSql[] = [];
+    private orderByClauses: VSql[] = [];
     private limitValue?: number;
     private offsetValue?: number;
     private adapterOptionsValue?: any;
@@ -87,35 +87,35 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         }
     }
 
-    /** Converts a raw string into a `VSSql.raw` fragment (validating it isn't empty/blank first,
+    /** Converts a raw string into a `VSql.raw` fragment (validating it isn't empty/blank first,
      * since that would silently compile into broken SQL — e.g. a trailing comma or an empty
-     * `where ()`) or passes an already-built `VSSql` fragment through untouched.
+     * `where ()`) or passes an already-built `VSql` fragment through untouched.
      *
      * @param context Name of the calling method/argument, used in the `VSRepoError` message. */
-    private static toFragment(value: string | VSSql, context: string): VSSql {
+    private static toFragment(value: string | VSql, context: string): VSql {
         if (typeof value !== "string") {
             return value;
         }
 
         VSRawQueryBuilder.validateNonEmptyString(value, context);
 
-        return VSSql.raw(value);
+        return VSql.raw(value);
     }
 
     private newSubBuilder(): VSRawQueryBuilder<VSRepoOrmTypes> {
         return new VSRawQueryBuilder(this.db, this.adapter, this.logger);
     }
 
-    private resolveSubquery(value: VSRawQueryBuilder | ((sub: VSRawQueryBuilder) => VSRawQueryBuilder | VSSql)): VSSql {
+    private resolveSubquery(value: VSRawQueryBuilder | ((sub: VSRawQueryBuilder) => VSRawQueryBuilder | VSql)): VSql {
         const result = typeof value === "function" ? value(this.newSubBuilder()) : value;
 
-        return result instanceof VSRawQueryBuilder ? result.toVSSql() : result;
+        return result instanceof VSRawQueryBuilder ? result.toVSql() : result;
     }
 
-    private resolveTarget(target: VSRawQueryBuilderTarget, context: string, alias?: string): VSSql {
+    private resolveTarget(target: VSRawQueryBuilderTarget, context: string, alias?: string): VSql {
         const base =
             target instanceof VSRawQueryBuilder || typeof target === "function"
-                ? VSSql.sql`(${this.resolveSubquery(target)})`
+                ? VSql.sql`(${this.resolveSubquery(target)})`
                 : VSRawQueryBuilder.toFragment(target, context);
 
         if (alias === undefined) {
@@ -124,19 +124,19 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
         VSRawQueryBuilder.validateNonEmptyString(alias, "alias");
 
-        return VSSql.sql`${base} ${VSSql.raw(alias)}`;
+        return VSql.sql`${base} ${VSql.raw(alias)}`;
     }
 
-    private resolveCteQuery(query: VSRawQueryBuilderCteQuery): VSSql {
-        return query instanceof VSSql ? query : this.resolveSubquery(query);
+    private resolveCteQuery(query: VSRawQueryBuilderCteQuery): VSql {
+        return query instanceof VSql ? query : this.resolveSubquery(query);
     }
 
-    private static combine(conditions: Condition[]): VSSql {
-        let result = VSSql.sql`(${conditions[0]!.sql})`;
+    private static combine(conditions: Condition[]): VSql {
+        let result = VSql.sql`(${conditions[0]!.sql})`;
 
         for (let i = 1; i < conditions.length; i++) {
             const { connector, sql } = conditions[i]!;
-            result = connector === "and" ? VSSql.sql`${result} and (${sql})` : VSSql.sql`${result} or (${sql})`;
+            result = connector === "and" ? VSql.sql`${result} and (${sql})` : VSql.sql`${result} or (${sql})`;
         }
 
         return result;
@@ -154,12 +154,12 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     /**
      * Sets the columns to select, replacing any previous `select`.
      *
-     * @param columns Raw column strings or `VSSql` fragments. With no arguments, selects `*`.
+     * @param columns Raw column strings or `VSql` fragments. With no arguments, selects `*`.
      */
-    select(...columns: (string | VSSql)[]): this {
+    select(...columns: (string | VSql)[]): this {
         this.selectColumns = columns.length
             ? columns.map(column => VSRawQueryBuilder.toFragment(column, "select"))
-            : [VSSql.raw("*")];
+            : [VSql.raw("*")];
 
         this.distinctSelectMode = false;
 
@@ -169,7 +169,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     /**
      * Sets the columns for a distinct select, replacing any previous `select`.
      */
-    selectDistinct(...columns: (string | VSSql)[]): this {
+    selectDistinct(...columns: (string | VSql)[]): this {
         if (!columns.length) {
             throw new VSRepoError(
                 `At least one column must be provided to selectDistinct`,
@@ -187,7 +187,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     /**
      * Sets the `from` target, replacing any previous one.
      *
-     * @param target Table name, `VSSql` fragment, or another builder (or a function receiving one),
+     * @param target Table name, `VSql` fragment, or another builder (or a function receiving one),
      * which is compiled as a parenthesized subquery.
      * @param alias Optional alias, written right after the target (raw, trusted text).
      */
@@ -216,7 +216,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
      * Adds a CTE (`with`). Each call adds one, in the order added.
      *
      * @param name Name the CTE is referenced by (raw, trusted text).
-     * @param query The CTE body: a builder, a function receiving a sub-builder, or a `VSSql` fragment.
+     * @param query The CTE body: a builder, a function receiving a sub-builder, or a `VSql` fragment.
      * @param columns Optional column list, rendered as `name(col1, col2) as (...)`.
      *
      * @example
@@ -233,13 +233,13 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
     /**
      * Same as `with`, but makes the whole `with` clause `recursive`, as required by a CTE that references itself
-     * (usually a `VSSql` fragment with a `union all`).
+     * (usually a `VSql` fragment with a `union all`).
      *
      * @example
      * ```typescript
      * qb.withRecursive(
      *     "subordinates",
-     *     VSSql.sql`
+     *     VSql.sql`
      *         select id, manager_id from employee where id = ${managerId}
      *         union all
      *         select e.id, e.manager_id from employee e join subordinates s on e.manager_id = s.id
@@ -253,7 +253,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         return this.addCte(name, query, columns);
     }
 
-    private addJoin(type: JoinType, target: VSRawQueryBuilderTarget, alias: string, on: string | VSSql): this {
+    private addJoin(type: JoinType, target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
         this.joinClauses.push({
             type,
             target: this.resolveTarget(target, "join", alias),
@@ -264,22 +264,22 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     }
 
     /** Adds an `inner join` on `target`, aliased as `alias`, using the `on` condition. */
-    innerJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSSql): this {
+    innerJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
         return this.addJoin("inner", target, alias, on);
     }
 
     /** Adds a `left join` on `target`, aliased as `alias`, using the `on` condition. */
-    leftJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSSql): this {
+    leftJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
         return this.addJoin("left", target, alias, on);
     }
 
     /** Adds a `right join` on `target`, aliased as `alias`, using the `on` condition. */
-    rightJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSSql): this {
+    rightJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
         return this.addJoin("right", target, alias, on);
     }
 
     /** Adds a `full join` on `target`, aliased as `alias`, using the `on` condition. */
-    fullJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSSql): this {
+    fullJoin(target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
         return this.addJoin("full", target, alias, on);
     }
 
@@ -287,28 +287,28 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
      * Adds a `where` condition. Conditions are `and`-combined, each wrapped in parentheses;
      * use `orWhere` to `or`-combine instead.
      */
-    where(condition: string | VSSql): this {
+    where(condition: string | VSql): this {
         this.whereConditions.push({ connector: "and", sql: VSRawQueryBuilder.toFragment(condition, "where") });
 
         return this;
     }
 
     /** Alias for `where`. */
-    andWhere(condition: string | VSSql): this {
+    andWhere(condition: string | VSql): this {
         this.whereConditions.push({ connector: "and", sql: VSRawQueryBuilder.toFragment(condition, "andWhere") });
 
         return this;
     }
 
     /** Adds a `where` condition `or`-combined with the previous ones. */
-    orWhere(condition: string | VSSql): this {
+    orWhere(condition: string | VSql): this {
         this.whereConditions.push({ connector: "or", sql: VSRawQueryBuilder.toFragment(condition, "orWhere") });
 
         return this;
     }
 
     /** Adds columns to `group by`. Each call appends. */
-    groupBy(...columns: (string | VSSql)[]): this {
+    groupBy(...columns: (string | VSql)[]): this {
         this.groupByColumns.push(...columns.map(column => VSRawQueryBuilder.toFragment(column, "groupBy")));
 
         return this;
@@ -318,21 +318,21 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
      * Adds a `having` condition. Same semantics as `where`: `and`-combined by default,
      * use `orHaving` to `or`-combine.
      */
-    having(condition: string | VSSql): this {
+    having(condition: string | VSql): this {
         this.havingConditions.push({ connector: "and", sql: VSRawQueryBuilder.toFragment(condition, "having") });
 
         return this;
     }
 
     /** Alias for `having`. */
-    andHaving(condition: string | VSSql): this {
+    andHaving(condition: string | VSql): this {
         this.havingConditions.push({ connector: "and", sql: VSRawQueryBuilder.toFragment(condition, "andHaving") });
 
         return this;
     }
 
     /** Adds a `having` condition `or`-combined with the previous ones. */
-    orHaving(condition: string | VSSql): this {
+    orHaving(condition: string | VSql): this {
         this.havingConditions.push({ connector: "or", sql: VSRawQueryBuilder.toFragment(condition, "orHaving") });
 
         return this;
@@ -342,10 +342,10 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
      * Adds columns to `order by`, either one column with an optional direction or a list of
      * `[column, direction]` tuples. Each call appends.
      */
-    orderBy(column: string | VSSql, direction?: SortDirection): this;
+    orderBy(column: string | VSql, direction?: SortDirection): this;
     /** Adds a list of `[column, direction]` tuples to `order by`. */
     orderBy(orders: OrderTuple[]): this;
-    orderBy(columnOrOrders: string | VSSql | OrderTuple[], direction?: SortDirection): this {
+    orderBy(columnOrOrders: string | VSql | OrderTuple[], direction?: SortDirection): this {
         const orders: OrderTuple[] = Array.isArray(columnOrOrders) ? columnOrOrders : [[columnOrOrders, direction]];
 
         for (let i = 0; i < orders.length; i++) {
@@ -353,7 +353,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
             const base = VSRawQueryBuilder.toFragment(order[0], "orderBy");
 
-            this.orderByClauses.push(order[1] ? VSSql.sql`${base} ${VSSql.raw(order[1].toUpperCase())}` : base);
+            this.orderByClauses.push(order[1] ? VSql.sql`${base} ${VSql.raw(order[1].toUpperCase())}` : base);
         }
 
         return this;
@@ -427,72 +427,72 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
         return copy;
     }
 
-    private compileCteClause(): VSSql {
+    private compileCteClause(): VSql {
         const ctes = this.cteClauses.map(({ name, columns, query }) => {
-            const columnList = columns?.length ? VSSql.sql`(${VSSql.raw(columns.join(", "))}) ` : VSSql.empty;
+            const columnList = columns?.length ? VSql.sql`(${VSql.raw(columns.join(", "))}) ` : VSql.empty;
 
-            return VSSql.sql`${VSSql.raw(name)} ${columnList}as (${query})`;
+            return VSql.sql`${VSql.raw(name)} ${columnList}as (${query})`;
         });
 
-        return VSSql.sql`with ${this.recursiveWith ? VSSql.raw("recursive ") : VSSql.empty}${VSSql.join(ctes, ", ")}`;
+        return VSql.sql`with ${this.recursiveWith ? VSql.raw("recursive ") : VSql.empty}${VSql.join(ctes, ", ")}`;
     }
 
     /**
-     * Compiles the builder into a `VSSql` fragment, to use as a subquery or pass to `VSRepository.query()`.
+     * Compiles the builder into a `VSql` fragment, to use as a subquery or pass to `VSRepository.query()`.
      * Clauses are emitted as: `with`, `select`, `from`, joins, `where`, `group by`, `having`, `order by`, `limit`, `offset`.
      */
-    toVSSql(): VSSql {
+    toVSql(): VSql {
         if (!this.fromTarget) {
-            throw new VSRepoError("'from' is required before calling 'toVSSql'", VSRepoErrorType.QUERY_BUILDER);
+            throw new VSRepoError("'from' is required before calling 'toVSql'", VSRepoErrorType.QUERY_BUILDER);
         }
 
-        const select = this.selectColumns.length ? VSSql.join(this.selectColumns, ", ") : VSSql.raw("*");
-        const distinctFragment = this.distinctSelectMode ? VSSql.raw("distinct ") : VSSql.empty;
+        const select = this.selectColumns.length ? VSql.join(this.selectColumns, ", ") : VSql.raw("*");
+        const distinctFragment = this.distinctSelectMode ? VSql.raw("distinct ") : VSql.empty;
 
-        let query = VSSql.sql`select ${distinctFragment}${select} from ${this.fromTarget}`;
+        let query = VSql.sql`select ${distinctFragment}${select} from ${this.fromTarget}`;
 
         for (const { type, target, on } of this.joinClauses) {
-            query = VSSql.sql`${query} ${VSSql.raw(`${type} join`)} ${target} on ${on}`;
+            query = VSql.sql`${query} ${VSql.raw(`${type} join`)} ${target} on ${on}`;
         }
 
         if (this.whereConditions.length) {
-            query = VSSql.sql`${query} where ${VSRawQueryBuilder.combine(this.whereConditions)}`;
+            query = VSql.sql`${query} where ${VSRawQueryBuilder.combine(this.whereConditions)}`;
         }
 
         if (this.groupByColumns.length) {
-            query = VSSql.sql`${query} group by ${VSSql.join(this.groupByColumns, ", ")}`;
+            query = VSql.sql`${query} group by ${VSql.join(this.groupByColumns, ", ")}`;
         }
 
         if (this.havingConditions.length) {
-            query = VSSql.sql`${query} having ${VSRawQueryBuilder.combine(this.havingConditions)}`;
+            query = VSql.sql`${query} having ${VSRawQueryBuilder.combine(this.havingConditions)}`;
         }
 
         if (this.orderByClauses.length) {
-            query = VSSql.sql`${query} order by ${VSSql.join(this.orderByClauses, ", ")}`;
+            query = VSql.sql`${query} order by ${VSql.join(this.orderByClauses, ", ")}`;
         }
 
         if (this.limitValue !== undefined) {
-            query = VSSql.sql`${query} limit ${this.limitValue}`;
+            query = VSql.sql`${query} limit ${this.limitValue}`;
         }
 
         if (this.offsetValue !== undefined) {
-            query = VSSql.sql`${query} offset ${this.offsetValue}`;
+            query = VSql.sql`${query} offset ${this.offsetValue}`;
         }
 
         if (this.cteClauses.length) {
-            query = VSSql.sql`${this.compileCteClause()} ${query}`;
+            query = VSql.sql`${this.compileCteClause()} ${query}`;
         }
 
         return query;
     }
 
     private compileForAdapter(): CompiledQuery {
-        return this.toVSSql().compile(index => this.adapter.getPlaceholder(index));
+        return this.toVSql().compile(index => this.adapter.getPlaceholder(index));
     }
 
     /**
      * Compiles the builder into a SQL string using the adapter's placeholders (e.g. `$1`).
-     * Parameter values aren't included: use `toVSSql().compile()` to get them too.
+     * Parameter values aren't included: use `toVSql().compile()` to get them too.
      */
     toSql(): string {
         return this.compileForAdapter().query;

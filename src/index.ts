@@ -8,7 +8,7 @@ export { VSRepoAdapterError } from "./errors/VSRepoAdapterError.js";
 export { DbArg } from "./internal/utils/db-arg.util.js";
 export { VSQueryBuilder } from "./internal/utils/vs-query-builder.util.js";
 export { VSRawQueryBuilder } from "./internal/utils/vs-raw-query-builder.util.js";
-export { VSSql } from "./internal/utils/vs-sql.util.js";
+export { VSql } from "./internal/utils/vs-sql.util.js";
 
 // Decorators
 export { DynamicMethod } from "./decorators/dynamic-method.decorator.js";

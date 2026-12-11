@@ -228,7 +228,7 @@ export abstract class VSRepoAdapter<T = any> {
 
     /**
      * Returns the placeholder the database/driver expects for the parameter at `index` (0-based position
-     * in `args`), e.g. `$1` for Postgres or `?` for SQLite/MySQL. Used to compile `VSSql` fragments,
+     * in `args`), e.g. `$1` for Postgres or `?` for SQLite/MySQL. Used to compile `VSql` fragments,
      * `vsPlaceholders` strings and the raw query builder.
      */
     public abstract getPlaceholder(index: number): string;

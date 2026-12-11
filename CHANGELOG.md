@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - `OrderByField` no longer limits the nesting of to-one relations to 3 levels: the `Depth` type parameter was removed, so a to-one relation can be ordered by at any depth (e.g. `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), the same way `where` and `relations` already work
+- **BREAKING:** the `VSSql` class was renamed to `VSql` (and the `VSRepoErrorType.VSSQL` error type to `VSRepoErrorType.VSQL`). Update imports and `type` checks accordingly
 
 ### Fixed
 
@@ -38,6 +39,7 @@ All notable changes to this project will be documented in this file.
 ### Alterado
 
 - `OrderByField` não limita mais o aninhamento de relações to-one a 3 níveis: o parâmetro de tipo `Depth` foi removido, então é possível ordenar por uma relação to-one em qualquer profundidade (ex.: `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), do mesmo jeito que `where` e `relations` já funcionam
+- **BREAKING:** a classe `VSSql` foi renomeada para `VSql` (e o tipo de erro `VSRepoErrorType.VSSQL` para `VSRepoErrorType.VSQL`). Atualize os imports e as checagens de `type` conforme necessário
 
 ### Corrigido
 

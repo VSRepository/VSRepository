@@ -105,14 +105,14 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 
 **Infraestrutura**
 
-| Método                       | Descrição                                                                                                                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `transaction(fn, options?)`  | Executa `fn` dentro de uma transação nativa do ORM.                                                                                                                                                          |
-| `getDbClient()`              | Retorna a instância do client do ORM.                                                                                                                                                                        |
-| `getAdapter()`               | Retorna o adapter, opcionalmente tipado como uma classe de adapter específica (`getAdapter<MyAdapter>()`).                                                                                                   |
-| `query<T>(query, options?)`  | Executa uma instrução SQL crua diretamente no banco — aceita uma string simples ou um fragmento `VSSql`. Veja [Queries raw pontuais com `query()`](./query-methods.pt-BR.md#queries-raw-pontuais-com-query). |
-| `createQueryBuilder(db?)`    | Cria um [query builder](./query-builder.pt-BR.md#query-builder) fluente para queries montadas em tempo de execução.                                                                                          |
-| `createRawQueryBuilder(db?)` | Cria um [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) fluente para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs.                 |
+| Método                       | Descrição                                                                                                                                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transaction(fn, options?)`  | Executa `fn` dentro de uma transação nativa do ORM.                                                                                                                                                         |
+| `getDbClient()`              | Retorna a instância do client do ORM.                                                                                                                                                                       |
+| `getAdapter()`               | Retorna o adapter, opcionalmente tipado como uma classe de adapter específica (`getAdapter<MyAdapter>()`).                                                                                                  |
+| `query<T>(query, options?)`  | Executa uma instrução SQL crua diretamente no banco — aceita uma string simples ou um fragmento `VSql`. Veja [Queries raw pontuais com `query()`](./query-methods.pt-BR.md#queries-raw-pontuais-com-query). |
+| `createQueryBuilder(db?)`    | Cria um [query builder](./query-builder.pt-BR.md#query-builder) fluente para queries montadas em tempo de execução.                                                                                         |
+| `createRawQueryBuilder(db?)` | Cria um [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) fluente para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs.                |
 
 ```typescript
 const active = await userRepository.find({ active: true }, { order: { name: "asc" }, pagination: { limit: 20 } });
