@@ -56,7 +56,6 @@ export type { AdapterMethodOptions } from "./types/adapter/adapter-method-option
 export type { AdapterQueryOptions } from "./types/adapter/adapter-query-options.type.js";
 export type { DynamicMethodOptions } from "./types/decorators/dynamic-method-options.type.js";
 export type { QueryMethodOptions } from "./types/decorators/query-method-options.type.js";
-export type { CountResult } from "./types/utils/count-result.type.js";
 export type { DeepPartial } from "./types/utils/deep-partial.type.js";
 export type { CollectionLike } from "./types/utils/collection-like.type.js";
 export type { ReferenceLike } from "./types/utils/reference-like.type.js";

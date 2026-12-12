@@ -2,7 +2,6 @@ import { AdapterMethodOptions } from "./types/adapter/adapter-method-options.typ
 import { AdapterQueryOptions } from "./types/adapter/adapter-query-options.type.js";
 import { RestrictAdapterMethodOptions } from "./types/adapter/restrict-adapter-method-options.type.js";
 import { SimpleAdapterMethodOptions } from "./types/adapter/simple-adapter-method-options.type.js";
-import { CountResult } from "./types/utils/count-result.type.js";
 import { DeepPartial } from "./types/utils/deep-partial.type.js";
 import { UnwrapReference } from "./types/utils/field-kind.type.js";
 import { NumericKeys } from "./types/utils/numeric-keys.type.js";
@@ -79,7 +78,7 @@ export abstract class VSRepoAdapter<T = any> {
     public abstract createMany(
         objs: DeepPartial<T>[],
         options?: WithIgnoreConflicts<RestrictAdapterMethodOptions<T>>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Creates multiple records in a single operation, returning the created records. */
     public abstract createManyReturning(
@@ -91,7 +90,7 @@ export abstract class VSRepoAdapter<T = any> {
     public abstract delete(where: VSRepoWhere<T>, options?: SimpleAdapterMethodOptions<T>): Promise<T>;
 
     /** Deletes every record matching `where`, returning the count of affected rows. */
-    public abstract deleteMany(where: VSRepoWhere<T>, options?: RestrictAdapterMethodOptions<T>): Promise<CountResult>;
+    public abstract deleteMany(where: VSRepoWhere<T>, options?: RestrictAdapterMethodOptions<T>): Promise<number>;
 
     /** Deletes every record matching `where`, returning the deleted records. */
     public abstract deleteManyReturning(where: VSRepoWhere<T>, options?: SimpleAdapterMethodOptions<T>): Promise<T[]>;
@@ -108,7 +107,7 @@ export abstract class VSRepoAdapter<T = any> {
         where: VSRepoWhere<T>,
         obj: DeepPartial<T>,
         options?: RestrictAdapterMethodOptions<T>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Updates every record matching `where`, returning the updated records. */
     public abstract updateManyReturning(
@@ -169,7 +168,7 @@ export abstract class VSRepoAdapter<T = any> {
         value: NonNullable<UnwrapReference<T[K]>>,
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Same as `decrementOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract decrementMany<K extends NumericKeys<T>>(
@@ -177,7 +176,7 @@ export abstract class VSRepoAdapter<T = any> {
         value: NonNullable<UnwrapReference<T[K]>>,
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Same as `multiplyOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract multiplyMany<K extends NumericKeys<T>>(
@@ -185,7 +184,7 @@ export abstract class VSRepoAdapter<T = any> {
         value: NonNullable<UnwrapReference<T[K]>>,
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Same as `divideOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract divideMany<K extends NumericKeys<T>>(
@@ -193,7 +192,7 @@ export abstract class VSRepoAdapter<T = any> {
         value: NonNullable<UnwrapReference<T[K]>>,
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
-    ): Promise<CountResult>;
+    ): Promise<number>;
 
     /** Returns the sum of `field` across the records matching `where`, or `null` if none match. */
     public abstract sum(

@@ -17,7 +17,8 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - `OrderByField` no longer limits the nesting of to-one relations to 3 levels: the `Depth` type parameter was removed, so a to-one relation can be ordered by at any depth (e.g. `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), the same way `where` and `relations` already work
-- **BREAKING:** the `VSSql` class was renamed to `VSql` (and the `VSRepoErrorType.VSSQL` error type to `VSRepoErrorType.VSQL`). Update imports and `type` checks accordingly
+- **BREAKING:** batch operations (`createMany`, `updateMany`, `deleteMany`, `softDeleteMany`, `restoreMany` and the numeric `*Many` methods, including their dynamic-method variants) now resolve to a plain `number` — how many records were affected — instead of a `CountResult` (`{ count: number }`), matching `count()` and modifying queries. The `CountResult` type was removed; adapters must now return the number directly (e.g. a Prisma adapter returns `(await prisma.user.deleteMany(...)).count`)
+- **BREAKING:** the `VSSql` class was renamed to `VSql` (the `VSRepoErrorType.VSSQL` error type to `VSRepoErrorType.VSQL`, and `VSRawQueryBuilder.toVSSql()` to `toVSql()`). Update imports, `type` checks and `toVSSql()` calls accordingly
 
 ### Fixed
 
@@ -39,7 +40,8 @@ All notable changes to this project will be documented in this file.
 ### Alterado
 
 - `OrderByField` não limita mais o aninhamento de relações to-one a 3 níveis: o parâmetro de tipo `Depth` foi removido, então é possível ordenar por uma relação to-one em qualquer profundidade (ex.: `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), do mesmo jeito que `where` e `relations` já funcionam
-- **BREAKING:** a classe `VSSql` foi renomeada para `VSql` (e o tipo de erro `VSRepoErrorType.VSSQL` para `VSRepoErrorType.VSQL`). Atualize os imports e as checagens de `type` conforme necessário
+- **BREAKING:** as operações em lote (`createMany`, `updateMany`, `deleteMany`, `softDeleteMany`, `restoreMany` e os métodos numéricos `*Many`, incluindo suas variantes de dynamic methods) agora resolvem para um `number` puro — quantos registros foram afetados — em vez de um `CountResult` (`{ count: number }`), igual ao `count()` e às queries modifying. O tipo `CountResult` foi removido; os adapters agora devem retornar o número direto (ex.: um adapter Prisma retorna `(await prisma.user.deleteMany(...)).count`)
+- **BREAKING:** a classe `VSSql` foi renomeada para `VSql` (o tipo de erro `VSRepoErrorType.VSSQL` para `VSRepoErrorType.VSQL`, e o `VSRawQueryBuilder.toVSSql()` para `toVSql()`). Atualize os imports, as checagens de `type` e as chamadas a `toVSSql()` conforme necessário
 
 ### Corrigido
 

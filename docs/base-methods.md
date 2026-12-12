@@ -69,12 +69,12 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 | Method                                      | Description                                                                                                                                                                                                                |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `create(obj, options?)`                     | Creates a record and returns it.                                                                                                                                                                                           |
-| `createMany(objs, options?)`                | Creates several records at once, returning `{ count }`. Pass `ignoreConflicts: true` to skip rows that violate a unique constraint.                                                                                        |
+| `createMany(objs, options?)`                | Creates several records at once, returning how many records were affected, as a `number`. Pass `ignoreConflicts: true` to skip rows that violate a unique constraint.                                                      |
 | `createManyReturning(objs, options?)`       | Same as `createMany`, but returns the created records.                                                                                                                                                                     |
 | `save(obj \| objs, options?)`               | Creates or updates (upsert) a record — or, given an array, several records in one call.                                                                                                                                    |
 | `upsert(where, create, update, options?)`   | Updates the record matching `where` with `update`, or creates it with `create` if none matches.                                                                                                                            |
 | `update(where, obj, options?)`              | Updates the record matching `where` and returns it.                                                                                                                                                                        |
-| `updateMany(where, obj, options?)`          | Updates every record matching `where`, returning `{ count }`.                                                                                                                                                              |
+| `updateMany(where, obj, options?)`          | Updates every record matching `where`, returning how many records were affected.                                                                                                                                           |
 | `updateManyReturning(where, obj, options?)` | Same as `updateMany`, but returns the updated records.                                                                                                                                                                     |
 | `patch(id, obj, options?)`                  | Same as `update`, by primary key.                                                                                                                                                                                          |
 | `merge(where, obj, options?)`               | Fetches the record matching `where` and returns it deep-merged, in memory, with the given object — does **not** persist anything; `null` if none matches. See [Merging records with `merge`](#merging-records-with-merge). |
@@ -82,26 +82,26 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 
 **Deleting** (permanent — for soft-delete see [below](#soft-delete))
 
-| Method                                 | Description                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `delete(where, options?)`              | Permanently deletes the record matching `where` and returns it.           |
-| `remove(id, options?)`                 | Same as `delete`, by primary key.                                         |
-| `deleteMany(where, options?)`          | Permanently deletes every record matching `where`, returning `{ count }`. |
-| `deleteManyReturning(where, options?)` | Same as `deleteMany`, but returns the deleted records.                    |
+| Method                                 | Description                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `delete(where, options?)`              | Permanently deletes the record matching `where` and returns it.                              |
+| `remove(id, options?)`                 | Same as `delete`, by primary key.                                                            |
+| `deleteMany(where, options?)`          | Permanently deletes every record matching `where`, returning how many records were affected. |
+| `deleteManyReturning(where, options?)` | Same as `deleteMany`, but returns the deleted records.                                       |
 
 **Numeric operations** — see [Atomic and aggregate methods](#atomic-and-aggregate-methods)
 
-| Method                                                                                              | Description                                                                |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Atomically adds `value` to a numeric field of the record matching `where`. |
-| `decrement(field, value, where, options?)`                                                          | Atomically subtracts `value` from a numeric field.                         |
-| `multiply(field, value, where, options?)`                                                           | Atomically multiplies a numeric field by `value`.                          |
-| `divide(field, value, where, options?)`                                                             | Atomically divides a numeric field by `value`.                             |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | Same as above, for every record matching `where`, returning `{ count }`.   |
-| `sum(field, where?, options?)`                                                                      | Sums a numeric field across every matching record; `null` if none match.   |
-| `average(field, where?, options?)`                                                                  | Arithmetic mean of a numeric field; `null` if none match.                  |
-| `min(field, where?, options?)`                                                                      | Minimum value of a numeric field; `null` if none match.                    |
-| `max(field, where?, options?)`                                                                      | Maximum value of a numeric field; `null` if none match.                    |
+| Method                                                                                              | Description                                                                                 |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                          | Atomically adds `value` to a numeric field of the record matching `where`.                  |
+| `decrement(field, value, where, options?)`                                                          | Atomically subtracts `value` from a numeric field.                                          |
+| `multiply(field, value, where, options?)`                                                           | Atomically multiplies a numeric field by `value`.                                           |
+| `divide(field, value, where, options?)`                                                             | Atomically divides a numeric field by `value`.                                              |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | Same as above, for every record matching `where`, returning how many records were affected. |
+| `sum(field, where?, options?)`                                                                      | Sums a numeric field across every matching record; `null` if none match.                    |
+| `average(field, where?, options?)`                                                                  | Arithmetic mean of a numeric field; `null` if none match.                                   |
+| `min(field, where?, options?)`                                                                      | Minimum value of a numeric field; `null` if none match.                                     |
+| `max(field, where?, options?)`                                                                      | Maximum value of a numeric field; `null` if none match.                                     |
 
 **Infrastructure**
 
@@ -265,10 +265,10 @@ This unlocks six extra methods:
 | --------------------------------- | ------------------------------------------------------------ |
 | `softDelete(where, options?)`     | Sets `deletedAt` to the current date on the matching record. |
 | `softRemove(id, options?)`        | Same as `softDelete`, by primary key.                        |
-| `softDeleteMany(where, options?)` | Same, in batch — returns `{ count }`.                        |
+| `softDeleteMany(where, options?)` | Same, in batch — returns how many records were affected.     |
 | `restore(where, options?)`        | Sets `deletedAt` back to `null` on the matching record.      |
 | `recover(id, options?)`           | Same as `restore`, by primary key.                           |
-| `restoreMany(where, options?)`    | Same, in batch — returns `{ count }`.                        |
+| `restoreMany(where, options?)`    | Same, in batch — returns how many records were affected.     |
 
 Calling any of them on a repository without `@EnableSoftDelete` throws a `VSRepoError`. `delete`, `remove` and the other delete methods stay **permanent**, even with soft-delete enabled.
 
@@ -305,10 +305,10 @@ await userRepository.divide("balance", 4, { id: "user-1" }); // balance = balanc
 
 All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`) as their last argument.
 
-Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns `{ count }`, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
+Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns how many records were affected, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // { count: 42 }
+await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
 await productRepository.multiplyMany("price", 1.1, {}); // every active product
 ```
 

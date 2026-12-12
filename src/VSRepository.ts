@@ -1,5 +1,4 @@
 import { VSRepoConfig } from "./types/vsrepo/vsrepo-config.type.js";
-import { CountResult } from "./types/utils/count-result.type.js";
 import { DeepPartial } from "./types/utils/deep-partial.type.js";
 import { KeysOfType } from "./types/utils/keys-of-type.type.js";
 import { VSRepoAdapter } from "./VSRepoAdapter.js";
@@ -501,7 +500,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     async createMany(
         objs: DeepPartial<Entity>[],
         options?: WithIgnoreConflicts<RestrictMethodOptions<Entity, OrmTypes>>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(opt => this.adapter.createMany(objs, opt), "createMany", options);
     }
 
@@ -532,10 +531,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     /** Permanently deletes every record matching `where` and returns how many were deleted. */
-    async deleteMany(
-        where: VSRepoWhere<Entity>,
-        options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    async deleteMany(where: VSRepoWhere<Entity>, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.deleteMany(this.mergeWheresResolver.resolve(opt.see, where), opt),
             "deleteMany",
@@ -600,7 +596,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         where: VSRepoWhere<Entity>,
         obj: DeepPartial<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.updateMany(this.mergeWheresResolver.resolve(opt.see, where), obj, opt),
             "updateMany",
@@ -758,7 +754,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     async softDeleteMany(
         where: VSRepoWhere<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         const payload = this.getSoftDeletePayload();
 
         return this.execBaseMethod(
@@ -792,10 +788,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     /** Same as `restore`, but for every record matching `where`. Returns how many were updated. */
-    async restoreMany(
-        where: VSRepoWhere<Entity>,
-        options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    async restoreMany(where: VSRepoWhere<Entity>, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<number> {
         const payload = this.getRestorePayload();
 
         return this.execBaseMethod(
@@ -874,7 +867,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         value: NonNullable<UnwrapReference<Entity[Field]>>,
         where: VSRepoWhere<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.incrementMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "incrementMany",
@@ -888,7 +881,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         value: NonNullable<UnwrapReference<Entity[Field]>>,
         where: VSRepoWhere<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.decrementMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "decrementMany",
@@ -902,7 +895,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         value: NonNullable<UnwrapReference<Entity[Field]>>,
         where: VSRepoWhere<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.multiplyMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "multiplyMany",
@@ -916,7 +909,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         value: NonNullable<UnwrapReference<Entity[Field]>>,
         where: VSRepoWhere<Entity>,
         options?: RestrictMethodOptions<Entity, OrmTypes>,
-    ): Promise<CountResult> {
+    ): Promise<number> {
         return this.execBaseMethod(
             opt => this.adapter.divideMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "divideMany",

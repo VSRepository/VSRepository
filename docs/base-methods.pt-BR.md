@@ -69,12 +69,12 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 | Método                                      | Descrição                                                                                                                                                                                                                           |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `create(obj, options?)`                     | Cria um registro e o retorna.                                                                                                                                                                                                       |
-| `createMany(objs, options?)`                | Cria vários registros de uma vez, retornando `{ count }`. Passe `ignoreConflicts: true` para pular linhas que violem uma unique.                                                                                                    |
+| `createMany(objs, options?)`                | Cria vários registros de uma vez, retornando quantos registros foram afetados, como `number`. Passe `ignoreConflicts: true` para pular linhas que violem uma unique.                                                                |
 | `createManyReturning(objs, options?)`       | O mesmo que `createMany`, mas retorna os registros criados.                                                                                                                                                                         |
 | `save(obj \| objs, options?)`               | Cria ou atualiza (upsert) um registro — ou, recebendo um array, vários registros em uma única chamada.                                                                                                                              |
 | `upsert(where, create, update, options?)`   | Atualiza o registro que bater em `where` com `update`, ou o cria com `create` se nenhum bater.                                                                                                                                      |
 | `update(where, obj, options?)`              | Atualiza o registro que bater em `where` e o retorna.                                                                                                                                                                               |
-| `updateMany(where, obj, options?)`          | Atualiza todos os registros que baterem em `where`, retornando `{ count }`.                                                                                                                                                         |
+| `updateMany(where, obj, options?)`          | Atualiza todos os registros que baterem em `where`, retornando quantos registros foram afetados.                                                                                                                                    |
 | `updateManyReturning(where, obj, options?)` | O mesmo que `updateMany`, mas retorna os registros atualizados.                                                                                                                                                                     |
 | `patch(id, obj, options?)`                  | O mesmo que `update`, pela chave primária.                                                                                                                                                                                          |
 | `merge(where, obj, options?)`               | Busca o registro que bate em `where` e o retorna com um merge profundo, em memória, com o objeto informado — **não** persiste nada; `null` se nenhum bater. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge). |
@@ -82,26 +82,26 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 
 **Remoção** (permanente — para soft-delete veja [abaixo](#soft-delete))
 
-| Método                                 | Descrição                                                                                 |
-| -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `delete(where, options?)`              | Deleta permanentemente o registro que bater em `where` e o retorna.                       |
-| `remove(id, options?)`                 | O mesmo que `delete`, pela chave primária.                                                |
-| `deleteMany(where, options?)`          | Deleta permanentemente todos os registros que baterem em `where`, retornando `{ count }`. |
-| `deleteManyReturning(where, options?)` | O mesmo que `deleteMany`, mas retorna os registros deletados.                             |
+| Método                                 | Descrição                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `delete(where, options?)`              | Deleta permanentemente o registro que bater em `where` e o retorna.                                            |
+| `remove(id, options?)`                 | O mesmo que `delete`, pela chave primária.                                                                     |
+| `deleteMany(where, options?)`          | Deleta permanentemente todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
+| `deleteManyReturning(where, options?)` | O mesmo que `deleteMany`, mas retorna os registros deletados.                                                  |
 
 **Operações numéricas** — veja [Métodos atômicos e de agregação](#métodos-atômicos-e-de-agregação)
 
-| Método                                                                                              | Descrição                                                                                   |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.        |
-| `decrement(field, value, where, options?)`                                                          | Subtrai `value` de um campo numérico de forma atômica.                                      |
-| `multiply(field, value, where, options?)`                                                           | Multiplica um campo numérico por `value` de forma atômica.                                  |
-| `divide(field, value, where, options?)`                                                             | Divide um campo numérico por `value` de forma atômica.                                      |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | O mesmo que acima, para todos os registros que baterem em `where`, retornando `{ count }`.  |
-| `sum(field, where?, options?)`                                                                      | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater. |
-| `average(field, where?, options?)`                                                                  | Média aritmética de um campo numérico; `null` se nenhum bater.                              |
-| `min(field, where?, options?)`                                                                      | Valor mínimo de um campo numérico; `null` se nenhum bater.                                  |
-| `max(field, where?, options?)`                                                                      | Valor máximo de um campo numérico; `null` se nenhum bater.                                  |
+| Método                                                                                              | Descrição                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                          | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.                            |
+| `decrement(field, value, where, options?)`                                                          | Subtrai `value` de um campo numérico de forma atômica.                                                          |
+| `multiply(field, value, where, options?)`                                                           | Multiplica um campo numérico por `value` de forma atômica.                                                      |
+| `divide(field, value, where, options?)`                                                             | Divide um campo numérico por `value` de forma atômica.                                                          |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | O mesmo que acima, para todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
+| `sum(field, where?, options?)`                                                                      | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater.                     |
+| `average(field, where?, options?)`                                                                  | Média aritmética de um campo numérico; `null` se nenhum bater.                                                  |
+| `min(field, where?, options?)`                                                                      | Valor mínimo de um campo numérico; `null` se nenhum bater.                                                      |
+| `max(field, where?, options?)`                                                                      | Valor máximo de um campo numérico; `null` se nenhum bater.                                                      |
 
 **Infraestrutura**
 
@@ -261,14 +261,14 @@ Se o campo é o mesmo em todos os seus repositories, defina-o uma vez com `VSRep
 
 Isso libera seis métodos extras:
 
-| Método                            | Efeito                                                      |
-| --------------------------------- | ----------------------------------------------------------- |
-| `softDelete(where, options?)`     | Define `deletedAt` para a data atual no registro que bater. |
-| `softRemove(id, options?)`        | O mesmo que `softDelete`, pela chave primária.              |
-| `softDeleteMany(where, options?)` | O mesmo, em lote — retorna `{ count }`.                     |
-| `restore(where, options?)`        | Volta `deletedAt` para `null` no registro que bater.        |
-| `recover(id, options?)`           | O mesmo que `restore`, pela chave primária.                 |
-| `restoreMany(where, options?)`    | O mesmo, em lote — retorna `{ count }`.                     |
+| Método                            | Efeito                                                       |
+| --------------------------------- | ------------------------------------------------------------ |
+| `softDelete(where, options?)`     | Define `deletedAt` para a data atual no registro que bater.  |
+| `softRemove(id, options?)`        | O mesmo que `softDelete`, pela chave primária.               |
+| `softDeleteMany(where, options?)` | O mesmo, em lote — retorna quantos registros foram afetados. |
+| `restore(where, options?)`        | Volta `deletedAt` para `null` no registro que bater.         |
+| `recover(id, options?)`           | O mesmo que `restore`, pela chave primária.                  |
+| `restoreMany(where, options?)`    | O mesmo, em lote — retorna quantos registros foram afetados. |
 
 Chamar qualquer um deles num repository sem `@EnableSoftDelete` lança um `VSRepoError`. `delete`, `remove` e os outros métodos de remoção continuam **permanentes**, mesmo com o soft-delete habilitado.
 
@@ -305,10 +305,10 @@ await userRepository.divide("balance", 4, { id: "user-1" }); // balance = balanc
 
 Os quatro retornam a `Entity` atualizada e aceitam `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`) como último argumento.
 
-Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna `{ count }`, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
+Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna quantos registros foram afetados, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // { count: 42 }
+await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
 await productRepository.multiplyMany("price", 1.1, {}); // todos os produtos ativos
 ```
 

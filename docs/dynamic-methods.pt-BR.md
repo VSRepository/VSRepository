@@ -58,16 +58,16 @@ class UserRepository extends VSRepository<User, string> {
 | `existsWhere`              | `boolean`                   | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 | `updateBy`                 | `Entity`                    | Filtros de campo + `DeepPartial<Entity>` como argumento.                                  |
 | `updateWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
-| `updateManyBy`             | `CountResult`               | Filtros de campo + `DeepPartial<Entity>`.                                                 |
-| `updateManyWhere`          | `CountResult`               | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
+| `updateManyBy`             | `number`                    | Filtros de campo + `DeepPartial<Entity>`.                                                 |
+| `updateManyWhere`          | `number`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
 | `updateManyReturningBy`    | `Entity[]`                  | Filtros de campo + `DeepPartial<Entity>`.                                                 |
 | `updateManyReturningWhere` | `Entity[]`                  | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
 | `upsertBy`                 | `Entity`                    | Filtros de campo + payloads `create`/`update`.                                            |
 | `upsertWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois os payloads `create`/`update`. |
 | `deleteBy`                 | `Entity`                    | Filtros de campo seguem o prefixo.                                                        |
 | `deleteWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
-| `deleteManyBy`             | `CountResult`               | Filtros de campo seguem o prefixo.                                                        |
-| `deleteManyWhere`          | `CountResult`               | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
+| `deleteManyBy`             | `number`                    | Filtros de campo seguem o prefixo.                                                        |
+| `deleteManyWhere`          | `number`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 | `deleteManyReturningBy`    | `Entity[]`                  | Filtros de campo seguem o prefixo.                                                        |
 | `deleteManyReturningWhere` | `Entity[]`                  | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 
@@ -86,7 +86,7 @@ class UserRepository extends VSRepository<User, string> {
     declare findOneUserByEmail: (email: string, options?: MethodOptions<User>) => Promise<User | null>;
 
     @DynamicMethod()
-    declare updateManyUsersByName: (name: string, options?: MethodOptions<User>) => Promise<CountResult>;
+    declare updateManyUsersByName: (name: string, options?: MethodOptions<User>) => Promise<number>;
 }
 ```
 

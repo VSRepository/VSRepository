@@ -43,6 +43,8 @@ The base methods were reworked around `where` filters instead of primary-key lis
 
 New base methods: `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `create`, `createMany`, `createManyReturning`, `upsert`, `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning`, `count`, `exists`, `softDelete`, `softDeleteMany`, `restore`, `restoreMany`, plus the static `VSRepository.setGlobalConfig()`, and the instance `getAdapter()`. See [Base methods](./base-methods.md).
 
+Batch operations (`createMany`, `updateMany`, `deleteMany`, `softDeleteMany`, `restoreMany` and the numeric `*Many` methods) resolve to a plain `number` — how many records were affected — instead of the v2 `CountResult` (`{ count: number }`), which no longer exists. Replace `const { count } = await repo.deleteMany(where)` with `const count = await repo.deleteMany(where)`, and update dynamic-method declarations typed as `Promise<CountResult>` to `Promise<number>`.
+
 The options types were also refined: `MethodOptions` gained `pagination` and `order`, and the new `SimpleMethodOptions` (no `pagination`/`order`) is what single-record methods accept — see [Method options](./base-methods.md#method-options).
 
 ## Soft-delete
@@ -98,7 +100,7 @@ Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ 
 
 - **`vsPlaceholders` is on by default** — raw SQL strings use `?1`, `?2`, ... Pass `vsPlaceholders: false` (constructor or `setGlobalConfig`) to keep writing your database's native syntax (`$1`, `?`).
 - **`getPlaceholder()` is required in adapters** (see [Adapters](#adapters)), and the library ships the ready-made `getPostgresPlaceholder`, `getSqlitePlaceholder`, `getMySqlPlaceholder`, `getSqlServerPlaceholder`, `getCockroachPlaceholder` and `getVsPlaceholder`, typed by `GetPlaceholderFn`.
-- **`VSSql` was renamed to `VSql`** (and `VSRepoErrorType.VSSQL` to `VSRepoErrorType.VSQL`) — a breaking change; error messages now say `VSql`, and `compile()` defaults to `getVsPlaceholder`.
+- **`VSSql` was renamed to `VSql`** (`VSRepoErrorType.VSSQL` to `VSRepoErrorType.VSQL`, and `VSRawQueryBuilder.toVSSql()` to `toVSql()`) — a breaking change; error messages now say `VSql`, and `compile()` defaults to `getVsPlaceholder`.
 
 ## Query builders
 
@@ -122,6 +124,8 @@ The `VSRepoAdapter` contract changed, so **adapters built for v2 must be updated
 1. `getPlaceholder(index)` — now **required** (return one of the exported helpers, or your own).
 2. The new/changed methods: `findOne`/`findOneOrThrow`/`findMany` receive `order` and `pagination` (and no longer `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`; and options typed by `AdapterMethodOptions`, `SimpleAdapterMethodOptions` and `RestrictAdapterMethodOptions`.
 
+`createMany`, `updateMany`, `deleteMany` and the numeric `*Many` methods now return `Promise<number>` (the affected count) instead of `Promise<CountResult>` — unwrap your ORM's result in the adapter (e.g. Prisma's `{ count }` becomes just the number).
+
 `merge` was removed from the contract: `VSRepository.merge()` now merges in memory by itself, using your `findOne`.
 
 See [Writing your own adapter](./writing-an-adapter.md#the-vsrepoadapter-contract) for the full contract. If you use an official adapter, install the release that declares compatibility with v3.
@@ -135,7 +139,7 @@ See [Writing your own adapter](./writing-an-adapter.md#the-vsrepoadapter-contrac
 5. **Remove** `create*` dynamic methods, `IgnoreConflicts`, `Distinct` and `Optional` — use `create`/`createMany`/`createManyReturning` (with `ignoreConflicts`) and `selectDistinct()` where needed.
 6. **Rewrite** `@QueryMethod` declarations to take positional arguments, use `?1`, `?2`, ... placeholders (or set `vsPlaceholders: false`), and drop `spreadArgs`/`QueryArgs`/`QueryMethodArg`.
 7. **Rename** `TransactionIsolationLevel` to `VSRepoIsolationLevel`.
-8. **Rename** `VSSql` → `VSql` (class and imports) and `VSRepoErrorType.VSSQL` → `VSRepoErrorType.VSQL`.
+8. **Rename** `VSSql` → `VSql` (class and imports), `VSRepoErrorType.VSSQL` → `VSRepoErrorType.VSQL` and `toVSSql()` → `toVSql()`.
 9. **Drop** `logSlowThresholdMs` and any handling of the `DECORATOR`/`VALIDATOR` error types.
 10. **Check** places that relied on runtime validation errors — invalid shapes now only fail at compile time.
 11. **Run** your TypeScript build and tests: most remaining issues show up as type errors.
