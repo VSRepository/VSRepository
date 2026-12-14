@@ -6,22 +6,22 @@ import { getVsPlaceholder } from "./placeholder-fns.util.js";
 
 /**
  * Composable, ORM-agnostic SQL fragment. Values interpolated with `${...}` are always sent as parameters,
- * and nested `VSSql` fragments are spliced in (text and parameters), so fragments compose freely.
- * Build one with `VSSql.sql` (or `raw`, `join`, `empty`) and pass it to `VSRepository.query()`
+ * and nested `VSql` fragments are spliced in (text and parameters), so fragments compose freely.
+ * Build one with `VSql.sql` (or `raw`, `join`, `empty`) and pass it to `VSRepository.query()`
  * or the raw query builder.
  *
  * @example
  * ```typescript
- * const filter = onlyActive ? VSSql.sql`AND active = ${true}` : VSSql.empty;
+ * const filter = onlyActive ? VSql.sql`AND active = ${true}` : VSql.empty;
  *
  * const users = await userRepository.query<User[]>(
- *     VSSql.sql`SELECT * FROM ${VSSql.raw('"user"')} WHERE id IN (${VSSql.join(ids)}) ${filter}`,
+ *     VSql.sql`SELECT * FROM ${VSql.raw('"user"')} WHERE id IN (${VSql.join(ids)}) ${filter}`,
  * );
  * ```
  *
  * @publicApi
  */
-export class VSSql {
+export class VSql {
     private constructor(
         private readonly chunks: readonly string[],
         private readonly values: readonly unknown[],
@@ -30,18 +30,18 @@ export class VSSql {
     /**
      * @internal
      */
-    static create(chunks: readonly string[], values: readonly unknown[]): VSSql {
-        return new VSSql(chunks, values);
+    static create(chunks: readonly string[], values: readonly unknown[]): VSql {
+        return new VSql(chunks, values);
     }
 
     /**
      * Appends `value` to the in-progress `chunks`/`values` pair: a nested
-     * `VSSql` is spliced in (its own text merged into the current trailing
+     * `VSql` is spliced in (its own text merged into the current trailing
      * chunk, its own parameters appended in order), anything else becomes a
      * single new parameter. `chunks` always has `values.length + 1` entries.
      */
     private static appendValue(chunks: string[], values: unknown[], value: unknown): void {
-        if (value instanceof VSSql) {
+        if (value instanceof VSql) {
             chunks[chunks.length - 1] += value.chunks[0] ?? "";
 
             for (let i = 0; i < value.values.length; i++) {
@@ -72,24 +72,24 @@ export class VSSql {
 
     /**
      * Builds a fragment from a tagged template. Each `${value}` becomes a parameter, except nested
-     * `VSSql` fragments, which are spliced in.
+     * `VSql` fragments, which are spliced in.
      *
      * @example
      * ```typescript
-     * const fragment = VSSql.sql`SELECT * FROM "user" WHERE email = ${email}`;
+     * const fragment = VSql.sql`SELECT * FROM "user" WHERE email = ${email}`;
      * ```
      */
-    static sql(strings: TemplateStringsArray, ...values: unknown[]): VSSql {
+    static sql(strings: TemplateStringsArray, ...values: unknown[]): VSql {
         const chunks: string[] = [strings[0] ?? ""];
         const outValues: unknown[] = [];
 
         for (let i = 0; i < values.length; i++) {
             const value = values[i];
-            VSSql.appendValue(chunks, outValues, value);
+            VSql.appendValue(chunks, outValues, value);
             chunks[chunks.length - 1] += strings[i + 1] ?? "";
         }
 
-        return new VSSql(chunks, outValues);
+        return new VSql(chunks, outValues);
     }
 
     /**
@@ -98,15 +98,15 @@ export class VSSql {
      *
      * @example
      * ```typescript
-     * VSSql.sql`SELECT * FROM ${VSSql.raw('"user"')} WHERE active = ${true}`;
+     * VSql.sql`SELECT * FROM ${VSql.raw('"user"')} WHERE active = ${true}`;
      * ```
      */
-    static raw(text: string): VSSql {
+    static raw(text: string): VSql {
         if (typeof text !== "string") {
-            throw new VSRepoError("'VSSql.raw' expects 'text' to be a string", VSRepoErrorType.VSSQL);
+            throw new VSRepoError("'VSql.raw' expects 'text' to be a string", VSRepoErrorType.VSQL);
         }
 
-        return new VSSql([text], []);
+        return new VSql([text], []);
     }
 
     /**
@@ -114,23 +114,23 @@ export class VSSql {
      *
      * @example
      * ```typescript
-     * onlyActive ? VSSql.sql`AND active = true` : VSSql.empty;
+     * onlyActive ? VSql.sql`AND active = true` : VSql.empty;
      * ```
      */
-    static readonly empty: VSSql = new VSSql([""], []);
+    static readonly empty: VSql = new VSql([""], []);
 
     /**
      * Joins `values` into one fragment, separated by `separator` and wrapped by `prefix`/`suffix`.
-     * Each value becomes a parameter, or is spliced in if it's a `VSSql`. Commonly used for `IN (...)` lists.
+     * Each value becomes a parameter, or is spliced in if it's a `VSql`. Commonly used for `IN (...)` lists.
      *
      * @example
      * ```typescript
-     * VSSql.sql`WHERE id IN (${VSSql.join(ids)})`;
+     * VSql.sql`WHERE id IN (${VSql.join(ids)})`;
      * ```
      */
-    static join(values: readonly unknown[], separator = ", ", prefix = "", suffix = ""): VSSql {
+    static join(values: readonly unknown[], separator = ", ", prefix = "", suffix = ""): VSql {
         if (!Array.isArray(values) || values.length === 0) {
-            throw new VSRepoError("'VSSql.join' expects 'values' to be a non-empty array", VSRepoErrorType.VSSQL);
+            throw new VSRepoError("'VSql.join' expects 'values' to be a non-empty array", VSRepoErrorType.VSQL);
         }
 
         const chunks: string[] = [prefix];
@@ -138,10 +138,10 @@ export class VSSql {
 
         for (let i = 0; i < values.length; i++) {
             const value = values[i];
-            VSSql.appendValue(chunks, outValues, value);
+            VSql.appendValue(chunks, outValues, value);
             chunks[chunks.length - 1] += i === values.length - 1 ? suffix : separator;
         }
 
-        return new VSSql(chunks, outValues);
+        return new VSql(chunks, outValues);
     }
 }

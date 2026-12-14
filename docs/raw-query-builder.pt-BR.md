@@ -9,17 +9,17 @@
 `createRawQueryBuilder(db?)` retorna um SQL builder fluente, agnóstico de ORM para queries **`SELECT`** escritas à mão, cujo SQL é específico demais (funções de janela, sintaxe específica do banco, subqueries ad-hoc, CTEs, ...) para caber no modelo do [`createQueryBuilder()`](./query-builder.pt-BR.md). Está disponível em toda instância de `VSRepository` e passa pelo mesmo adapter que os demais métodos:
 
 ```typescript
-import { VSSql } from "vsrepo";
+import { VSql } from "vsrepo";
 
 const rows = await invoiceRepository
     .createRawQueryBuilder()
     .select("i.id", "i.total", "u.name")
     .from("invoice", "i")
     .innerJoin("user", "u", "u.id = i.user_id")
-    .where(VSSql.sql`u.active = ${true}`)
+    .where(VSql.sql`u.active = ${true}`)
     .andWhere("i.deleted_at is null")
     .groupBy("i.id", "u.name")
-    .having(VSSql.sql`count(*) > ${1}`)
+    .having(VSql.sql`count(*) > ${1}`)
     .orderBy("i.total", "desc")
     .limit(20)
     .offset(0)
@@ -28,18 +28,18 @@ const rows = await invoiceRepository
 
 Nada chega ao banco até que [`execute()`](#executando-a-query) seja chamado. O builder é **mutável**: cada chamada encadeada altera a própria instância e a retorna, então use [`clone()`](#reutilizando-e-clonando-um-builder) para derivar variações de uma base comum.
 
-`toSql()`/`execute()` compilam a query através do `getPlaceholder()` do adapter — o mesmo mecanismo do [`VSSql`](./query-methods.pt-BR.md#fragmentos-parametrizados-com-vssql) — então os placeholders seguem a sintaxe nativa do seu banco. O SQL gerado usa palavras-chave em minúsculas (`select`, `from`, `where`, ...).
+`toSql()`/`execute()` compilam a query através do `getPlaceholder()` do adapter — o mesmo mecanismo do [`VSql`](./query-methods.pt-BR.md#fragmentos-parametrizados-com-vsql) — então os placeholders seguem a sintaxe nativa do seu banco. O SQL gerado usa palavras-chave em minúsculas (`select`, `from`, `where`, ...).
 
 ## Construindo a query
 
-Toda cláusula aceita uma string crua e confiável (um identificador para `select`/`from`/`groupBy`/`orderBy`, ou uma condição simples para `on`/`where`/`having`, passada como está — nunca passe input do usuário) ou um fragmento [`VSSql`](./query-methods.pt-BR.md#fragmentos-parametrizados-com-vssql) para qualquer coisa parametrizada ou com alias:
+Toda cláusula aceita uma string crua e confiável (um identificador para `select`/`from`/`groupBy`/`orderBy`, ou uma condição simples para `on`/`where`/`having`, passada como está — nunca passe input do usuário) ou um fragmento [`VSql`](./query-methods.pt-BR.md#fragmentos-parametrizados-com-vsql) para qualquer coisa parametrizada ou com alias:
 
 | Método                                                                 | Descrição                                                                                                                                                                                          |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `select(...columns)`                                                   | Colunas/expressões a selecionar, substituindo qualquer `select` anterior. Sem argumentos equivale a `SELECT *`.                                                                                    |
 | `selectDistinct(...columns)`                                           | O mesmo que `select`, mas adiciona `DISTINCT`. Exige ao menos uma coluna — caso contrário lança um `VSRepoError`. Chamar `select()` depois desliga o `DISTINCT` de novo.                           |
 | `from(target, alias?)`                                                 | O alvo do `FROM`, substituindo qualquer um anterior. Veja [Subqueries](#subqueries).                                                                                                               |
-| `innerJoin/leftJoin/rightJoin/fullJoin(target, alias, on)`             | Adiciona um join. `target` aceita os mesmos valores que `from()`; `on` é uma string de condição crua ou um fragmento `VSSql`.                                                                      |
+| `innerJoin/leftJoin/rightJoin/fullJoin(target, alias, on)`             | Adiciona um join. `target` aceita os mesmos valores que `from()`; `on` é uma string de condição crua ou um fragmento `VSql`.                                                                       |
 | `where(condition)` / `andWhere(condition)`                             | Adiciona uma condição `WHERE`. A primeira chamada define o filtro; toda `where`/`andWhere` seguinte é combinada com `AND`, cada uma entre parênteses.                                              |
 | `orWhere(condition)`                                                   | Combina `condition` com `OR` ao filtro `WHERE` existente.                                                                                                                                          |
 | `groupBy(...columns)`                                                  | Adiciona colunas ao `GROUP BY`. Cada chamada acumula.                                                                                                                                              |
@@ -51,7 +51,7 @@ Toda cláusula aceita uma string crua e confiável (um identificador para `selec
 
 ## Subqueries
 
-`from()` e todo `join()` aceitam, além de um nome de tabela cru ou um fragmento `VSSql`, outro `VSRawQueryBuilder` (compilado inline e envolvido em parênteses) ou uma **função de subquery** — `sub => sub.select(...)...` — que recebe um builder novo compartilhando o `db`/adapter/logger deste, então você não precisa chamar `createRawQueryBuilder()` de novo pra ela:
+`from()` e todo `join()` aceitam, além de um nome de tabela cru ou um fragmento `VSql`, outro `VSRawQueryBuilder` (compilado inline e envolvido em parênteses) ou uma **função de subquery** — `sub => sub.select(...)...` — que recebe um builder novo compartilhando o `db`/adapter/logger deste, então você não precisa chamar `createRawQueryBuilder()` de novo pra ela:
 
 ```typescript
 // Builder de subquery passado diretamente
@@ -59,11 +59,11 @@ const recentInvoices = invoiceRepository
     .createRawQueryBuilder()
     .select("*")
     .from("invoice")
-    .where(VSSql.sql`created_at > now() - interval '7 days'`);
+    .where(VSql.sql`created_at > now() - interval '7 days'`);
 
 const perUser = await invoiceRepository
     .createRawQueryBuilder()
-    .select("user_id", VSSql.sql`count(*) AS total`)
+    .select("user_id", VSql.sql`count(*) AS total`)
     .from(recentInvoices, "recent")
     .groupBy("user_id")
     .execute();
@@ -73,23 +73,23 @@ const qb = userRepository
     .createRawQueryBuilder()
     .select("u.id")
     .from("user", "u")
-    .innerJoin(sub => sub.select("user_id").from("invoice").groupBy("user_id"), "i", VSSql.sql`i.user_id = u.id`);
+    .innerJoin(sub => sub.select("user_id").from("invoice").groupBy("user_id"), "i", VSql.sql`i.user_id = u.id`);
 ```
 
-Uma subquery também pode ser inserida diretamente num fragmento `VSSql` em qualquer lugar — mais comumente dentro de um `WHERE ... IN (...)` — via [`toVSSql()`](#executando-a-query):
+Uma subquery também pode ser inserida diretamente num fragmento `VSql` em qualquer lugar — mais comumente dentro de um `WHERE ... IN (...)` — via [`toVSql()`](#executando-a-query):
 
 ```typescript
 const usersWithInvoices = await userRepository
     .createRawQueryBuilder()
     .select("*")
     .from("user")
-    .where(VSSql.sql`id IN (${invoiceRepository.createRawQueryBuilder().select("user_id").from("invoice").toVSSql()})`)
+    .where(VSql.sql`id IN (${invoiceRepository.createRawQueryBuilder().select("user_id").from("invoice").toVSql()})`)
     .execute();
 ```
 
 ## CTEs com `with()`/`withRecursive()`
 
-`with(name, query, columns?)` adiciona um `WITH` (common table expression) que qualquer `from()`/`join()`/subquery posterior no mesmo builder pode referenciar por `name`, como se fosse uma tabela normal. Cada chamada adiciona uma CTE; chame de novo para adicionar mais — todas ficam listadas sob um único `WITH`, na ordem em que foram adicionadas. `query` aceita os mesmos valores que uma [subquery](#subqueries) (um `VSRawQueryBuilder`, uma função de subquery, ou um fragmento `VSSql`), e `columns` é uma lista explícita e opcional de colunas, renderizada como `name(col1, col2) AS (...)`:
+`with(name, query, columns?)` adiciona um `WITH` (common table expression) que qualquer `from()`/`join()`/subquery posterior no mesmo builder pode referenciar por `name`, como se fosse uma tabela normal. Cada chamada adiciona uma CTE; chame de novo para adicionar mais — todas ficam listadas sob um único `WITH`, na ordem em que foram adicionadas. `query` aceita os mesmos valores que uma [subquery](#subqueries) (um `VSRawQueryBuilder`, uma função de subquery, ou um fragmento `VSql`), e `columns` é uma lista explícita e opcional de colunas, renderizada como `name(col1, col2) AS (...)`:
 
 ```typescript
 const rows = await invoiceRepository
@@ -101,14 +101,14 @@ const rows = await invoiceRepository
     .execute();
 ```
 
-`withRecursive(name, query, columns?)` é o mesmo, mas marca a cláusula `WITH` inteira como `RECURSIVE` — exigido pelo padrão SQL para uma CTE que referencia a si mesma no próprio corpo. Como um builder de `SELECT` único não consegue expressar um `UNION`, o corpo recursivo geralmente é um fragmento `VSSql`:
+`withRecursive(name, query, columns?)` é o mesmo, mas marca a cláusula `WITH` inteira como `RECURSIVE` — exigido pelo padrão SQL para uma CTE que referencia a si mesma no próprio corpo. Como um builder de `SELECT` único não consegue expressar um `UNION`, o corpo recursivo geralmente é um fragmento `VSql`:
 
 ```typescript
 const orgChart = await employeeRepository
     .createRawQueryBuilder()
     .withRecursive(
         "subordinates",
-        VSSql.sql`
+        VSql.sql`
             SELECT id, manager_id, 1 AS depth FROM employee WHERE id = ${managerId}
             UNION ALL
             SELECT e.id, e.manager_id, s.depth + 1 FROM employee e
@@ -126,13 +126,13 @@ Uma única CTE recursiva já é suficiente para tornar a cláusula inteira `WITH
 
 ## Executando a query
 
-| Método         | Retorna      | Descrição                                                                                                                                                                                                                                                                                  |
-| -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `toVSSql()`    | `VSSql`      | Compila todas as cláusulas em um único fragmento `VSSql`, na ordem `WITH` → `SELECT` → `FROM` → `JOIN`s → `WHERE` → `GROUP BY` → `HAVING` → `ORDER BY` → `LIMIT` → `OFFSET`. Nada é executado — insira o resultado em outro fragmento como subquery, ou passe para `VSRepository.query()`. |
-| `toSql()`      | `string`     | Compila para uma string SQL simples, renderizada com a sintaxe de placeholder do próprio adapter (`$1`, `$2`, ... ou `?`). Os valores **não** são interpolados — use `toVSSql()` (`.compile()`) se também precisar deles.                                                                  |
-| `execute<T>()` | `Promise<T>` | Compila e executa a query através do adapter, retornando o que `adapter.query()` resolver para esse SQL (normalmente as linhas encontradas). `T` tem default `any`.                                                                                                                        |
+| Método         | Retorna      | Descrição                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toVSql()`     | `VSql`       | Compila todas as cláusulas em um único fragmento `VSql`, na ordem `WITH` → `SELECT` → `FROM` → `JOIN`s → `WHERE` → `GROUP BY` → `HAVING` → `ORDER BY` → `LIMIT` → `OFFSET`. Nada é executado — insira o resultado em outro fragmento como subquery, ou passe para `VSRepository.query()`. |
+| `toSql()`      | `string`     | Compila para uma string SQL simples, renderizada com a sintaxe de placeholder do próprio adapter (`$1`, `$2`, ... ou `?`). Os valores **não** são interpolados — use `toVSql()` (`.compile()`) se também precisar deles.                                                                  |
+| `execute<T>()` | `Promise<T>` | Compila e executa a query através do adapter, retornando o que `adapter.query()` resolver para esse SQL (normalmente as linhas encontradas). `T` tem default `any`.                                                                                                                       |
 
-`toVSSql()` lança um `VSRepoError` se nenhum alvo de `from()` foi definido (`select()` sozinho tem default `SELECT *`, então nunca é o que está faltando). `toSql()` e `execute()` chamam o `toVSSql()`, então lançam pelo mesmo motivo.
+`toVSql()` lança um `VSRepoError` se nenhum alvo de `from()` foi definido (`select()` sozinho tem default `SELECT *`, então nunca é o que está faltando). `toSql()` e `execute()` chamam o `toVSql()`, então lançam pelo mesmo motivo.
 
 ## Transações e `setDb()`
 
@@ -170,18 +170,18 @@ const base = userRepository
     .createRawQueryBuilder()
     .select("id")
     .from("user")
-    .where(VSSql.sql`active = ${true}`);
+    .where(VSql.sql`active = ${true}`);
 
 const withAdmins = await base.clone().andWhere("is_admin = true").execute();
 const withMinAge = await base
     .clone()
-    .andWhere(VSSql.sql`age > ${18}`)
+    .andWhere(VSql.sql`age > ${18}`)
     .execute();
 ```
 
 ## Validação e erros
 
-Os argumentos são validados assim que passados a um método encadeado, não quando a query roda. Um argumento inválido lança um `VSRepoError` com `type: VSRepoErrorType.QUERY_BUILDER`, cuja mensagem começa com o argumento problemático, e deixa o builder inalterado. `limit` e `offset` devem ser inteiros não-negativos. Toda string crua aceita como identificador, condição, alias ou nome/coluna de CTE (diferente de um fragmento `VSSql`) deve ser não-vazia/não-em-branco — uma vazia, do contrário, compilaria silenciosamente em SQL quebrado (uma vírgula sobrando, um `WHERE ()` vazio, ...) em vez de falhar onde você a chamou:
+Os argumentos são validados assim que passados a um método encadeado, não quando a query roda. Um argumento inválido lança um `VSRepoError` com `type: VSRepoErrorType.QUERY_BUILDER`, cuja mensagem começa com o argumento problemático, e deixa o builder inalterado. `limit` e `offset` devem ser inteiros não-negativos. Toda string crua aceita como identificador, condição, alias ou nome/coluna de CTE (diferente de um fragmento `VSql`) deve ser não-vazia/não-em-branco — uma vazia, do contrário, compilaria silenciosamente em SQL quebrado (uma vírgula sobrando, um `WHERE ()` vazio, ...) em vez de falhar onde você a chamou:
 
 - Colunas de `select`/`groupBy`/`orderBy`, e condições de `where`/`andWhere`/`orWhere`/`having`/`andHaving`/`orHaving`/`on`, quando passadas como string
 - `alias` de `from`/join, quando informado

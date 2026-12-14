@@ -12,7 +12,7 @@ Existem três formas de escrever valores numa query raw:
 
 - **Os placeholders agnósticos do VSRepository** (o padrão) — strings cruas usam `?1`, `?2`, ... (base 1, estilo Spring Data JPA) independentemente do banco por trás do adapter. Veja [Placeholders agnósticos com `vsPlaceholders`](#placeholders-agnósticos-com-vsplaceholders).
 - **A sintaxe nativa de placeholder do seu adapter** — defina `vsPlaceholders: false` e escreva o estilo do próprio banco: `$1`, `$2`, ... no PostgreSQL, `?` no MySQL/SQLite. Consulte a documentação do seu adapter para saber a sintaxe exata.
-- **Fragmentos `VSSql`** — monte a query como um fragmento componível com o template literal com tag `VSSql.sql` e passe direto para `query()`; os valores são parametrizados automaticamente. Veja [Fragmentos parametrizados com `VSSql`](#fragmentos-parametrizados-com-vssql).
+- **Fragmentos `VSql`** — monte a query como um fragmento componível com o template literal com tag `VSql.sql` e passe direto para `query()`; os valores são parametrizados automaticamente. Veja [Fragmentos parametrizados com `VSql`](#fragmentos-parametrizados-com-vsql).
 
 ```typescript
 class UserRepository extends VSRepository<User, string> {
@@ -81,25 +81,25 @@ const user = await userRepository.query<User | null>('SELECT * FROM "user" WHERE
 });
 ```
 
-O segundo overload aceita um fragmento `VSSql` (veja [Fragmentos parametrizados com `VSSql`](#fragmentos-parametrizados-com-vssql)) — deixe o fragmento trazer seus próprios valores parametrizados em vez de passar `args`:
+O segundo overload aceita um fragmento `VSql` (veja [Fragmentos parametrizados com `VSql`](#fragmentos-parametrizados-com-vsql)) — deixe o fragmento trazer seus próprios valores parametrizados em vez de passar `args`:
 
 ```typescript
 const users = await userRepository.query<User[]>(
-    VSSql.sql`SELECT * FROM "user" WHERE email = ${"maria@email.com"} AND active = ${true}`,
+    VSql.sql`SELECT * FROM "user" WHERE email = ${"maria@email.com"} AND active = ${true}`,
 );
 
 const linhasAfetadas = await userRepository.query<number>(
-    VSSql.sql`UPDATE "user" SET active = true WHERE id = ${"123"}`,
+    VSql.sql`UPDATE "user" SET active = true WHERE id = ${"123"}`,
     { modifying: true },
 );
 ```
 
-| Option         | Tipo      | Padrão                      | Descrição                                                                                                                                                                                                                                                                                                             |
-| -------------- | --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args`         | `any[]`   | `undefined`                 | Parâmetros posicionais injetados nos placeholders do SQL — `?1`, `?2`, ... por padrão, ou a sintaxe nativa do seu banco quando `vsPlaceholders` é `false` (veja abaixo). Nunca interpole valores diretamente na string SQL. Não é aceito quando `sql` é um fragmento `VSSql` — os valores dele já vêm parametrizados. |
-| `db`           | `any`     | Client padrão do repository | Client ou transação do banco em que essa query deve rodar.                                                                                                                                                                                                                                                            |
-| `modifying`    | `boolean` | `false`                     | Quando `true`, retorna o número de linhas afetadas.                                                                                                                                                                                                                                                                   |
-| `singleResult` | `boolean` | `false`                     | Quando `true`, transforma um resultado em array no seu primeiro elemento (`null` se vazio). Não tem efeito em resultados que não são array (ex.: o número de linhas afetadas de uma query `modifying`).                                                                                                               |
+| Option         | Tipo      | Padrão                      | Descrição                                                                                                                                                                                                                                                                                                            |
+| -------------- | --------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args`         | `any[]`   | `undefined`                 | Parâmetros posicionais injetados nos placeholders do SQL — `?1`, `?2`, ... por padrão, ou a sintaxe nativa do seu banco quando `vsPlaceholders` é `false` (veja abaixo). Nunca interpole valores diretamente na string SQL. Não é aceito quando `sql` é um fragmento `VSql` — os valores dele já vêm parametrizados. |
+| `db`           | `any`     | Client padrão do repository | Client ou transação do banco em que essa query deve rodar.                                                                                                                                                                                                                                                           |
+| `modifying`    | `boolean` | `false`                     | Quando `true`, retorna o número de linhas afetadas.                                                                                                                                                                                                                                                                  |
+| `singleResult` | `boolean` | `false`                     | Quando `true`, transforma um resultado em array no seu primeiro elemento (`null` se vazio). Não tem efeito em resultados que não são array (ex.: o número de linhas afetadas de uma query `modifying`).                                                                                                              |
 
 Assim como os métodos base, dinâmicos e query, `query()` aceita `db` em `options` para participar de um bloco `transaction()`.
 
@@ -121,55 +121,55 @@ const users = await userRepository.query<User[]>('SELECT * FROM "user" WHERE ema
 > [!NOTE]
 >
 > - O mesmo índice pode aparecer mais de uma vez (`?1 ... ?1`) para reutilizar o mesmo argumento — cada ocorrência vira seu próprio par placeholder/valor na saída compilada.
-> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo). Edge cases: - Não existe mecanismo de escape **fora** de um literal: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSSql`. - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
+> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo). Edge cases: - Não existe mecanismo de escape **fora** de um literal: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSql`. - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
 > - `?1` é compilado via `getPlaceholder()` do adapter.
-> - Isso é independente dos fragmentos `VSSql`: um `VSSql` passado para `query()` sempre compila através do `getPlaceholder()`, independentemente dessa option.
+> - Isso é independente dos fragmentos `VSql`: um `VSql` passado para `query()` sempre compila através do `getPlaceholder()`, independentemente dessa option.
 
-## Fragmentos parametrizados com `VSSql`
+## Fragmentos parametrizados com `VSql`
 
-`VSSql` é um fragmento SQL agnóstico de ORM e componível, que compila para qualquer sintaxe de placeholder que o seu adapter declarar via `getPlaceholder()` — em vez de assumir uma. Um `VSSql` nunca toca no banco sozinho: monte um e passe direto para `VSRepository.query()`, que compila e executa.
+`VSql` é um fragmento SQL agnóstico de ORM e componível, que compila para qualquer sintaxe de placeholder que o seu adapter declarar via `getPlaceholder()` — em vez de assumir uma. Um `VSql` nunca toca no banco sozinho: monte um e passe direto para `VSRepository.query()`, que compila e executa.
 
 Valores interpolados com `${...}` são **sempre** enviados como parâmetros ligados — nunca embutidos no texto SQL — então fragmentos são seguros contra SQL injection por construção:
 
 ```typescript
-import { VSSql } from "vsrepo";
+import { VSql } from "vsrepo";
 
-const fragment = VSSql.sql`SELECT * FROM "user" WHERE email = ${email}`;
+const fragment = VSql.sql`SELECT * FROM "user" WHERE email = ${email}`;
 const users = await userRepository.query<User[]>(fragment);
 ```
 
-### `VSSql.sql` — template literal com tag
+### `VSql.sql` — template literal com tag
 
-Cada `${value}` interpolado vira um parâmetro, exceto outro fragmento `VSSql`, que é "spliced" (seu texto é mesclado no atual e seus próprios parâmetros são acrescentados em ordem):
+Cada `${value}` interpolado vira um parâmetro, exceto outro fragmento `VSql`, que é "spliced" (seu texto é mesclado no atual e seus próprios parâmetros são acrescentados em ordem):
 
 ```typescript
-const condition = VSSql.sql`AND active = ${true}`;
-const fragment = VSSql.sql`
+const condition = VSql.sql`AND active = ${true}`;
+const fragment = VSql.sql`
     SELECT * FROM "user" WHERE 1=1 ${condition}
 `;
 ```
 
-### `VSSql.raw` — identificadores confiáveis
+### `VSql.raw` — identificadores confiáveis
 
 Insere `text` na query **como está, sem parametrizar** — para identificadores (nomes de tabela/coluna) ou palavras-chave SQL que não podem ser ligadas como parâmetro. `text` nunca é escapado nem validado: **passe apenas input confiável, que não venha do usuário**.
 
 ```typescript
-const table = VSSql.raw('"user"');
-const fragment = VSSql.sql`SELECT * FROM ${table} WHERE active = ${true}`;
+const table = VSql.raw('"user"');
+const fragment = VSql.sql`SELECT * FROM ${table} WHERE active = ${true}`;
 ```
 
-### `VSSql.join` — listas parametrizadas
+### `VSql.join` — listas parametrizadas
 
-Junta `values` em um único fragmento, separados por `separator` (padrão `", "`), envoltos por `prefix`/`suffix` opcionais. Cada elemento é um valor de parâmetro ou um fragmento `VSSql` aninhado. Usado principalmente para montar uma lista `IN (...)`:
+Junta `values` em um único fragmento, separados por `separator` (padrão `", "`), envoltos por `prefix`/`suffix` opcionais. Cada elemento é um valor de parâmetro ou um fragmento `VSql` aninhado. Usado principalmente para montar uma lista `IN (...)`:
 
 ```typescript
 const ids = ["user-1", "user-2", "user-3"];
 
 // compila para WHERE id IN ($1, $2, $3)
-const fragment = VSSql.sql`SELECT * FROM "user" WHERE id IN (${VSSql.join(ids)})`;
+const fragment = VSql.sql`SELECT * FROM "user" WHERE id IN (${VSql.join(ids)})`;
 ```
 
-### `VSSql.empty` — fragmentos condicionais
+### `VSql.empty` — fragmentos condicionais
 
 Não contribui com texto nem parâmetros — o ramo "nada" ao compor um fragmento condicionalmente:
 
@@ -177,7 +177,7 @@ Não contribui com texto nem parâmetros — o ramo "nada" ao compor um fragment
 const onlyActive = true;
 
 // compila para AND active = $1 quando onlyActive, e para nada caso contrário
-const filter = onlyActive ? VSSql.sql`AND active = ${true}` : VSSql.empty;
+const filter = onlyActive ? VSql.sql`AND active = ${true}` : VSql.empty;
 ```
 
 ### Compondo fragmentos
@@ -188,11 +188,11 @@ Fragmentos compõem livremente — aninhe-os à vontade e a numeração dos plac
 const onlyActive = true;
 const ids = ["user-1", "user-2", "user-3"];
 
-const filter = onlyActive ? VSSql.sql`AND active = ${true}` : VSSql.empty;
+const filter = onlyActive ? VSql.sql`AND active = ${true}` : VSql.empty;
 
-const fragment = VSSql.sql`
-    SELECT * FROM ${VSSql.raw('"user"')}
-    WHERE id IN (${VSSql.join(ids)})
+const fragment = VSql.sql`
+    SELECT * FROM ${VSql.raw('"user"')}
+    WHERE id IN (${VSql.join(ids)})
     ${filter}
 `;
 
@@ -201,7 +201,7 @@ const users = await userRepository.query<User[]>(fragment);
 
 > [!NOTE]
 >
-> - Um fragmento `VSSql` é compilado através do `getPlaceholder()` do adapter (então usa a sintaxe nativa do seu banco, independentemente do `vsPlaceholders`). As outras options do `query()` (`modifying`, `singleResult`, `db`) continuam funcionando normalmente.
-> - Valores interpolados via `${...}` (incluindo elementos de `join`) viram sempre parâmetros; só o `VSSql.raw` insere texto como está. Se você não puder descartar input do usuário para um nome de tabela/coluna, valide contra uma lista fixa antes de usar — `raw` não oferece nenhuma proteção.
+> - Um fragmento `VSql` é compilado através do `getPlaceholder()` do adapter (então usa a sintaxe nativa do seu banco, independentemente do `vsPlaceholders`). As outras options do `query()` (`modifying`, `singleResult`, `db`) continuam funcionando normalmente.
+> - Valores interpolados via `${...}` (incluindo elementos de `join`) viram sempre parâmetros; só o `VSql.raw` insere texto como está. Se você não puder descartar input do usuário para um nome de tabela/coluna, valide contra uma lista fixa antes de usar — `raw` não oferece nenhuma proteção.
 
 [⬆️ Voltar ao topo](#top)

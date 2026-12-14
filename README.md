@@ -20,7 +20,7 @@ VSRepository lets you create strongly-typed repositories with:
 - Automatic **base methods**: `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow`, `save`, `create`, `createMany`, `update`, `updateMany`, `upsert`, `patch`, `merge`, `combine`, `delete`, `deleteMany`, `remove`, `count`, `exists`, `has`, plus atomic (`increment`, ...) and aggregate (`sum`, ...) methods
 - **Native soft-delete** with `@EnableSoftDelete`: `softDelete`, `softRemove`, `softDeleteMany`, `restore`, `recover`, `restoreMany`
 - **Dynamic methods** inferred from a `declare` field name via the `@DynamicMethod` decorator: `findOneByEmail`, `findByStatusPaginated`, `updateById`
-- **Raw SQL query methods** via the `@QueryMethod` decorator (bypassing the name-parsing engine entirely), parameterized `VSSql` fragments for ad-hoc `query()` calls, and agnostic `?1`, `?2` placeholders with `vsPlaceholders`
+- **Raw SQL query methods** via the `@QueryMethod` decorator (bypassing the name-parsing engine entirely), parameterized `VSql` fragments for ad-hoc `query()` calls, and agnostic `?1`, `?2` placeholders with `vsPlaceholders`
 - Ad-hoc **`select`/`relations`** per call
 - Strong **TypeScript** typing across the repository API
 - Native ORM **transactions**, shared across repositories
@@ -107,7 +107,7 @@ The sections above (installation, basic usage) are the essentials to get you sta
 | [Base methods, configuration & soft-delete](./docs/base-methods.md) | Constructor config, global configuration, the automatic CRUD methods, native soft-delete (`@EnableSoftDelete`), and the atomic/aggregate methods (`increment`, `sum`, ...). |
 | [`select` and `relations`](./docs/select-and-relations.md)          | Ad-hoc field selection and eager relation loading on any call, and `InferMethodReturn` to narrow the return type accordingly.                                               |
 | [Dynamic methods](./docs/dynamic-methods.md)                        | `findByEmail`-style methods parsed from a `declare`d method name: prefixes, field filters, logical operators, relation filters, ordering/pagination.                        |
-| [Query methods (raw SQL)](./docs/query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                     |
+| [Query methods (raw SQL)](./docs/query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                      |
 | [Query builder](./docs/query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime, including pagination, soft-delete visibility and transactions.                                      |
 | [Raw query builder](./docs/raw-query-builder.md)                    | The fluent `createRawQueryBuilder()` API for hand-written `SELECT` queries too SQL-specific for the query builder — joins, subqueries, CTEs (`with`/`withRecursive`).       |
 | [Transactions](./docs/transactions.md)                              | Running several repositories against the same native ORM transaction.                                                                                                       |

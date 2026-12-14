@@ -105,7 +105,7 @@ src/
   VSRepoAdapter.ts   # o contrato abstrato de adapter que toda integração de ORM implementa
   decorators/        # @DynamicMethod e @QueryMethod
   errors/            # VSRepoError e VSRepoAdapterError
-  internal/          # chaves de metadata, enums, o parser de nomes, loggers, query builders, VSSql
+  internal/          # chaves de metadata, enums, o parser de nomes, loggers, query builders, VSql
   types/             # tipos
   **/*.spec.ts       # Vitest — os testes ficam ao lado do código que cobrem
 docs/                # a documentação bilíngue

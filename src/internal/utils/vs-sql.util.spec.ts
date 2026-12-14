@@ -1,19 +1,19 @@
 import { getSqlitePlaceholder } from "./placeholder-fns.util.js";
-import { VSSql } from "./vs-sql.util.js";
+import { VSql } from "./vs-sql.util.js";
 import { GetPlaceholderFn } from "../../types/utils/get-placeholder-fn.type.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { VSRepoError } from "../../errors/VSRepoError.js";
 
-describe("VSSql", () => {
+describe("VSql", () => {
     describe("sql", () => {
-        it("should return an instance of VSSql", () => {
-            const result = VSSql.sql`select * from person`;
+        it("should return an instance of VSql", () => {
+            const result = VSql.sql`select * from person`;
 
-            expect(result).toBeInstanceOf(VSSql);
+            expect(result).toBeInstanceOf(VSql);
         });
 
         it("should compile a fragment to a sql string with no args", () => {
-            const fragment = VSSql.sql`select * from person`;
+            const fragment = VSql.sql`select * from person`;
 
             const result = fragment.compile();
 
@@ -24,7 +24,7 @@ describe("VSSql", () => {
         it("should compile a fragment to a sql string with the provided arg", () => {
             const id = crypto.randomUUID();
 
-            const fragment = VSSql.sql`select * from person where id = ${id}`;
+            const fragment = VSql.sql`select * from person where id = ${id}`;
 
             const result = fragment.compile();
 
@@ -36,7 +36,7 @@ describe("VSSql", () => {
             const id = crypto.randomUUID();
             const name = "Joao";
 
-            const fragment = VSSql.sql`select * from person where id = ${id} and name = ${name}`;
+            const fragment = VSql.sql`select * from person where id = ${id} and name = ${name}`;
 
             const result = fragment.compile();
 
@@ -48,7 +48,7 @@ describe("VSSql", () => {
             const id = crypto.randomUUID();
             const name = "Joao";
 
-            const fragment = VSSql.sql`select * from person where id = ${id} and name = ${name}`;
+            const fragment = VSql.sql`select * from person where id = ${id} and name = ${name}`;
 
             const result = fragment.compile(getSqlitePlaceholder);
 
@@ -64,7 +64,7 @@ describe("VSSql", () => {
             const id = crypto.randomUUID();
             const name = "Joao";
 
-            const fragment = VSSql.sql`select * from person where id = ${id} and name = ${name}`;
+            const fragment = VSql.sql`select * from person where id = ${id} and name = ${name}`;
 
             const result = fragment.compile(anyCustomFn);
 
@@ -74,16 +74,16 @@ describe("VSSql", () => {
             expect(result.args).toEqual([id, name]);
         });
 
-        it("should work with deep nested VSSqls", () => {
+        it("should work with deep nested VSqls", () => {
             const id = crypto.randomUUID();
             const name = "Joao";
             const lastname = "Junior";
             const otherName = "Pedro";
             const date = new Date();
-            const condition1 = VSSql.sql`(id = ${id} and ${VSSql.sql`name = ${name}`})`;
-            const condition2 = VSSql.sql`(${VSSql.sql`lastname = ${lastname} and ${VSSql.sql`age >= ${18}`}`} and ${VSSql.sql`name <> ${otherName}`})`;
+            const condition1 = VSql.sql`(id = ${id} and ${VSql.sql`name = ${name}`})`;
+            const condition2 = VSql.sql`(${VSql.sql`lastname = ${lastname} and ${VSql.sql`age >= ${18}`}`} and ${VSql.sql`name <> ${otherName}`})`;
 
-            const fragment = VSSql.sql`select * from person where deleted_at = ${date} and (${condition1} or ${condition2}) and status = ${true}`;
+            const fragment = VSql.sql`select * from person where deleted_at = ${date} and (${condition1} or ${condition2}) and status = ${true}`;
 
             const result = fragment.compile();
 
@@ -94,14 +94,14 @@ describe("VSSql", () => {
         });
 
         it("should return an empty sql", () => {
-            const result = VSSql.sql``.compile();
+            const result = VSql.sql``.compile();
 
             expect(result.query).toBe("");
             expect(result.args).toEqual([]);
         });
 
         it("should preserve falsy values as args", () => {
-            const fragment = VSSql.sql`where a = ${0} and b = ${false} and c = ${""} and d = ${null}`;
+            const fragment = VSql.sql`where a = ${0} and b = ${false} and c = ${""} and d = ${null}`;
 
             const result = fragment.compile();
 
@@ -114,7 +114,7 @@ describe("VSSql", () => {
         it("should compile an sql with no placeholders", () => {
             const id = crypto.randomUUID();
 
-            const result = VSSql.raw(id).compile();
+            const result = VSql.raw(id).compile();
 
             expect(result.query).toBe(id);
             expect(result.args).toEqual([]);
@@ -123,7 +123,7 @@ describe("VSSql", () => {
         it("should be injected into a sql", () => {
             const table = "person";
 
-            const fragment = VSSql.sql`select * from ${VSSql.raw(table)}`;
+            const fragment = VSql.sql`select * from ${VSql.raw(table)}`;
 
             const result = fragment.compile();
 
@@ -131,27 +131,27 @@ describe("VSSql", () => {
             expect(result.args).toEqual([]);
         });
 
-        it("should throw VSRepoError with type VSRepoErrorType.VSSQL", () => {
+        it("should throw VSRepoError with type VSRepoErrorType.VSQL", () => {
             try {
-                const _test = VSSql.raw(1 as any);
+                const _test = VSql.raw(1 as any);
                 throw new Error("never");
             } catch (error: any) {
                 expect(error).toBeInstanceOf(VSRepoError);
-                expect(error.type).toBe(VSRepoErrorType.VSSQL);
+                expect(error.type).toBe(VSRepoErrorType.VSQL);
             }
         });
     });
 
     describe("empty", () => {
         it("should compile to an empty sql", () => {
-            const result = VSSql.empty.compile();
+            const result = VSql.empty.compile();
 
             expect(result.query).toBe("");
             expect(result.args).toEqual([]);
         });
 
         it("should not modify a sql", () => {
-            const fragment = VSSql.sql`select * from person where id = ${1}${VSSql.empty}`;
+            const fragment = VSql.sql`select * from person where id = ${1}${VSql.empty}`;
 
             const result = fragment.compile();
 
@@ -164,7 +164,7 @@ describe("VSSql", () => {
         it("should join the provided values", () => {
             const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
 
-            const fragment = VSSql.join(ids);
+            const fragment = VSql.join(ids);
 
             const result = fragment.compile();
 
@@ -172,10 +172,10 @@ describe("VSSql", () => {
             expect(result.args).toEqual(ids);
         });
 
-        it("should join the provided values and correctly used in an existing VSSql", () => {
+        it("should join the provided values and correctly used in an existing VSql", () => {
             const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
 
-            const fragment = VSSql.sql`select * from person where status = ${true} and id in (${VSSql.join(ids)})`;
+            const fragment = VSql.sql`select * from person where status = ${true} and id in (${VSql.join(ids)})`;
 
             const result = fragment.compile();
 
@@ -186,7 +186,7 @@ describe("VSSql", () => {
         it("should join the provided values with the provided separator, prefix and sufix", () => {
             const id = crypto.randomUUID();
 
-            const fragment = VSSql.sql`select * from person where status = ${true} or ${VSSql.join([VSSql.sql`deleted_at is null`, VSSql.sql`id = ${id}`], " and ", "(", ")")}`;
+            const fragment = VSql.sql`select * from person where status = ${true} or ${VSql.join([VSql.sql`deleted_at is null`, VSql.sql`id = ${id}`], " and ", "(", ")")}`;
 
             const result = fragment.compile();
 
@@ -194,36 +194,36 @@ describe("VSSql", () => {
             expect(result.args).toEqual([true, id]);
         });
 
-        it("should refuse an empty array throwing VSRepoError with type VSRepoErrorType.VSSQL", () => {
+        it("should refuse an empty array throwing VSRepoError with type VSRepoErrorType.VSQL", () => {
             try {
-                const _test = VSSql.join([]);
+                const _test = VSql.join([]);
                 throw new Error("never");
             } catch (error: any) {
                 expect(error).toBeInstanceOf(VSRepoError);
-                expect(error.type).toBe(VSRepoErrorType.VSSQL);
+                expect(error.type).toBe(VSRepoErrorType.VSQL);
             }
         });
 
-        it("should refuse an invalid array throwing VSRepoError with type VSRepoErrorType.VSSQL", () => {
+        it("should refuse an invalid array throwing VSRepoError with type VSRepoErrorType.VSQL", () => {
             try {
-                const _test = VSSql.join(1 as any);
+                const _test = VSql.join(1 as any);
                 throw new Error("never");
             } catch (error: any) {
                 expect(error).toBeInstanceOf(VSRepoError);
-                expect(error.type).toBe(VSRepoErrorType.VSSQL);
+                expect(error.type).toBe(VSRepoErrorType.VSQL);
             }
         });
     });
 
     describe("create", () => {
-        it("should return an instance of VSSql", () => {
-            const instance = VSSql.create(["select * from user where id = "], [1]);
+        it("should return an instance of VSql", () => {
+            const instance = VSql.create(["select * from user where id = "], [1]);
 
-            expect(instance).toBeInstanceOf(VSSql);
+            expect(instance).toBeInstanceOf(VSql);
         });
 
         it("should correctly compile a sql", () => {
-            const instance = VSSql.create(["select * from user where id = "], [1]);
+            const instance = VSql.create(["select * from user where id = "], [1]);
 
             const result = instance.compile();
 
@@ -232,7 +232,7 @@ describe("VSSql", () => {
         });
 
         it("should not throw an error but compile a problably wrong sql", () => {
-            const instance = VSSql.create(["select * from user where id = "], [1, 2, 3]);
+            const instance = VSql.create(["select * from user where id = "], [1, 2, 3]);
 
             const result = instance.compile();
 

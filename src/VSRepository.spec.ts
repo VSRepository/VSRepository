@@ -10,7 +10,7 @@ import { getSqlitePlaceholder } from "./internal/utils/placeholder-fns.util.js";
 import { VSLogger } from "./internal/utils/vs-logger.util.js";
 import { VSQueryBuilder } from "./internal/utils/vs-query-builder.util.js";
 import { VSRawQueryBuilder } from "./internal/utils/vs-raw-query-builder.util.js";
-import { VSSql } from "./internal/utils/vs-sql.util.js";
+import { VSql } from "./internal/utils/vs-sql.util.js";
 import { VSRepoConfig } from "./types/vsrepo/vsrepo-config.type.js";
 import { VSRepoAdapter } from "./VSRepoAdapter.js";
 import { VSRepository } from "./VSRepository.js";
@@ -1396,8 +1396,8 @@ describe("VSRepository", () => {
             expect(mocks.query).toHaveBeenCalledWith("delete from user", { args: [], db: "tx", modifying: true });
         });
 
-        it("should compile a VSSql fragment", async () => {
-            await make().query(VSSql.sql`select * from user where id = ${"1"} and age > ${18}`);
+        it("should compile a VSql fragment", async () => {
+            await make().query(VSql.sql`select * from user where id = ${"1"} and age > ${18}`);
 
             expect(mocks.query).toHaveBeenCalledWith("select * from user where id = ? and age > ?", {
                 args: ["1", 18],
@@ -1406,8 +1406,8 @@ describe("VSRepository", () => {
             });
         });
 
-        it("should compile a VSSql fragment even when vsPlaceholders is disabled", async () => {
-            await make({ vsPlaceholders: false }).query(VSSql.sql`select * from user where id = ${"1"}`);
+        it("should compile a VSql fragment even when vsPlaceholders is disabled", async () => {
+            await make({ vsPlaceholders: false }).query(VSql.sql`select * from user where id = ${"1"}`);
 
             expect(mocks.query).toHaveBeenCalledWith("select * from user where id = ?", {
                 args: ["1"],
@@ -1432,7 +1432,7 @@ describe("VSRepository", () => {
 
             expect(error).toBeInstanceOf(VSRepoError);
             expect(error.type).toBe(VSRepoErrorType.BASE);
-            expect(error.message).toContain("'query' must be a valid string or a 'VSSql' fragment");
+            expect(error.message).toContain("'query' must be a valid string or a 'VSql' fragment");
             expect(mocks.query).not.toHaveBeenCalled();
         });
 

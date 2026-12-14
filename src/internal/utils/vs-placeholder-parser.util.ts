@@ -1,18 +1,18 @@
 import { VSRepoError } from "../../errors/VSRepoError.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
-import { VSSql } from "./vs-sql.util.js";
+import { VSql } from "./vs-sql.util.js";
 
 export class VSPlaceholdersParser {
     /**
      * Parses a raw SQL string written with VSRepository's positional placeholders (`?1`, `?2`, ...; 1-based)
-     * into a `VSSql` fragment. An index may repeat (each occurrence becomes its own parameter), and a `?N`
+     * into a `VSql` fragment. An index may repeat (each occurrence becomes its own parameter), and a `?N`
      * inside a single-quoted string literal is left untouched.
      *
      * @throws VSRepoError If a placeholder references an index outside `args`.
      *
      * @internal
      */
-    static parse(query: string, args: readonly unknown[] = []): VSSql {
+    static parse(query: string, args: readonly unknown[] = []): VSql {
         const placeholderPattern = /\?(\d+)/g;
 
         // Blank out every single-quoted string literal (`''` escapes a quote,
@@ -50,6 +50,6 @@ export class VSPlaceholdersParser {
 
         chunks.push(query.slice(lastIndex));
 
-        return VSSql.create(chunks, values);
+        return VSql.create(chunks, values);
     }
 }

@@ -11,4 +11,5 @@
 export type DecimalLike = {
     toNumber(): number;
     decimalPlaces(): number;
+    toString(): string;
 };

@@ -8,7 +8,7 @@ export { VSRepoAdapterError } from "./errors/VSRepoAdapterError.js";
 export { DbArg } from "./internal/utils/db-arg.util.js";
 export { VSQueryBuilder } from "./internal/utils/vs-query-builder.util.js";
 export { VSRawQueryBuilder } from "./internal/utils/vs-raw-query-builder.util.js";
-export { VSSql } from "./internal/utils/vs-sql.util.js";
+export { VSql } from "./internal/utils/vs-sql.util.js";
 
 // Decorators
 export { DynamicMethod } from "./decorators/dynamic-method.decorator.js";
@@ -56,7 +56,6 @@ export type { AdapterMethodOptions } from "./types/adapter/adapter-method-option
 export type { AdapterQueryOptions } from "./types/adapter/adapter-query-options.type.js";
 export type { DynamicMethodOptions } from "./types/decorators/dynamic-method-options.type.js";
 export type { QueryMethodOptions } from "./types/decorators/query-method-options.type.js";
-export type { CountResult } from "./types/utils/count-result.type.js";
 export type { DeepPartial } from "./types/utils/deep-partial.type.js";
 export type { CollectionLike } from "./types/utils/collection-like.type.js";
 export type { ReferenceLike } from "./types/utils/reference-like.type.js";
@@ -80,6 +79,8 @@ export type { VSRawQueryBuilderCteQuery } from "./types/vsrepo/vs-raw-query-buil
 export type { GetPlaceholderFn } from "./types/utils/get-placeholder-fn.type.js";
 export type { OrderTuple } from "./types/utils/order-tuple.type.js";
 export type { PaginatedResult } from "./types/utils/paginated-result.type.js";
+export type { CursorResult } from "./types/utils/cursor-result.type.js";
+export type { CursorOptions, CursorPosition, CursorValues } from "./types/utils/cursor-options.type.js";
 export type { ResolvedMethodsResult } from "./types/utils/resolved-methods-result.type.js";
 export type { ClientOrTransaction } from "./types/utils/client-or-transaction.type.js";
 export type { VSRepoGlobalConfig } from "./types/vsrepo/vsrepo-global-config.type.js";

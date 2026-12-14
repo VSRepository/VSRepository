@@ -10,11 +10,15 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `getCursorResult(options?)` method in `VSQueryBuilder`: cursor (keyset) pagination like MikroORM's `findByCursor()`. The page size is the builder's `limit()` (required) and the direction is set with the new `after(position?)` (forwards, the default) and `before(position?)` (backwards) methods — the last one called prevails — which accept a base64url-encoded cursor (the `startCursor`/`endCursor` of a page) or an object with the values of the `orderBy` fields. It resolves to a `CursorResult` (`items`, `startCursor`, `endCursor`, `hasNextPage`, `hasPrevPage` and `totalCount`, which only exists, and only runs a count, with the `count: true` option, the only one it has). It needs an `orderBy` of scalar, non-null fields (no tiebreaker is added) and doesn't support `offset`
+- `CursorResult`, `CursorOptions`, `CursorPosition` and `CursorValues` utility types, for the new `getCursorResult()`
 - `Between<T>` utility type: a `readonly [T, T]` tuple (`T` is a `NumericLike` — `number`, `bigint` or `DecimalLike` — or a `Date`) for declaring dynamic methods that filter by the `Between`/`NotBetween` filter, e.g. `findByAgeBetween: (age: Between<number>) => ...`
 
 ### Changed
 
 - `OrderByField` no longer limits the nesting of to-one relations to 3 levels: the `Depth` type parameter was removed, so a to-one relation can be ordered by at any depth (e.g. `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), the same way `where` and `relations` already work
+- **BREAKING:** batch operations (`createMany`, `updateMany`, `deleteMany`, `softDeleteMany`, `restoreMany` and the numeric `*Many` methods, including their dynamic-method variants) now resolve to a plain `number` — how many records were affected — instead of a `CountResult` (`{ count: number }`), matching `count()` and modifying queries. The `CountResult` type was removed; adapters must now return the number directly (e.g. a Prisma adapter returns `(await prisma.user.deleteMany(...)).count`)
+- **BREAKING:** the `VSSql` class was renamed to `VSql` (the `VSRepoErrorType.VSSQL` error type to `VSRepoErrorType.VSQL`, and `VSRawQueryBuilder.toVSSql()` to `toVSql()`). Update imports, `type` checks and `toVSSql()` calls accordingly
 
 ### Fixed
 
@@ -23,16 +27,21 @@ All notable changes to this project will be documented in this file.
 ### Documentation
 
 - Documented that `findAndCount` forwards `adapterOptions` to both the `findMany` and the `count` queries (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`)
+- Documented `getCursorResult()` and the cursor types (`docs/query-builder.md`, `docs/utility-types.md` and their `pt-BR` versions)
 
 ## [Unreleased] (Português)
 
 ### Adicionado
 
+- Método `getCursorResult(options?)` no `VSQueryBuilder`: paginação por cursor (keyset) tipo o `findByCursor()` do MikroORM. O tamanho da página é o `limit()` do builder (obrigatório) e a direção é definida pelos novos métodos `after(position?)` (para frente, o padrão) e `before(position?)` (para trás) — vale o último chamado —, que aceitam um cursor codificado em base64url (o `startCursor`/`endCursor` de uma página) ou um objeto com os valores dos campos do `orderBy`. Resolve para um `CursorResult` (`items`, `startCursor`, `endCursor`, `hasNextPage`, `hasPrevPage` e `totalCount`, que só existe, e só roda um count, com a opção `count: true`, a única que ele tem). Precisa de um `orderBy` de campos escalares e não nulos (nenhum critério de desempate é adicionado) e não suporta `offset`
+- Tipos utilitários `CursorResult`, `CursorOptions`, `CursorPosition` e `CursorValues`, para o novo `getCursorResult()`
 - Tipo utilitário `Between<T>`: uma tupla `readonly [T, T]` (`T` é um `NumericLike` — `number`, `bigint` ou `DecimalLike` — ou uma `Date`) para declarar métodos dinâmicos que filtram pelo filtro `Between`/`NotBetween`, ex.: `findByAgeBetween: (age: Between<number>) => ...`
 
 ### Alterado
 
 - `OrderByField` não limita mais o aninhamento de relações to-one a 3 níveis: o parâmetro de tipo `Depth` foi removido, então é possível ordenar por uma relação to-one em qualquer profundidade (ex.: `{ manager: { manager: { manager: { manager: { name: "asc" } } } } }`), do mesmo jeito que `where` e `relations` já funcionam
+- **BREAKING:** as operações em lote (`createMany`, `updateMany`, `deleteMany`, `softDeleteMany`, `restoreMany` e os métodos numéricos `*Many`, incluindo suas variantes de dynamic methods) agora resolvem para um `number` puro — quantos registros foram afetados — em vez de um `CountResult` (`{ count: number }`), igual ao `count()` e às queries modifying. O tipo `CountResult` foi removido; os adapters agora devem retornar o número direto (ex.: um adapter Prisma retorna `(await prisma.user.deleteMany(...)).count`)
+- **BREAKING:** a classe `VSSql` foi renomeada para `VSql` (o tipo de erro `VSRepoErrorType.VSSQL` para `VSRepoErrorType.VSQL`, e o `VSRawQueryBuilder.toVSSql()` para `toVSql()`). Atualize os imports, as checagens de `type` e as chamadas a `toVSSql()` conforme necessário
 
 ### Corrigido
 
@@ -41,6 +50,7 @@ All notable changes to this project will be documented in this file.
 ### Documentação
 
 - Documentado que o `findAndCount` repassa o `adapterOptions` para as queries de `findMany` e de `count` (`docs/base-methods.md` e `docs/base-methods.pt-BR.md`)
+- Documentado o `getCursorResult()` e os tipos de cursor (`docs/query-builder.md`, `docs/utility-types.md` e as versões `pt-BR`)
 
 ---
 
