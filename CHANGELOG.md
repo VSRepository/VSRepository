@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.10] - 2026-12-13
 
 ### Added
 
@@ -29,7 +29,7 @@ All notable changes to this project will be documented in this file.
 - Documented that `findAndCount` forwards `adapterOptions` to both the `findMany` and the `count` queries (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`)
 - Documented `getCursorResult()` and the cursor types (`docs/query-builder.md`, `docs/utility-types.md` and their `pt-BR` versions)
 
-## [Unreleased] (Português)
+## [3.0.0-dev.10] - 2026-12-13 (Português)
 
 ### Adicionado
 
