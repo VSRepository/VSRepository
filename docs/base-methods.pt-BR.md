@@ -91,17 +91,18 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 
 **Operações numéricas** — veja [Métodos atômicos e de agregação](#métodos-atômicos-e-de-agregação)
 
-| Método                                                                                              | Descrição                                                                                                       |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.                            |
-| `decrement(field, value, where, options?)`                                                          | Subtrai `value` de um campo numérico de forma atômica.                                                          |
-| `multiply(field, value, where, options?)`                                                           | Multiplica um campo numérico por `value` de forma atômica.                                                      |
-| `divide(field, value, where, options?)`                                                             | Divide um campo numérico por `value` de forma atômica.                                                          |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | O mesmo que acima, para todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
-| `sum(field, where?, options?)`                                                                      | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater.                     |
-| `average(field, where?, options?)`                                                                  | Média aritmética de um campo numérico; `null` se nenhum bater.                                                  |
-| `min(field, where?, options?)`                                                                      | Valor mínimo de um campo numérico; `null` se nenhum bater.                                                      |
-| `max(field, where?, options?)`                                                                      | Valor máximo de um campo numérico; `null` se nenhum bater.                                                      |
+| Método                                                                                                                                  | Descrição                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                                                              | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.                            |
+| `decrement(field, value, where, options?)`                                                                                              | Subtrai `value` de um campo numérico de forma atômica.                                                          |
+| `multiply(field, value, where, options?)`                                                                                               | Multiplica um campo numérico por `value` de forma atômica.                                                      |
+| `divide(field, value, where, options?)`                                                                                                 | Divide um campo numérico por `value` de forma atômica.                                                          |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)`                                     | O mesmo que acima, para todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
+| `incrementManyReturning` / `decrementManyReturning` / `multiplyManyReturning` / `divideManyReturning` `(field, value, where, options?)` | O mesmo que os métodos `*Many`, mas retornam os registros atualizados.                                          |
+| `sum(field, where?, options?)`                                                                                                          | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater.                     |
+| `average(field, where?, options?)`                                                                                                      | Média aritmética de um campo numérico; `null` se nenhum bater.                                                  |
+| `min(field, where?, options?)`                                                                                                          | Valor mínimo de um campo numérico; `null` se nenhum bater.                                                      |
+| `max(field, where?, options?)`                                                                                                          | Valor máximo de um campo numérico; `null` se nenhum bater.                                                      |
 
 **Infraestrutura**
 
@@ -308,8 +309,15 @@ Os quatro retornam a `Entity` atualizada e aceitam `SimpleMethodOptions<Entity, 
 Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna quantos registros foram afetados, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
+await productRepository.incrementMany("stock", 10, { category: "books" });
 await productRepository.multiplyMany("price", 1.1, {}); // todos os produtos ativos
+```
+
+Cada variante `*Many` também tem uma versão `*ManyReturning` (`incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning`) que retorna os registros atualizados (`Entity[]`) em vez de quantos foram afetados, aceitando `SimpleMethodOptions<Entity, OrmTypes>` como os métodos de registro único:
+
+```typescript
+await productRepository.incrementManyReturning("stock", 10, { category: "books" });
+await productRepository.multiplyManyReturning("price", 1.1, {}, { select: { id: true, price: true } });
 ```
 
 **Agregações** — calculadas sobre todos os registros que baterem num `where` (opcional):

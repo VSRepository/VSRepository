@@ -875,6 +875,26 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         );
     }
 
+    /** Same as `incrementMany`, but returns the updated records instead of how many were updated. */
+    async incrementManyReturning<Field extends NumericKeys<Entity>>(
+        field: Field,
+        value: NonNullable<UnwrapReference<Entity[Field]>>,
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        return this.execBaseMethod(
+            opt =>
+                this.adapter.incrementManyReturning(
+                    field,
+                    value,
+                    this.mergeWheresResolver.resolve(opt.see, where),
+                    opt,
+                ),
+            "incrementManyReturning",
+            options,
+        );
+    }
+
     /** Same as `decrement`, but for every record matching `where`. Returns how many were updated. */
     async decrementMany<Field extends NumericKeys<Entity>>(
         field: Field,
@@ -885,6 +905,26 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         return this.execBaseMethod(
             opt => this.adapter.decrementMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "decrementMany",
+            options,
+        );
+    }
+
+    /** Same as `decrementMany`, but returns the updated records instead of how many were updated. */
+    async decrementManyReturning<Field extends NumericKeys<Entity>>(
+        field: Field,
+        value: NonNullable<UnwrapReference<Entity[Field]>>,
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        return this.execBaseMethod(
+            opt =>
+                this.adapter.decrementManyReturning(
+                    field,
+                    value,
+                    this.mergeWheresResolver.resolve(opt.see, where),
+                    opt,
+                ),
+            "decrementManyReturning",
             options,
         );
     }
@@ -903,6 +943,21 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         );
     }
 
+    /** Same as `multiplyMany`, but returns the updated records instead of how many were updated. */
+    async multiplyManyReturning<Field extends NumericKeys<Entity>>(
+        field: Field,
+        value: NonNullable<UnwrapReference<Entity[Field]>>,
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        return this.execBaseMethod(
+            opt =>
+                this.adapter.multiplyManyReturning(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            "multiplyManyReturning",
+            options,
+        );
+    }
+
     /** Same as `divide`, but for every record matching `where`. Returns how many were updated. */
     async divideMany<Field extends NumericKeys<Entity>>(
         field: Field,
@@ -913,6 +968,21 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         return this.execBaseMethod(
             opt => this.adapter.divideMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
             "divideMany",
+            options,
+        );
+    }
+
+    /** Same as `divideMany`, but returns the updated records instead of how many were updated. */
+    async divideManyReturning<Field extends NumericKeys<Entity>>(
+        field: Field,
+        value: NonNullable<UnwrapReference<Entity[Field]>>,
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        return this.execBaseMethod(
+            opt =>
+                this.adapter.divideManyReturning(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            "divideManyReturning",
             options,
         );
     }

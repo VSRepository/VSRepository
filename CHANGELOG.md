@@ -6,6 +6,30 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning` abstract methods in the `VSRepoAdapter` contract: the `*ManyReturning` counterparts of `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`, which apply the arithmetic operation to every record matching `where` and resolve to the updated records (`T[]`) instead of how many were affected, like `updateManyReturning` does for `updateMany`. They receive `(field, value, where, options?)`, with `field` restricted to `NumericKeys<T>` and `options` typed as `SimpleAdapterMethodOptions<T>`. Adapters must implement them
+- `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning` methods in `VSRepository`: like `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`, but they resolve to the updated records (`Entity[]`) instead of how many were affected. They take `(field, value, where, options?)`, accept `SimpleMethodOptions` (so `select`, `relations`, `relationsOptions`, `see`, `db` and `adapterOptions`) and delegate to the matching adapter methods
+
+### Documentation
+
+- Documented the new `*ManyReturning` atomic methods in the adapter contract overview (`docs/writing-an-adapter.md` and `docs/writing-an-adapter.pt-BR.md`), in the numeric methods of `VSRepository` (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`) and in the v2 → v3 migration guides (`docs/migrating-from-v2-to-v3.md` and `docs/migrating-from-v2-to-v3.pt-BR.md`)
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Métodos abstratos `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning` no contrato `VSRepoAdapter`: as versões `*ManyReturning` de `incrementMany`, `decrementMany`, `multiplyMany` e `divideMany`, que aplicam a operação aritmética a todos os registros que baterem em `where` e resolvem para os registros atualizados (`T[]`) em vez de quantos foram afetados, igual ao que o `updateManyReturning` faz em relação ao `updateMany`. Recebem `(field, value, where, options?)`, com `field` restrito a `NumericKeys<T>` e `options` tipado como `SimpleAdapterMethodOptions<T>`. Os adapters devem implementá-los
+- Métodos `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning` no `VSRepository`: como `incrementMany`, `decrementMany`, `multiplyMany` e `divideMany`, mas resolvem para os registros atualizados (`Entity[]`) em vez de quantos foram afetados. Recebem `(field, value, where, options?)`, aceitam `SimpleMethodOptions` (ou seja, `select`, `relations`, `relationsOptions`, `see`, `db` e `adapterOptions`) e delegam para os métodos correspondentes do adapter
+
+### Documentação
+
+- Documentados os novos métodos atômicos `*ManyReturning` na visão geral do contrato do adapter (`docs/writing-an-adapter.md` e `docs/writing-an-adapter.pt-BR.md`), nos métodos numéricos do `VSRepository` (`docs/base-methods.md` e `docs/base-methods.pt-BR.md`) e nos guias de migração v2 → v3 (`docs/migrating-from-v2-to-v3.md` e `docs/migrating-from-v2-to-v3.pt-BR.md`)
+
+---
+
 ## [3.0.0-dev.10] - 2026-12-13
 
 ### Added

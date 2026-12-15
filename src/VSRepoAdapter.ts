@@ -170,6 +170,14 @@ export abstract class VSRepoAdapter<T = any> {
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
 
+    /** Same as `incrementMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract incrementManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
+
     /** Same as `decrementOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract decrementMany<K extends NumericKeys<T>>(
         field: K,
@@ -177,6 +185,14 @@ export abstract class VSRepoAdapter<T = any> {
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
+
+    /** Same as `decrementMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract decrementManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
 
     /** Same as `multiplyOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract multiplyMany<K extends NumericKeys<T>>(
@@ -186,6 +202,14 @@ export abstract class VSRepoAdapter<T = any> {
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
 
+    /** Same as `multiplyMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract multiplyManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
+
     /** Same as `divideOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract divideMany<K extends NumericKeys<T>>(
         field: K,
@@ -193,6 +217,14 @@ export abstract class VSRepoAdapter<T = any> {
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
+
+    /** Same as `divideMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract divideManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
 
     /** Returns the sum of `field` across the records matching `where`, or `null` if none match. */
     public abstract sum(

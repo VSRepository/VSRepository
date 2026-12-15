@@ -91,17 +91,18 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 
 **Numeric operations** — see [Atomic and aggregate methods](#atomic-and-aggregate-methods)
 
-| Method                                                                                              | Description                                                                                 |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Atomically adds `value` to a numeric field of the record matching `where`.                  |
-| `decrement(field, value, where, options?)`                                                          | Atomically subtracts `value` from a numeric field.                                          |
-| `multiply(field, value, where, options?)`                                                           | Atomically multiplies a numeric field by `value`.                                           |
-| `divide(field, value, where, options?)`                                                             | Atomically divides a numeric field by `value`.                                              |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | Same as above, for every record matching `where`, returning how many records were affected. |
-| `sum(field, where?, options?)`                                                                      | Sums a numeric field across every matching record; `null` if none match.                    |
-| `average(field, where?, options?)`                                                                  | Arithmetic mean of a numeric field; `null` if none match.                                   |
-| `min(field, where?, options?)`                                                                      | Minimum value of a numeric field; `null` if none match.                                     |
-| `max(field, where?, options?)`                                                                      | Maximum value of a numeric field; `null` if none match.                                     |
+| Method                                                                                                                                  | Description                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                                                              | Atomically adds `value` to a numeric field of the record matching `where`.                  |
+| `decrement(field, value, where, options?)`                                                                                              | Atomically subtracts `value` from a numeric field.                                          |
+| `multiply(field, value, where, options?)`                                                                                               | Atomically multiplies a numeric field by `value`.                                           |
+| `divide(field, value, where, options?)`                                                                                                 | Atomically divides a numeric field by `value`.                                              |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)`                                     | Same as above, for every record matching `where`, returning how many records were affected. |
+| `incrementManyReturning` / `decrementManyReturning` / `multiplyManyReturning` / `divideManyReturning` `(field, value, where, options?)` | Same as the `*Many` methods, but return the updated records.                                |
+| `sum(field, where?, options?)`                                                                                                          | Sums a numeric field across every matching record; `null` if none match.                    |
+| `average(field, where?, options?)`                                                                                                      | Arithmetic mean of a numeric field; `null` if none match.                                   |
+| `min(field, where?, options?)`                                                                                                          | Minimum value of a numeric field; `null` if none match.                                     |
+| `max(field, where?, options?)`                                                                                                          | Maximum value of a numeric field; `null` if none match.                                     |
 
 **Infrastructure**
 
@@ -308,8 +309,15 @@ All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, Orm
 Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns how many records were affected, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
+await productRepository.incrementMany("stock", 10, { category: "books" });
 await productRepository.multiplyMany("price", 1.1, {}); // every active product
+```
+
+Each `*Many` variant also has a `*ManyReturning` counterpart (`incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning`) that returns the updated records (`Entity[]`) instead of how many were affected, accepting `SimpleMethodOptions<Entity, OrmTypes>` like the single-record methods:
+
+```typescript
+await productRepository.incrementManyReturning("stock", 10, { category: "books" });
+await productRepository.multiplyManyReturning("price", 1.1, {}, { select: { id: true, price: true } });
 ```
 
 **Aggregates** — computed across every record matching an (optional) `where`:
