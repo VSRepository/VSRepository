@@ -131,6 +131,10 @@ describe("VSRepository", () => {
         mocks = {
             getDbClient: vi.fn().mockReturnValue("default-db"),
             getPkName: vi.fn().mockReturnValue("id"),
+            getEntityFields: vi.fn().mockReturnValue({
+                scalarFields: ["id", "name", "age", "score", "deletedAt"],
+                relations: {},
+            }),
             getPlaceholder: vi.fn(getSqlitePlaceholder),
         };
 

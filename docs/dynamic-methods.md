@@ -264,10 +264,11 @@ For pagination, the injected `pagination` argument wins over `options.pagination
 
 `@DynamicMethod<T>(options?)` accepts:
 
-| Option           | Type          | Description                                                                                                                           |
-| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `proxyTo`        | `string`      | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention.      |
-| `injectOrdering` | `Ordering<T>` | Fixed ordering automatically injected, overriding the repository's `defaultOrdering` (but not an `options.order` passed on the call). |
+| Option           | Type                | Description                                                                                                                           |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxyTo`        | `string`            | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention.      |
+| `injectOrdering` | `Ordering<T>`       | Fixed ordering automatically injected, overriding the repository's `defaultOrdering` (but not an `options.order` passed on the call). |
+| `validate`       | `boolean \| "warn"` | Overrides `validateDynamicMethods` for this method. See [Validating field names](#validating-field-names).                            |
 
 ```typescript
 // proxyTo: gives the method a custom name while reusing an existing pattern
@@ -334,6 +335,35 @@ await userRepository.findOneByEmail("john@example.com", { relations: { address: 
 - `relationsOptions` is accepted as well and doesn't change the result type.
 - It works together with the [decorator options](#decorator-options) (`proxyTo`, `injectOrdering`).
 - It is meant for dynamic methods that return entities (`findBy…`, `findOneBy…`, `findWhere…`, …). Methods that don't — `countBy…`, `existsBy…` — keep their regular signature.
+
+## Validating field names
+
+When the repository resolves its dynamic methods, every field in the method names (conditions, relation modifiers and the `OrderBy`) is checked against the entity, so a typo like `findByNmae` fails on startup instead of on the first call. All the problems are collected and reported together, with a "Did you mean" suggestion when there is a close match:
+
+```
+Invalid dynamic method(s) in UserRepository (2 problem(s)):
+  - 'findByNmae': the field 'nmae' was not found. Did you mean 'name'?
+  - 'findByAddressWithCty': the field 'cty' was not found in the relation 'address'. Did you mean 'city'?
+```
+
+The structure of the entity comes from the adapter's optional `getEntityFields()` (see [Writing an adapter](./writing-an-adapter.md)). The validation is controlled by `validateDynamicMethods`, in the repository config or in `VSRepository.setGlobalConfig()` (the repository's value wins), and it is **enabled by default**:
+
+| Value    | Behavior                                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `true`   | Throws a `VSRepoError` (`VSRepoErrorType.VALIDATION`) listing every problem. It also throws if the adapter doesn't implement `getEntityFields()`, explaining how to fix it. |
+| `"warn"` | Only logs the problems as a `WARN`, and resolves the methods anyway.                                                                                                        |
+| `false`  | No validation.                                                                                                                                                              |
+
+A single method can override it with `@DynamicMethod({ validate: false })` (it also accepts `true` and `"warn"`). If the adapter doesn't know something (e.g. it has no relation metadata), the checks that depend on it are skipped instead of reporting false problems.
+
+### Names that look like an operator
+
+Fields whose names start or end like an operator keyword (`inStock`, `checkIn`, `isActive`) are read as the operator by the name parser: `findByCheckIn` means the field `check` with the `In` modifier. When that makes the field not exist but the field with the full name does, the error hints at the fix — an explicit `Equals` disambiguates:
+
+```typescript
+@DynamicMethod()
+declare findByCheckInEquals: (checkIn: string) => Promise<User[]>; // field `checkIn`
+```
 
 ## Lazily resolving dynamic methods
 

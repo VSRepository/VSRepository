@@ -8,6 +8,7 @@ import { NumericKeys } from "./types/utils/numeric-keys.type.js";
 import { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js";
 import { VSRepoTransactionOptions } from "./types/vsrepo/vsrepo-transaction-options.type.js";
 import { VSRepoWhere } from "./types/vsrepo/vsrepo-where.type.js";
+import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 
 /**
  * Contract implemented by ORM-specific adapters (e.g. Prisma, Drizzle). `VSRepository` never talks
@@ -256,6 +257,16 @@ export abstract class VSRepoAdapter<T = any> {
 
     /** Optional. Returns the primary key name, so users don't have to set `pkName` in the `VSRepository` config. */
     public getPkName?(): string;
+
+    /**
+     * Optional. Returns the scalar fields and the relations of the entity, which is what lets `VSRepository`
+     * validate the field names of dynamic methods (including the `OrderBy` of the name) when it resolves them,
+     * instead of failing on the first call. Adapters that don't implement it can't be used with
+     * `validateDynamicMethods` enabled.
+     *
+     * It is called once per repository, when its dynamic methods are resolved.
+     */
+    public getEntityFields?(): VSRepoEntityFields;
 
     /**
      * Returns the placeholder the database/driver expects for the parameter at `index` (0-based position

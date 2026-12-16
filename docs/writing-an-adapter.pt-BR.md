@@ -43,6 +43,7 @@ O contrato é a classe abstrata `VSRepoAdapter<T>`. Todos os métodos de instân
 | Atômicos                  | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` e suas variantes `*Many` e `*ManyReturning` | Update aritmético avaliado no servidor contra o valor atual da linha, restrito a `NumericKeys<T>`. `*One` retorna a entidade, `*Many` o número de registros afetados e `*ManyReturning` os registros atualizados. |
 | Agregações                | `sum`, `average`, `min`, `max`                                                                      | Retornam `number \| null` — `null` quando nenhum registro bate no filtro.                                                                                                                                         |
 | Opcional (não `abstract`) | `getPkName?()`                                                                                      | Declara o campo de primary key da entidade para que `pkName` possa ser omitido da config do repository.                                                                                                           |
+| Opcional (não `abstract`) | `getEntityFields?()`                                                                                | Retorna os campos escalares e as relations da entidade, para validar os nomes de campos dos métodos dinâmicos (`validateDynamicMethods`).                                                                         |
 | Estático opcional         | `setGlobalConfig?(config)`                                                                          | Configura defaults específicos do adapter compartilhados pelas instâncias. Veja abaixo.                                                                                                                           |
 | Estático opcional         | `execInTransaction?(db, fn, options?)`                                                              | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                                                                          |
 
@@ -65,6 +66,22 @@ export type MyOrmTypes = {
 ```
 
 O `getPkName()` opcional permite que o adapter declare ao repository qual campo é a primary key da entidade. Ao instanciar um `VSRepository`, você pode omitir o `pkName` da config do construtor e ele será lido do `adapter.getPkName()`. Se você omitir e o adapter não implementar o `getPkName()`, o construtor lança um `VSRepoError`.
+
+O `getEntityFields()` opcional retorna a estrutura da entidade em runtime, que o core não conhece (ele só conhece os tipos da entidade). O `VSRepository` o chama uma vez, quando resolve os métodos dinâmicos, para conferir se os campos presentes nos nomes existem (veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos)). Como o `validateDynamicMethods` vem habilitado por padrão, um adapter que não o implementa faz os repositories que têm métodos dinâmicos lançarem um `VSRepoError` explicando como resolver. Ele retorna um `VSRepoEntityFields`:
+
+```typescript
+type VSRepoRelationField = {
+    kind?: "to-one" | "to-many";
+    scalarFields?: () => readonly string[]; // lazy: evita recursão infinita em relations circulares
+};
+
+type VSRepoEntityFields = {
+    scalarFields: readonly string[]; // todo campo que não é relation e pode ser filtrado ou ordenado
+    relations?: Readonly<Record<string, VSRepoRelationField>>;
+};
+```
+
+Só `scalarFields` é obrigatório. A validação nunca reporta algo que não consegue provar, então o que o adapter não sabe pode ser omitido: sem `relations` ("desconhecido", o que é diferente de `{}`) as checagens de relations são puladas, sem `kind` a checagem de cardinalidade (`Some`/`Every`/`None` exigem to-many, `With`/`Without` exigem to-one) é pulada, e sem `scalarFields` o campo depois do modificador (`findByAddressWithCity`) não é checado. Objetos embedded são descritos como relations `"to-one"`.
 
 O hook estático opcional `setGlobalConfig(config)` serve para defaults controlados pela implementação do adapter, como client do banco, schema ou configuração de logging. O core não chama esse método automaticamente nem interpreta `config`; o adapter define seu formato e comportamento. Chame-o na classe do adapter antes de criar as instâncias:
 

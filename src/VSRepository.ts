@@ -2,6 +2,7 @@ import { VSRepoConfig } from "./types/vsrepo/vsrepo-config.type.js";
 import { DeepPartial } from "./types/utils/deep-partial.type.js";
 import { KeysOfType } from "./types/utils/keys-of-type.type.js";
 import { VSRepoAdapter } from "./VSRepoAdapter.js";
+import { VSRepoValidateDynamicMethods } from "./types/vsrepo/vsrepo-validate-dynamic-methods.type.js";
 import { VSRepoWhere } from "./types/vsrepo/vsrepo-where.type.js";
 import { MergeWheresResolver } from "./internal/resolvers/merge-wheres.resolver.js";
 import { VSRepoOrmTypes } from "./types/vsrepo/vsrepo-orm-types.type.js";
@@ -65,6 +66,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     private softDeleteField?: string;
     private readonly defaultOrdering?: Ordering<Entity>;
     private readonly vsPlaceholders: boolean;
+    private readonly validateDynamicMethods: VSRepoValidateDynamicMethods;
     private readonly mergeConfig?: MergeConfig<Entity>;
     private readonly lazyDynamicMethods?: boolean;
 
@@ -93,6 +95,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
 
         this.defaultOrdering = config.defaultOrdering;
         this.vsPlaceholders = config.vsPlaceholders ?? VSRepository.globalConfig.vsPlaceholders ?? true;
+        this.validateDynamicMethods =
+            config.validateDynamicMethods ?? VSRepository.globalConfig.validateDynamicMethods ?? true;
 
         this.mergeConfig =
             config.mergeConfig && VSRepository.globalConfig.mergeConfig
@@ -178,6 +182,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             this.mergeWheresResolver,
             this.defaultOrdering,
             this.vsPlaceholders,
+            this.validateDynamicMethods,
         );
 
         let dynamicMethodsCount = 0;

@@ -43,6 +43,7 @@ The contract is the abstract class `VSRepoAdapter<T>`. Every instance method bel
 | Atomic                    | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` and their `*Many` and `*ManyReturning` variants | Arithmetic update evaluated server-side against the row's current value, restricted to `NumericKeys<T>`. `*One` returns the entity, `*Many` the number of affected records and `*ManyReturning` the updated records. |
 | Aggregations              | `sum`, `average`, `min`, `max`                                                                          | Return `number \| null` — `null` when no record matches the filter.                                                                                                                                                  |
 | Optional (not `abstract`) | `getPkName?()`                                                                                          | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                                                                                       |
+| Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`).                                                                                 |
 | Optional static           | `setGlobalConfig?(config)`                                                                              | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
 | Optional static           | `execInTransaction?(db, fn, options?)`                                                                  | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                                                                  |
 
@@ -65,6 +66,22 @@ export type MyOrmTypes = {
 ```
 
 The optional `getPkName()` lets the adapter declare the entity's primary-key field to the repository. When instantiating a `VSRepository`, you can omit `pkName` from the constructor config and it will be read from `adapter.getPkName()`. If you omit it and the adapter doesn't implement `getPkName()`, the constructor throws a `VSRepoError`.
+
+The optional `getEntityFields()` returns the structure of the entity at runtime, which the core doesn't know (it only knows the entity's types). `VSRepository` calls it once, when it resolves the dynamic methods, to check that the fields in their names exist (see [Validating field names](./dynamic-methods.md#validating-field-names)). Because `validateDynamicMethods` is enabled by default, an adapter that doesn't implement it makes the repositories that have dynamic methods throw a `VSRepoError` that explains how to fix it. It returns a `VSRepoEntityFields`:
+
+```typescript
+type VSRepoRelationField = {
+    kind?: "to-one" | "to-many";
+    scalarFields?: () => readonly string[]; // lazy: avoids infinite recursion on circular relations
+};
+
+type VSRepoEntityFields = {
+    scalarFields: readonly string[]; // every non-relation field that can be filtered or ordered by
+    relations?: Readonly<Record<string, VSRepoRelationField>>;
+};
+```
+
+Only `scalarFields` is required. A validation never reports something it can't prove, so anything the adapter doesn't know can be left out: without `relations` ("unknown", which is different from `{}`) the relation checks are skipped, without `kind` the cardinality check (`Some`/`Every`/`None` need to-many, `With`/`Without` need to-one) is skipped, and without `scalarFields` the field after the modifier (`findByAddressWithCity`) isn't checked. Embedded objects are described as `"to-one"` relations.
 
 The optional static `setGlobalConfig(config)` hook is for defaults owned by the adapter implementation, such as a database client, schema or logging configuration. The core does not call this method automatically and does not interpret `config`; the adapter defines its shape and behavior. Call it on the adapter class before creating adapter instances:
 

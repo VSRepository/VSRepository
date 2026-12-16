@@ -11,6 +11,12 @@ import { VSRepoPrettyWhere } from "../../types/vsrepo/vsrepo-pretty-where.type.j
 import { VSRepoQuery } from "../../types/vsrepo/vsrepo-query.type.js";
 import { VSRepoResolveArgsData } from "../../types/vsrepo/vsrepo-resolve-args-data.type.js";
 import { VSRepoUglyWhere } from "../../types/vsrepo/vsrepo-ugly-where.type.js";
+import {
+    DynamicMethodFieldRef,
+    DynamicMethodRelationOp,
+} from "../../types/dynamic-methods/dynamic-method-field-ref.type.js";
+import { VSRepoValidateDynamicMethods } from "../../types/vsrepo/vsrepo-validate-dynamic-methods.type.js";
+import { validateDynamicMethodFields } from "../validators/dynamic-method-fields.validator.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSRepository } from "../../VSRepository.js";
 import { DYNAMIC_METHODS_KEY } from "../constants/dynamic-methods-key.constant.js";
@@ -32,6 +38,7 @@ export class DynamicMethodsResolver<T, K> {
         private readonly mergeWheresResolver: MergeWheresResolver<T>,
         private readonly defaultOrdering?: Ordering<T>,
         private readonly vsPlaceholders: boolean = true,
+        private readonly validateDynamicMethods: VSRepoValidateDynamicMethods = false,
     ) {}
 
     private static keywordTemplate = (keyword: string, allowAtTheEnd = false, allowIs = false, requirePrefix = false) =>
@@ -308,16 +315,21 @@ export class DynamicMethodsResolver<T, K> {
                     .split(DynamicMethodsResolver.operators.And)
                     .map(uncapitalize);
 
+                dynamicMethodCustomization.orderByRefs = [];
+
                 dynamicMethodCustomization.injectOrdering = orderByFields.map(field => {
+                    let direction = "ASC";
+
                     if (field.endsWith("Asc")) {
                         field = field.replace(/Asc$/, "");
-                        return { [field]: "ASC" };
                     } else if (field.endsWith("Desc")) {
                         field = field.replace(/Desc$/, "");
-                        return { [field]: "DESC" };
+                        direction = "DESC";
                     }
 
-                    return { [field]: "ASC" };
+                    dynamicMethodCustomization.orderByRefs!.push({ source: "orderBy", name: field });
+
+                    return { [field]: direction };
                 });
             }
 
@@ -337,28 +349,75 @@ export class DynamicMethodsResolver<T, K> {
         return dynamicMethodCustomization;
     }
 
+    private buildWhereFieldRef(
+        uglyWhere: VSRepoUglyWhere,
+        afterOperator: string,
+        relMatch: RegExpExecArray | null,
+        relationOp: DynamicMethodRelationOp | undefined,
+        operatorMatch: { text: string; index: number } | undefined,
+    ): DynamicMethodFieldRef {
+        const fieldRef: DynamicMethodFieldRef = { source: "where", name: uglyWhere.name };
+
+        if (relationOp) fieldRef.relationOp = relationOp;
+        if (uglyWhere.nestedField) fieldRef.nestedField = uncapitalize(uglyWhere.nestedField);
+
+        if (operatorMatch) {
+            const insert = (value: string, index: number) =>
+                value.slice(0, index) + operatorMatch.text + value.slice(index);
+
+            const relIndex = relMatch?.index ?? afterOperator.length;
+            const nameRaw = afterOperator.slice(0, relIndex);
+            const operator: NonNullable<DynamicMethodFieldRef["operator"]> = { text: operatorMatch.text };
+
+            if (operatorMatch.index <= relIndex) {
+                operator.name = uncapitalize(insert(nameRaw, operatorMatch.index));
+            } else if (relMatch) {
+                const nestedStart = relIndex + relMatch[0].length;
+
+                operator.nestedField = uncapitalize(
+                    insert(afterOperator.slice(nestedStart), operatorMatch.index - nestedStart),
+                );
+            }
+
+            fieldRef.operator = operator;
+        }
+
+        return fieldRef;
+    }
+
     private resolveUglyWhere(keySplitedAnd: string) {
         const uglyWhere: VSRepoUglyWhere = { name: "", pushProperty: "$$$" };
         let nullMode: "is" | "not" | undefined = undefined;
+        let operatorMatch: { text: string; index: number } | undefined;
+
+        // Removes the operator keyword from the name, remembering what it was and where it was,
+        // so a validation error can hint that the keyword may have been part of a field name (`inStock`).
+        const stripOperator = (value: string, regex: RegExp) => {
+            const match = regex.exec(value);
+
+            if (match) operatorMatch = { text: match[0], index: match.index };
+
+            return value.replace(regex, "");
+        };
 
         if (DynamicMethodsResolver.fieldModifiers.IsNotNull.test(keySplitedAnd)) {
             uglyWhere.pushProperty = "not";
             uglyWhere.autoInjectVal = null;
             nullMode = "not";
-            keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.IsNotNull, "");
+            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsNotNull);
         } else if (DynamicMethodsResolver.fieldModifiers.IsNull.test(keySplitedAnd)) {
             uglyWhere.pushProperty = "$$$";
             uglyWhere.autoInjectVal = null;
             nullMode = "is";
-            keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.IsNull, "");
+            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsNull);
         } else if (DynamicMethodsResolver.fieldModifiers.IsTrue.test(keySplitedAnd)) {
             uglyWhere.pushProperty = "$$$";
             uglyWhere.autoInjectVal = true;
-            keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.IsTrue, "");
+            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsTrue);
         } else if (DynamicMethodsResolver.fieldModifiers.IsFalse.test(keySplitedAnd)) {
             uglyWhere.pushProperty = "$$$";
             uglyWhere.autoInjectVal = false;
-            keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.IsFalse, "");
+            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsFalse);
         } else {
             if (DynamicMethodsResolver.fieldModifiers.IgnoreCase.test(keySplitedAnd)) {
                 uglyWhere.properties = {};
@@ -369,76 +428,78 @@ export class DynamicMethodsResolver<T, K> {
             if (DynamicMethodsResolver.fieldModifiers.NotBetween.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not";
                 uglyWhere.betweenMode = true;
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotBetween, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotBetween);
             } else if (DynamicMethodsResolver.fieldModifiers.Between.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "$$$";
                 uglyWhere.betweenMode = true;
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Between, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Between);
             } else if (DynamicMethodsResolver.fieldModifiers.NotStartsWith.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not.startsWith";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotStartsWith, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotStartsWith);
             } else if (DynamicMethodsResolver.fieldModifiers.StartsWith.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "startsWith";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.StartsWith, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.StartsWith);
             } else if (DynamicMethodsResolver.fieldModifiers.NotEndsWith.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not.endsWith";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotEndsWith, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotEndsWith);
             } else if (DynamicMethodsResolver.fieldModifiers.EndsWith.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "endsWith";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.EndsWith, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.EndsWith);
             } else if (DynamicMethodsResolver.fieldModifiers.NotContains.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not.contains";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotContains, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotContains);
             } else if (DynamicMethodsResolver.fieldModifiers.Contains.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "contains";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Contains, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Contains);
             } else if (DynamicMethodsResolver.fieldModifiers.NotLike.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not.like";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotLike, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotLike);
             } else if (DynamicMethodsResolver.fieldModifiers.Like.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "like";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Like, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Like);
             } else if (DynamicMethodsResolver.fieldModifiers.LessThanEqual.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "lte";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.LessThanEqual, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.LessThanEqual);
             } else if (DynamicMethodsResolver.fieldModifiers.LessThan.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "lt";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.LessThan, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.LessThan);
             } else if (DynamicMethodsResolver.fieldModifiers.GreaterThanEqual.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "gte";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.GreaterThanEqual, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.GreaterThanEqual);
             } else if (DynamicMethodsResolver.fieldModifiers.GreaterThan.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "gt";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.GreaterThan, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.GreaterThan);
             } else if (DynamicMethodsResolver.fieldModifiers.NotEquals.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotEquals, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotEquals);
             } else if (DynamicMethodsResolver.fieldModifiers.Equals.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "$$$";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Equals, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Equals);
             } else if (DynamicMethodsResolver.fieldModifiers.After.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "gt";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.After, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.After);
             } else if (DynamicMethodsResolver.fieldModifiers.Before.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "lt";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Before, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Before);
             } else if (DynamicMethodsResolver.fieldModifiers.NotIn.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "notIn";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.NotIn, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotIn);
             } else if (DynamicMethodsResolver.fieldModifiers.In.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "in";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.In, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.In);
             } else if (DynamicMethodsResolver.fieldModifiers.Not.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Not, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Not);
             } else if (DynamicMethodsResolver.fieldModifiers.Is.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "$$$";
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.Is, "");
+                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Is);
             } else {
                 uglyWhere.pushProperty = "$$$";
             }
         }
 
+        const afterOperator = keySplitedAnd;
+        let relationOp: DynamicMethodRelationOp | undefined;
         let relMatch: RegExpExecArray | null;
 
         if ((relMatch = DynamicMethodsResolver.fieldModifiers.Without.exec(keySplitedAnd))) {
@@ -455,6 +516,7 @@ export class DynamicMethodsResolver<T, K> {
                 uglyWhere.pushProperty = `_without.${uncapitalize(specificField)}${uglyWhere.pushProperty === "$$$" ? (uglyWhere.properties ? ".equals" : "") : `.${uglyWhere.pushProperty}`}`;
             }
 
+            relationOp = "without";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
         } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.With.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
@@ -470,6 +532,7 @@ export class DynamicMethodsResolver<T, K> {
                 uglyWhere.pushProperty = `_with.${uncapitalize(specificField)}${uglyWhere.pushProperty === "$$$" ? (uglyWhere.properties ? ".equals" : "") : `.${uglyWhere.pushProperty}`}`;
             }
 
+            relationOp = "with";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
         } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.Some.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
@@ -481,6 +544,7 @@ export class DynamicMethodsResolver<T, K> {
                 uglyWhere.pushProperty = `_some.${uncapitalize(specificField)}${uglyWhere.pushProperty === "$$$" ? (uglyWhere.properties ? ".equals" : "") : `.${uglyWhere.pushProperty}`}`;
             }
 
+            relationOp = "some";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
         } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.Every.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
@@ -492,6 +556,7 @@ export class DynamicMethodsResolver<T, K> {
                 uglyWhere.pushProperty = `_every.${uncapitalize(specificField)}${uglyWhere.pushProperty === "$$$" ? (uglyWhere.properties ? ".equals" : "") : `.${uglyWhere.pushProperty}`}`;
             }
 
+            relationOp = "every";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
         } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.None.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
@@ -503,12 +568,20 @@ export class DynamicMethodsResolver<T, K> {
                 uglyWhere.pushProperty = `_none.${uncapitalize(specificField)}${uglyWhere.pushProperty === "$$$" ? (uglyWhere.properties ? ".equals" : "") : `.${uglyWhere.pushProperty}`}`;
             }
 
+            relationOp = "none";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
         }
 
         keySplitedAnd = uncapitalize(keySplitedAnd);
 
         uglyWhere.name = keySplitedAnd;
+        uglyWhere.fieldRef = this.buildWhereFieldRef(
+            uglyWhere,
+            afterOperator,
+            relationOp ? relMatch : null,
+            relationOp,
+            operatorMatch,
+        );
 
         return uglyWhere;
     }
@@ -763,6 +836,54 @@ export class DynamicMethodsResolver<T, K> {
         return specificWhere;
     }
 
+    /**
+     * Prepares the validation of the dynamic methods' fields. Returns `undefined` when no method needs it.
+     * Problems are only collected by `validate()`, and `flush()` reports all of them at once.
+     */
+    private createFieldsValidation(dynamicMethods: VSRepoMethod[], repositoryName: string) {
+        const modeOf = (method: VSRepoMethod) => method.validate ?? this.validateDynamicMethods;
+
+        if (!dynamicMethods.some(method => modeOf(method) !== false)) return undefined;
+
+        if (!this.adapter.getEntityFields) {
+            this.logAndThrowError(
+                `Cannot validate the dynamic methods of ${repositoryName}: the adapter ${this.adapter.constructor.name} doesn't implement getEntityFields(). ` +
+                    `Implement it in the adapter, or disable the validation with validateDynamicMethods: false (or validate: false in @DynamicMethod).`,
+            );
+        }
+
+        const entityFields = this.adapter.getEntityFields();
+        const errors: string[] = [];
+        const warnings: string[] = [];
+
+        const format = (problems: string[]) =>
+            `Invalid dynamic method(s) in ${repositoryName} (${problems.length} problem(s)):\n` +
+            problems.map(problem => `  - ${problem}`).join("\n");
+
+        return {
+            validate: (method: VSRepoMethod, originalKey: string, refs: DynamicMethodFieldRef[]) => {
+                const mode = modeOf(method);
+
+                if (mode === false || !refs.length) return;
+
+                const label = method.proxyTo ? `${originalKey} (proxyTo: ${method.proxyTo})` : originalKey;
+                const problems = validateDynamicMethodFields(label, refs, entityFields);
+
+                (mode === "warn" ? warnings : errors).push(...problems);
+            },
+            flush: () => {
+                if (warnings.length) this.logger.logWarn(format(warnings));
+
+                if (errors.length) {
+                    const errorMessage = format(errors);
+                    this.logger.logError(errorMessage);
+
+                    throw new VSRepoError(errorMessage, VSRepoErrorType.VALIDATION);
+                }
+            },
+        };
+    }
+
     resolve(instance: VSRepository<T, K, any>): number {
         const dynamicMethodsMap: Map<string | symbol, VSRepoMethod> | undefined = Reflect.getMetadata(
             DYNAMIC_METHODS_KEY,
@@ -778,6 +899,9 @@ export class DynamicMethodsResolver<T, K> {
         const dynamicMethods = [...dynamicMethodsMap.values()];
 
         this.logger.logDebug(`Resolving ${dynamicMethods.length} dynamic method(s)...`);
+
+        const repositoryName = instance.constructor.name;
+        const validation = this.createFieldsValidation(dynamicMethods, repositoryName);
 
         for (const method of dynamicMethods) {
             if (typeof method.propertyKey === "symbol") {
@@ -802,6 +926,11 @@ export class DynamicMethodsResolver<T, K> {
             if (!dynamicMethodInfo.ignoreWhere) {
                 dynamicMethodWhereOps = this.resolvePrettyWheres(dynamicMethodInfo);
             }
+
+            validation?.validate(method, originalKey, [
+                ...dynamicMethodWhereOps.uglyWheres.flatMap(uglyWhere => uglyWhere.fieldRef ?? []),
+                ...(dynamicMethodCustomization.orderByRefs ?? []),
+            ]);
 
             const cacheFn = (args: any[], methodOptions?: MethodOptions<T, any>): VSRepoArgs<T> => {
                 const options = methodOptions ?? {};
@@ -921,6 +1050,8 @@ export class DynamicMethodsResolver<T, K> {
                 return result;
             };
         }
+
+        validation?.flush();
 
         return dynamicMethods.length;
     }
