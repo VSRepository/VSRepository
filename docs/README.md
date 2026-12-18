@@ -4,7 +4,7 @@
 
 [← Back to the main README](../README.md)
 
-Detailed guides for each VSRepository feature. For the quickstart and adapter status, see the [main README](../README.md). Upgrading? The v2 → v3 checklist lives in [Migrating from v2 to v3](./migrating-from-v2-to-v3.md); coming from v1, see [Migrating from v1 to v2](./migrating-from-v1-to-v2.md) first.
+Detailed guides for each VSRepository feature. For the quickstart and adapter status, see the [main README](../README.md).
 
 | Guide                                                          | Covers                                                                                                                                                                      |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,8 +13,8 @@ Detailed guides for each VSRepository feature. For the quickstart and adapter st
 | [`select` and `relations`](./select-and-relations.md)          | Ad-hoc field selection and eager relation loading on any call, and `InferMethodReturn` to narrow the return type accordingly.                                               |
 | [Dynamic methods](./dynamic-methods.md)                        | `findByEmail`-style methods parsed from a `declare`d method name: prefixes, field filters, logical operators, relation filters, ordering/pagination.                        |
 | [Query methods (raw SQL)](./query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                      |
-| [Query builder](./query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime, including pagination, soft-delete visibility and transactions.                                      |
-| [Raw query builder](./raw-query-builder.md)                    | The fluent `createRawQueryBuilder()` API for hand-written `SELECT` queries too SQL-specific for the query builder — joins, subqueries, CTEs (`with`/`withRecursive`).       |
+| [Query builder](./query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime.                                                                                                     |
+| [Raw query builder](./raw-query-builder.md)                    | The fluent `createRawQueryBuilder()` API for hand-written `SELECT` queries.                                                                                                 |
 | [Transactions](./transactions.md)                              | Running several repositories against the same native ORM transaction.                                                                                                       |
 | [NestJS integration](./nestjs.md)                              | The `@vsrepo/nestjs` module: registering the adapter once, injecting repositories, multiple databases and `@Transactional()`.                                               |
 | [Utility types](./utility-types.md)                            | The exported helper types (`InferMethodType`, `InferMethodReturn`, `KeysOfType`, ...) and where each one is used.                                                           |
