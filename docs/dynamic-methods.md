@@ -263,11 +263,11 @@ For pagination, the injected `pagination` argument wins over `options.pagination
 
 `@DynamicMethod<T>(options?)` accepts:
 
-| Option           | Type                | Description                                                                                                                           |
-| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `proxyTo`        | `string`            | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention.      |
-| `injectOrdering` | `Ordering<T>`       | Fixed ordering automatically injected, overriding the repository's `defaultOrdering`. |
-| `validate`       | `boolean \| "warn"` | Overrides `validateDynamicMethods` for this method. See [Validating field names](#validating-field-names).                            |
+| Option           | Type                | Description                                                                                                                      |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `proxyTo`        | `string`            | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention. |
+| `injectOrdering` | `Ordering<T>`       | Fixed ordering automatically injected, overriding the repository's `defaultOrdering`.                                            |
+| `validate`       | `boolean \| "warn"` | Overrides `validateDynamicMethods` for this method. See [Validating field names](#validating-field-names).                       |
 
 ```typescript
 // proxyTo: gives the method a custom name while reusing an existing pattern

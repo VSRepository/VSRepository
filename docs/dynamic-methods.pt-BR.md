@@ -263,11 +263,11 @@ Na paginação, o argumento `pagination` injetado vence o `options.pagination`.
 
 `@DynamicMethod<T>(options?)` aceita:
 
-| Option           | Tipo                | Descrição                                                                                                                                  |
-| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `proxyTo`        | `string`            | Redireciona a lógica do método para outro padrão de método dinâmico válido — útil para nomes que não seguem a convenção de nomenclatura.   |
-| `injectOrdering` | `Ordering<T>`       | Ordenação fixa injetada automaticamente, sobrescrevendo o `defaultOrdering` do repository. |
-| `validate`       | `boolean \| "warn"` | Sobrescreve o `validateDynamicMethods` para este método. Veja [Validação dos nomes de campos](#validação-dos-nomes-de-campos).             |
+| Option           | Tipo                | Descrição                                                                                                                                |
+| ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxyTo`        | `string`            | Redireciona a lógica do método para outro padrão de método dinâmico válido — útil para nomes que não seguem a convenção de nomenclatura. |
+| `injectOrdering` | `Ordering<T>`       | Ordenação fixa injetada automaticamente, sobrescrevendo o `defaultOrdering` do repository.                                               |
+| `validate`       | `boolean \| "warn"` | Sobrescreve o `validateDynamicMethods` para este método. Veja [Validação dos nomes de campos](#validação-dos-nomes-de-campos).           |
 
 ```typescript
 // proxyTo: dá um nome customizado ao método reutilizando um padrão existente
