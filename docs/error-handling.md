@@ -38,7 +38,7 @@ When an adapter talks to the underlying ORM/database and that operation fails, t
 import { VSRepoAdapterError, AdapterErrorCode } from "vsrepo";
 
 try {
-    await userRepository.save({ name: "Maria" });
+    await userRepository.save({ name: "Maria", email: "maria@email.com" });
 } catch (error) {
     if (error instanceof VSRepoAdapterError) {
         console.error(`[${error.code}] ${error.message}`, error.originalError);

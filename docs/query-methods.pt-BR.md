@@ -6,7 +6,7 @@
 
 # Query methods (SQL raw)
 
-`@QueryMethod` ignora totalmente o engine de parsing por nome e executa uma instrução SQL raw através do método `query()` do adapter. Use placeholders para os valores passados como argumentos — nunca interpole valores diretamente na string SQL.
+`@QueryMethod` executa uma instrução SQL raw através do método `query()` do adapter. Use placeholders para os valores passados como argumentos — nunca interpole valores diretamente na string SQL.
 
 Existem três formas de escrever valores numa query raw:
 
@@ -97,7 +97,7 @@ const linhasAfetadas = await userRepository.query<number>(
 | Option         | Tipo      | Padrão                      | Descrição                                                                                                                                                                                                                                                                                                            |
 | -------------- | --------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `args`         | `any[]`   | `undefined`                 | Parâmetros posicionais injetados nos placeholders do SQL — `?1`, `?2`, ... por padrão, ou a sintaxe nativa do seu banco quando `vsPlaceholders` é `false` (veja abaixo). Nunca interpole valores diretamente na string SQL. Não é aceito quando `sql` é um fragmento `VSql` — os valores dele já vêm parametrizados. |
-| `db`           | `any`     | Client padrão do repository | Client ou transação do banco em que essa query deve rodar.                                                                                                                                                                                                                                                           |
+| `db`           | `ClientOrTransaction<OrmTypes>`     | Client padrão do repository | Client ou transação do banco em que essa query deve rodar.                                                                                                                                                                                                                                                           |
 | `modifying`    | `boolean` | `false`                     | Quando `true`, retorna o número de linhas afetadas.                                                                                                                                                                                                                                                                  |
 | `singleResult` | `boolean` | `false`                     | Quando `true`, transforma um resultado em array no seu primeiro elemento (`null` se vazio). Não tem efeito em resultados que não são array (ex.: o número de linhas afetadas de uma query `modifying`).                                                                                                              |
 

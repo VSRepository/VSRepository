@@ -8,10 +8,6 @@
 
 [`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS) is the NestJS module for VSRepository. Like the adapters, it lives in its own repository and package, versioned independently from the core, so the core (`vsrepo`) never depends on NestJS.
 
-> [!NOTE]
->
-> `@vsrepo/nestjs` is an **early release** (`0.1.0`) that targets VSRepository v3, which is still in development, so its API may change.
-
 It is ORM-agnostic, like VSRepository itself: it works with any `VSRepoAdapter`. The examples below use [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
 
 What it gives you:
@@ -30,7 +26,7 @@ npm install @vsrepo/nestjs vsrepo@dev
 You also need an adapter for your ORM. With Prisma 7:
 
 ```bash
-npm install @prisma/client @vsrepo/prisma7-adapter@dev
+npm install @vsrepo/prisma7-adapter@dev
 ```
 
 ## Quick example
@@ -53,7 +49,7 @@ Provide the adapter of each entity in the module that owns it:
 
 ```typescript
 @Module({
-    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<User>>("User", { modelName: "user", pkName: "id" })],
+    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<User>>({ config: { modelName: "user", pkName: "id" } })],
     providers: [UserRepository, UserService],
 })
 export class UserModule {}
@@ -67,7 +63,7 @@ import { DynamicMethod, type MethodOptions } from "vsrepo";
 import { VSRepositoryBase } from "@vsrepo/nestjs";
 
 @Injectable()
-export class UserRepository extends VSRepositoryBase<User, string>({ entityName: "User" }) {
+export class UserRepository extends VSRepositoryBase<User, string>() {
     @DynamicMethod()
     declare findByEmail: (email: string, options?: MethodOptions<User>) => Promise<User[]>;
 }
@@ -93,7 +89,7 @@ export class OrderService {
 }
 ```
 
-The transaction commits when the method resolves and rolls back when it throws. To use `@Transactional()`, the adapter must implement the optional static `execInTransaction()` hook (the Prisma 7 adapter does). Without it, `repository.transaction()` still works as described in [Transactions](./transactions.md).
+The transaction commits when the method resolves and rolls back when it throws. To use `@Transactional()`, the adapter must implement the optional static `execInTransaction()` hook. Without it, `repository.transaction()` still works as described in [Transactions](./transactions.md).
 
 ## Full documentation
 

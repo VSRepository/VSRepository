@@ -44,17 +44,17 @@ class UserRepository extends VSRepository<User, string> {
 
 | Prefixo                    | Retorna                     | Observações                                                                               |
 | -------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| `findBy`                   | `Entity[]`                  | Filtros de campo seguem o prefixo.                                                        |
-| `findOneBy`                | `Entity \| null`            | Filtros de campo seguem o prefixo; resultado único.                                       |
-| `findAndCountBy`           | `PaginatedResult<Entity[]>` | Filtros de campo seguem o prefixo; resolve para `{ result, count }`.                      |
+| `findBy`                   | `Entity[]`                  |                                                                                           |
+| `findOneBy`                | `Entity \| null`            | Resultado único.                                                                          |
+| `findAndCountBy`           | `PaginatedResult<Entity[]>` | Resolve para `{ result, count }`.                                                         |
 | `findAndCountWhere`        | `PaginatedResult<Entity[]>` | Recebe um `VSRepoWhere<T>` como primeiro argumento; resolve para `{ result, count }`.     |
 | `findOneOrThrowBy`         | `Entity`                    | Lança erro se não encontrar.                                                              |
 | `findOneOrThrowWhere`      | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 | `findWhere`                | `Entity[]`                  | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 | `findOneWhere`             | `Entity \| null`            | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
-| `countBy`                  | `number`                    | Filtros de campo seguem o prefixo.                                                        |
+| `countBy`                  | `number`                    |                                                                                           |
 | `countWhere`               | `number`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
-| `existsBy`                 | `boolean`                   | Filtros de campo seguem o prefixo.                                                        |
+| `existsBy`                 | `boolean`                   |                                                                                           |
 | `existsWhere`              | `boolean`                   | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 | `updateBy`                 | `Entity`                    | Filtros de campo + `DeepPartial<Entity>` como argumento.                                  |
 | `updateWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
@@ -64,16 +64,14 @@ class UserRepository extends VSRepository<User, string> {
 | `updateManyReturningWhere` | `Entity[]`                  | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois `DeepPartial<Entity>`.         |
 | `upsertBy`                 | `Entity`                    | Filtros de campo + payloads `create`/`update`.                                            |
 | `upsertWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento, depois os payloads `create`/`update`. |
-| `deleteBy`                 | `Entity`                    | Filtros de campo seguem o prefixo.                                                        |
+| `deleteBy`                 | `Entity`                    |                                                                                           |
 | `deleteWhere`              | `Entity`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
-| `deleteManyBy`             | `number`                    | Filtros de campo seguem o prefixo.                                                        |
+| `deleteManyBy`             | `number`                    |                                                                                           |
 | `deleteManyWhere`          | `number`                    | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
-| `deleteManyReturningBy`    | `Entity[]`                  | Filtros de campo seguem o prefixo.                                                        |
+| `deleteManyReturningBy`    | `Entity[]`                  |                                                                                           |
 | `deleteManyReturningWhere` | `Entity[]`                  | Recebe um `VSRepoWhere<T>` como primeiro argumento.                                       |
 
-> `groupBy` **não está planejado** — ele não se encaixa bem no contrato agnóstico de ORM. Um prefixo `aggregate` separado também dificilmente será implementado: as operações de agregação mais comuns (`sum`, `average`, `min`, `max`, `increment`, `decrement`, `multiply`, `divide`) já estão disponíveis como métodos base dedicados — veja [Métodos atômicos e de agregação](./base-methods.pt-BR.md#métodos-atômicos-e-de-agregação). Para qualquer coisa mais complexa — incluindo `groupBy` — use um `@QueryMethod` com SQL raw ou o [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) (`createRawQueryBuilder()`), que expõe `groupBy`/`having` diretamente.
-
-> Todo prefixo também aceita um [infixo](#infixo) entre a operação e o separador.
+> `groupBy` **não está planejado** — ele não se encaixa bem no contrato agnóstico de ORM. Para qualquer coisa mais complexa — incluindo `groupBy` — use um `@QueryMethod` com SQL raw ou o [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) (`createRawQueryBuilder()`), que expõe `groupBy`/`having` diretamente.
 
 ## Infixo
 
@@ -132,12 +130,13 @@ Aplicados como sufixos ao nome do campo dentro do método. Vários filtros têm 
 | `False` / `IsFalse`                        | o campo é `false`                                 | não                      |
 | `IgnoreCase` / `IgnoringCase`              | combinador case-insensitive para filtros de texto | sim                      |
 
-Todo filtro, exceto `IgnoreCase`, também aceita um prefixo `Is` opcional (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...) — então `findByAgeIsBetween` e `findByAgeBetween` são o mesmo método. A tupla aceita por `Between`/`NotBetween` pode ser tipada com o tipo utilitário [`Between<T>`](./utility-types.pt-BR.md#betweent).
+Todo filtro, exceto `IgnoreCase`, também aceita um prefixo `Is` opcional (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...) — então `findByAgeIsBetween` e `findByAgeBetween` são o mesmo método.
 
 ```typescript
 @DynamicMethod()
 declare findByNameContainsIgnoreCase: (name: string) => Promise<User[]>;
 
+// A tupla aceita por Between/NotBetween pode ser tipada com o tipo utilitário Between<T>
 @DynamicMethod()
 declare findByAgeBetween: (age: Between<number>) => Promise<User[]>;
 
@@ -148,10 +147,10 @@ declare findByEmailLike: (pattern: string) => Promise<User[]>; // ex.: "%@gmail.
 declare findByCreatedAtAfter: (date: Date) => Promise<User[]>;
 
 @DynamicMethod()
-declare findByDeletedAtNull: () => Promise<User[]>;
+declare findByDeletedAtIsNull: () => Promise<User[]>;
 ```
 
-> **Colisão de palavra-chave em nome de campo:** um sufixo/operador só é reconhecido numa fronteira de camelCase — seguido de letra maiúscula, de caractere não-ASCII ou (para sufixos de campo) do fim do nome — então `findByOrganizationId` e `findByNotes` resolvem para os campos `organizationId` e `notes`, não para as palavras-chave `Or`/`Not`. Ainda fica um caso ambíguo: um campo cujo nome termina de fato numa fronteira com as mesmas letras de uma palavra-chave (ex.: `checkIn`, que por padrão é lido como o campo `check` + o sufixo `In`). Adicione `Equals` (ou `Is`) para forçar igualdade e desambiguar: `findByCheckInEquals` resolve para o campo `checkIn`.
+> **Colisão de palavra-chave em nome de campo:** um sufixo/operador só é reconhecido numa fronteira de camelCase — seguido de letra maiúscula, de caractere não-ASCII ou (para sufixos de campo) do fim do nome — então `findByOrganizationId` e `findByNotes` resolvem para os campos `organizationId` e `notes`, não para as palavras-chave `Or`/`Not`. Ainda fica um caso ambíguo: um campo cujo nome termina de fato numa fronteira com as mesmas letras de uma palavra-chave (ex.: `checkIn`, que por padrão é lido como o campo `check` + o sufixo `In`). Adicione `Equal(s)` para forçar igualdade e desambiguar: `findByCheckInEquals` resolve para o campo `checkIn`.
 
 ## Operadores lógicos
 
@@ -216,7 +215,7 @@ declare findByActiveOrderByCreatedAtDescPaginated:
 
 // OrderedAndPaginated: order, depois pagination, depois MethodOptions
 @DynamicMethod()
-declare findByNameContainsIgnoreCaseOrderedAndPaginated:
+declare findByNameOrderedAndPaginated:
     (name: string, order: Ordering<User>, pagination: Pagination, options?: MethodOptions<User>) => Promise<User[]>;
 
 ```
@@ -241,7 +240,7 @@ const { result, count } = await userRepository.findAndCountByActivePaginated(tru
 
 ### `order` e `pagination` via `options`
 
-Sem esses sufixos, `order` e `pagination` ainda podem ser passados no argumento `options` (o `MethodOptions` aceita os dois), então o mesmo método pode ser reutilizado com ordenação/paginação diferentes a cada chamada:
+Sem esses sufixos, `order` e `pagination` ainda podem ser passados no argumento `options` (o `MethodOptions` aceita os dois):
 
 ```typescript
 @DynamicMethod()
@@ -267,13 +266,13 @@ Na paginação, o argumento `pagination` injetado vence o `options.pagination`.
 | Option           | Tipo                | Descrição                                                                                                                                  |
 | ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `proxyTo`        | `string`            | Redireciona a lógica do método para outro padrão de método dinâmico válido — útil para nomes que não seguem a convenção de nomenclatura.   |
-| `injectOrdering` | `Ordering<T>`       | Ordenação fixa injetada automaticamente, sobrescrevendo o `defaultOrdering` do repository (mas não um `options.order` passado na chamada). |
+| `injectOrdering` | `Ordering<T>`       | Ordenação fixa injetada automaticamente, sobrescrevendo o `defaultOrdering` do repository. |
 | `validate`       | `boolean \| "warn"` | Sobrescreve o `validateDynamicMethods` para este método. Veja [Validação dos nomes de campos](#validação-dos-nomes-de-campos).             |
 
 ```typescript
 // proxyTo: dá um nome customizado ao método reutilizando um padrão existente
 @DynamicMethod<User>({ proxyTo: "findByEmail" })
-declare buscarPorEmail: (email: string, options?: MethodOptions<User>) => Promise<User[]>;
+declare buscarPorEmail: (email: string) => Promise<User[]>;
 
 // injectOrdering: sempre ordena por createdAt desc, sobrescrevendo o defaultOrdering
 @DynamicMethod<User>({ injectOrdering: { createdAt: "desc" } })
@@ -358,7 +357,7 @@ Um método pode sobrescrever com `@DynamicMethod({ validate: false })` (também 
 
 ### Nomes que parecem um operador
 
-Campos cujo nome começa ou termina como uma palavra-chave de operador (`inStock`, `checkIn`, `isActive`) são lidos como o operador pelo parser de nomes: `findByCheckIn` significa o campo `check` com o modificador `In`. Quando isso faz o campo não existir mas o campo com o nome completo existe, o erro sugere a correção — um `Equals` explícito desambigua:
+Campos cujo nome começa ou termina como uma palavra-chave de operador (`inStock`, `checkIn`, `isActive`) são lidos como o operador pelo parser de nomes: `findByCheckIn` significa o campo `check` com o modificador `In`. Quando isso faz o campo não existir mas o campo com o nome completo existe, o erro sugere a correção — um `Equal(s)` explícito desambigua:
 
 ```typescript
 @DynamicMethod()

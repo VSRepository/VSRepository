@@ -17,7 +17,7 @@ Before the contract itself, it's worth being clear about **what an adapter actua
 - resolves the primary key into a `VSRepoWhere<T>` (`{ id: "user-1" }`),
 - merges in the soft-delete filter implied by `@EnableSoftDelete`/`see`,
 - logs the operation at `DEBUG`,
-- and then calls **exactly one** method on your adapter, with the resolved `where` and options.
+- and then calls one method on your adapter, with the resolved `where` and options.
 
 Everything above is ORM-agnostic and shared by every adapter. What remains for you is the last step — and that is where most of the effort lives: turning a `VSRepoWhere<T>` plus an `AdapterMethodOptions<T>` into a real read or write against your database, and turning the result back into a `T`. Your adapter is the **only** code in the stack that knows your ORM exists.
 
@@ -32,7 +32,7 @@ The types you'll meet throughout the contract are all documented in [Utility typ
 
 ## The `VSRepoAdapter` contract
 
-The contract is the abstract class `VSRepoAdapter<T>`. Every instance method below is `abstract`, except the optional `getPkName()` at the end. The class also exposes the optional static `setGlobalConfig()` hook described below. This is an overview — the exact signatures and JSDoc for every method live in [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), which is the source of truth for the contract:
+The contract is the abstract class `VSRepoAdapter<T>`. This is an overview — the exact signatures and JSDoc for every method live in [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), which is the source of truth for the contract:
 
 | Group                     | Methods                                                                                                 | Role                                                                                                                                                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,8 +139,6 @@ For a full, working implementation, see the external [`VSRepoPrisma7Adapter`](ht
 ## Relation persistence depends on the adapter
 
 The core doesn't know how to persist relations: a `save`/`create`/`update`/`upsert` with a relation field in the payload (for example, `{ name: "Ana", address: { city: "Recife" } }`) reaches the adapter exactly like that, and it's up to the adapter to decide how to turn it into ORM writes — nested `create`/`connectOrCreate`/`disconnect` in Prisma, inserts and updates performed imperatively in Drizzle, and so on.
-
-Adapters such as [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) and [`VSRepoDrizzleAdapter`](https://github.com/jaobrabo123/VSRepoDrizzleAdapter) do this through a `relations` config on the constructor, which describes, for each relation field, its cardinality (`oto`/`otm`/`mto`/`mtm`), how to treat items that already exist or are missing from the payload (`restriction`), whether the relation accepts `null` (`nullable`), and the foreign-key columns involved. Note that this _write_ config is different from the `relations` passed in a method's options, which only controls eager loading on reads (see [`select` and `relations`](./select-and-relations.md)).
 
 It is of great importance that your adapter implements something similar: without it, whoever uses the adapter has to persist every relation by hand, item by item, and loses much of what `VSRepository` gives them. It is **not mandatory** — an adapter that forwards the payload to the ORM without handling relations still fulfills the contract — but if you choose not to implement it, state that clearly in the adapter's documentation.
 

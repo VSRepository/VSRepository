@@ -38,7 +38,7 @@ Quando um adapter fala com o ORM/banco subjacente e essa operação falha, o ada
 import { VSRepoAdapterError, AdapterErrorCode } from "vsrepo";
 
 try {
-    await userRepository.save({ name: "Maria" });
+    await userRepository.save({ name: "Maria", email: "maria@email.com" });
 } catch (error) {
     if (error instanceof VSRepoAdapterError) {
         console.error(`[${error.code}] ${error.message}`, error.originalError);

@@ -44,7 +44,7 @@ export function validateDynamicMethodFields(
 
         return (
             ` '${ref.operator.text}' was read as a modifier, but the field '${alternative}' exists: ` +
-            `if you meant it, make the modifier explicit by adding 'Equals' (e.g. '${capitalize(alternative)}Equals').`
+            `if you meant it, make the modifier explicit by adding 'Equal(s)' (e.g. '${capitalize(alternative)}Equals').`
         );
     };
 

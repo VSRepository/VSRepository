@@ -54,7 +54,7 @@ describe("validateDynamicMethodFields", () => {
         it("should not hint when the alternative isn't a known field", () => {
             const [problem] = validate([where("stoc", { operator: { text: "In", name: "inStoc" } })]);
 
-            expect(problem).not.toContain("Equals");
+            expect(problem).not.toContain("Equal(s)");
             expect(problem).toContain("Available:");
         });
     });

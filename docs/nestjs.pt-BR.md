@@ -8,10 +8,6 @@
 
 O [`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS) é o módulo NestJS do VSRepository. Assim como os adapters, ele vive em um repositório e pacote próprios, versionados de forma independente do core, então o core (`vsrepo`) nunca depende do NestJS.
 
-> [!NOTE]
->
-> O `@vsrepo/nestjs` é uma **versão inicial** (`0.1.0`) que mira a v3 do VSRepository, que ainda está em desenvolvimento, então a API dele pode mudar.
-
 Ele é agnóstico de ORM, como o próprio VSRepository: funciona com qualquer `VSRepoAdapter`. Os exemplos abaixo usam o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
 
 O que ele oferece:
@@ -30,7 +26,7 @@ npm install @vsrepo/nestjs vsrepo@dev
 Você também precisa de um adapter para o seu ORM. Com Prisma 7:
 
 ```bash
-npm install @prisma/client @vsrepo/prisma7-adapter@dev
+npm install @vsrepo/prisma7-adapter@dev
 ```
 
 ## Exemplo rápido
@@ -53,7 +49,7 @@ Forneça o adapter de cada entidade no módulo dono dela:
 
 ```typescript
 @Module({
-    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<User>>("User", { modelName: "user", pkName: "id" })],
+    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<User>>({ config: { modelName: "user", pkName: "id" } })],
     providers: [UserRepository, UserService],
 })
 export class UserModule {}
@@ -67,7 +63,7 @@ import { DynamicMethod, type MethodOptions } from "vsrepo";
 import { VSRepositoryBase } from "@vsrepo/nestjs";
 
 @Injectable()
-export class UserRepository extends VSRepositoryBase<User, string>({ entityName: "User" }) {
+export class UserRepository extends VSRepositoryBase<User, string>() {
     @DynamicMethod()
     declare findByEmail: (email: string, options?: MethodOptions<User>) => Promise<User[]>;
 }
@@ -93,7 +89,7 @@ export class OrderService {
 }
 ```
 
-A transação sofre commit quando o método resolve e rollback quando ele lança um erro. Para usar o `@Transactional()`, o adapter precisa implementar o hook estático opcional `execInTransaction()` (o adapter do Prisma 7 implementa). Sem ele, o `repository.transaction()` continua funcionando como descrito em [Transações](./transactions.pt-BR.md).
+A transação sofre commit quando o método resolve e rollback quando ele lança um erro. Para usar o `@Transactional()`, o adapter precisa implementar o hook estático opcional `execInTransaction()`. Sem ele, o `repository.transaction()` continua funcionando como descrito em [Transações](./transactions.pt-BR.md).
 
 ## Documentação completa
 

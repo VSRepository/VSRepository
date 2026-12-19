@@ -17,7 +17,7 @@ O `VSRepository` é dono de toda a abstração. Dado uma chamada como `userRepos
 - resolve a primary key em um `VSRepoWhere<T>` (`{ id: "user-1" }`),
 - junta o filtro de soft-delete implícito por `@EnableSoftDelete`/`see`,
 - loga a operação em `DEBUG`,
-- e então chama **exatamente um** método no seu adapter, com o `where` e as options já resolvidos.
+- e então chama um método no seu adapter, com o `where` e as options já resolvidos.
 
 Tudo acima é agnóstico de ORM e compartilhado por todos os adapters. O que fica com você é o último passo — e é nele que está a maior parte do esforço: transformar um `VSRepoWhere<T>` mais um `AdapterMethodOptions<T>` em uma leitura ou escrita real contra o seu banco, e transformar o resultado de volta em um `T`. O seu adapter é o **único** código da stack que sabe que o seu ORM existe.
 
@@ -32,7 +32,7 @@ Os tipos que você vai encontrar pelo contrato estão todos documentados em [Tip
 
 ## O contrato `VSRepoAdapter`
 
-O contrato é a classe abstrata `VSRepoAdapter<T>`. Todos os métodos de instância abaixo são `abstract`, exceto o `getPkName()` opcional no final. A classe também expõe o hook estático opcional `setGlobalConfig()` descrito abaixo. Esta é a visão geral — as assinaturas exatas e o JSDoc de cada método ficam em [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), que é a fonte de verdade do contrato:
+O contrato é a classe abstrata `VSRepoAdapter<T>`. Esta é a visão geral — as assinaturas exatas e o JSDoc de cada método ficam em [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), que é a fonte de verdade do contrato:
 
 | Grupo                     | Métodos                                                                                             | Papel                                                                                                                                                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,8 +139,6 @@ Pra uma implementação completa e funcional, veja o repositório externo [`VSRe
 ## Persistência de relações depende do adapter
 
 O core não sabe persistir relações: um `save`/`create`/`update`/`upsert` com um campo de relação no payload (por exemplo, `{ name: "Ana", address: { city: "Recife" } }`) chega ao adapter exatamente assim, e é o adapter quem decide como transformar isso em escritas no ORM — `create`/`connectOrCreate`/`disconnect` aninhados no Prisma, inserts e updates feitos imperativamente no Drizzle, e assim por diante.
-
-Adapters como o [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) e o [`VSRepoDrizzleAdapter`](https://github.com/jaobrabo123/VSRepoDrizzleAdapter) fazem isso por meio de uma configuração de `relations` no construtor, que descreve para cada campo de relação a cardinalidade (`oto`/`otm`/`mto`/`mtm`), como tratar itens já existentes e ausentes do payload (`restriction`), se a relação aceita `null` (`nullable`) e as colunas de chave estrangeira envolvidas. Note que essa configuração de _escrita_ é diferente do `relations` passado nas options de um método, que apenas controla o carregamento na leitura (veja [`select` e `relations`](./select-and-relations.pt-BR.md)).
 
 É de grande importância que o seu adapter implemente algo parecido: sem isso, quem usa o adapter precisa persistir cada relação manualmente, item por item, e perde boa parte do ganho do `VSRepository`. Isso **não é obrigatório** — um adapter que repassa o payload ao ORM sem tratar relações continua cumprindo o contrato — mas, se você escolher não implementar, deixe isso explícito na documentação do adapter.
 
