@@ -300,8 +300,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     /**
-     * Creates a `VSRawQueryBuilder` for hand-written `SELECT` queries that are too specific for
-     * `createQueryBuilder()` (window functions, CTEs, vendor-specific syntax, ...).
+     * Creates a `VSRawQueryBuilder` for hand-written `SELECT` queries.
      *
      * @param db Client or transaction to run on. Defaults to the repository's client.
      *

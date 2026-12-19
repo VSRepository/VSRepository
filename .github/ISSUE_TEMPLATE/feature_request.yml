@@ -1,0 +1,54 @@
+name: Feature request / Pedir uma feature
+description: Suggest a new functionality or an improvement. / Sugira uma nova funcionalidade ou melhoria.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for the suggestion! English or Portuguese, whichever you prefer. / Obrigado pela sugestão! Pode escrever em português ou inglês.
+
+              The core is **ORM-agnostic**: ORM-specific functionality belongs to the adapters' repositories. See [Scope: the core vs. an adapter](https://github.com/VSRepository/VSRepository/blob/main/CONTRIBUTING.md#scope-the-core-vs-an-adapter).
+    - type: dropdown
+      id: area
+      attributes:
+          label: Where would it live?
+          options:
+              - Core (vsrepo)
+              - An adapter (Prisma 7, MikroORM, custom...)
+              - Documentation
+              - Not sure
+      validations:
+          required: true
+    - type: textarea
+      id: problem
+      attributes:
+          label: Problem or use case
+          description: What are you trying to do, and what gets in the way today?
+      validations:
+          required: true
+    - type: textarea
+      id: solution
+      attributes:
+          label: Proposed solution
+          description: How would you like it to work? An API sketch is welcome.
+          render: typescript
+      validations:
+          required: true
+    - type: textarea
+      id: alternatives
+      attributes:
+          label: Alternatives considered
+          description: Workarounds you use today, or other designs you thought about.
+    - type: textarea
+      id: context
+      attributes:
+          label: Additional context
+    - type: checkboxes
+      id: checks
+      attributes:
+          label: Checklist
+          options:
+              - label: I searched the existing issues and this one is not requested yet.
+                required: true
+              - label: I would be willing to open a pull request for it.

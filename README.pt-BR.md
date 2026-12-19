@@ -13,7 +13,7 @@
 
 🇧🇷 Você está lendo a versão em português. [🇺🇸 Read in English](./README.md)
 
-O VSRepository é uma **biblioteca de repository pattern agnóstica de ORM para TypeScript**. Inspirada no **Spring Data JPA**, ela fornece uma camada de abstração consistente, com suporte a **métodos de consulta derivados**, **query builders**, **soft-delete nativo** e outros recursos. Tudo isso por meio de **adapters**, permitindo que o VSRepository seja utilizado com diferentes ORMs.
+O VSRepository é uma **biblioteca de repository pattern agnóstica de ORM para TypeScript**. Inspirada no **Spring Data JPA**, ela fornece uma camada de abstração consistente, com suporte a **métodos de consulta derivados**, **query builders**, **soft-delete nativo**, **métodos de query SQL raw**, **operações atômicas e de agregação** e **transações nativas do ORM**. Tudo isso por meio de **adapters**, permitindo que o VSRepository seja utilizado com diferentes ORMs.
 
 O VSRepository permite criar repositories tipados com:
 
@@ -68,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 export default new UserRepository();
 ```
 
-> A API do core (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums e tipos) é importada do entry point único `vsrepo`. O adapter concreto vem de um pacote **separado** (`@vsrepo/*-adapter`). No Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
+> A API do core (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums e tipos) é importada do entry point único `vsrepo`. O adapter concreto vem de um pacote **separado** (`@vsrepo/*-adapter`). No Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) já publicado; no MikroORM 7, o [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter), também publicado.
 
 ### Usando o repository
 
@@ -122,12 +122,12 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 
 O VSRepository é **agnóstico de ORM por design**: o pacote core (`vsrepo`) traz apenas a classe de repository, os decoradores, o engine de parsing de nomes, o tratamento de erros e o logging — nenhum adapter de produção. O suporte a ORM vive em pacotes `@vsrepo/*-adapter` separados e versionados de forma independente, então cada um pode acompanhar o ciclo de releases do seu próprio ORM.
 
-| Adapter                                | Status                                                                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                              |
-| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟠 **Em desenvolvimento** — ainda não publicado no npm. Feito sobre o MikroORM 7. [Código](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
-| Outros ORMs (Prisma 8, TypeORM, etc.)  | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                     |
-| Adapters customizados                  | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                      |
+| Adapter                                | Status                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                            |
+| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟢 **Lançado** — publicado no npm, com testes. Feito sobre o MikroORM 7. [Código e docs](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
+| Outros ORMs (Prisma 8, TypeORM, etc.)  | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                   |
+| Adapters customizados                  | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                    |
 
 O status completo e como instalar cada um: [Status dos adapters](./docs/adapters.pt-BR.md). Para publicar o seu, veja [Publicando o seu próprio adapter](./docs/writing-an-adapter.pt-BR.md#publicando-o-seu-próprio-adapter).
 
@@ -147,7 +147,7 @@ O status completo e como instalar cada um: [Status dos adapters](./docs/adapters
 ```
 
 - `reflect-metadata` (peer dependency, importado internamente — você não precisa importá-lo você mesmo)
-- Pelo menos um `VSRepoAdapter` funcional para o seu banco — no Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) já publicado (veja [Status dos adapters](#status-dos-adapters))
+- Pelo menos um `VSRepoAdapter` funcional para o seu banco — instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) (Prisma 7) ou o [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter) (MikroORM 7), já publicados, ou escreva o seu (veja [Status dos adapters](#status-dos-adapters))
 
 ---
 
@@ -156,3 +156,4 @@ O status completo e como instalar cada um: [Status dos adapters](./docs/adapters
 Contribuições são bem-vindas — adapters, reports de bug e documentação. O core é agnóstico de ORM, então trabalho específico de ORM pertence ao seu próprio pacote de adapter; veja as regras de escopo antes de abrir um PR.
 
 - **[CONTRIBUTING.pt-BR.md](./CONTRIBUTING.pt-BR.md)** — como reportar um bug, pedir uma feature e enviar um pull request.
+- **[SECURITY.pt-BR.md](./SECURITY.pt-BR.md)** — como reportar uma vulnerabilidade em privado.

@@ -2,8 +2,7 @@ import { VSRepoErrorType } from "../internal/enums/vsrepo-error-type.enum.js";
 
 /**
  * Base error thrown by VSRepository for any invalid usage, configuration, or
- * runtime failure — decorator misuse, invalid method options, resolver
- * failures, and base-method guard clauses.
+ * runtime failure.
  *
  * @publicApi
  */

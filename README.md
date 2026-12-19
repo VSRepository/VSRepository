@@ -13,7 +13,7 @@
 
 🇺🇸 You're reading the English version. [🇧🇷 Ler em português](./README.pt-BR.md)
 
-VSRepository is an **ORM-agnostic repository pattern library for TypeScript**. Inspired by **Spring Data JPA**, it provides a consistent abstraction layer with support for **derived query methods**, **query builders**, **native soft-delete**, and other features. All of this is powered by **adapters**, allowing VSRepository to work with different ORMs.
+VSRepository is an **ORM-agnostic repository pattern library for TypeScript**. Inspired by **Spring Data JPA**, it provides a consistent abstraction layer with support for **derived query methods**, **query builders**, **native soft-delete**, **raw SQL query methods**, **atomic and aggregate operations** and **native ORM transactions**. All of this is powered by **adapters**, allowing VSRepository to work with different ORMs.
 
 VSRepository lets you create typed repositories with:
 
@@ -68,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 export default new UserRepository();
 ```
 
-> The core API (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums and types) is imported from the single `vsrepo` entry point. The concrete adapter comes from a **separate** package (`@vsrepo/*-adapter`). On Prisma 7, install the [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
+> The core API (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums and types) is imported from the single `vsrepo` entry point. The concrete adapter comes from a **separate** package (`@vsrepo/*-adapter`). On Prisma 7, install the published [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter); on MikroORM 7, the published [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
 
 ### Using the repository
 
@@ -122,12 +122,12 @@ The sections above (installation, basic usage) are the essentials to get you sta
 
 VSRepository is **ORM-agnostic by design**: the core package (`vsrepo`) ships only the repository class, the decorators, the name-parsing engine, error handling and logging — no production adapter. ORM support lives in separate, independently versioned `@vsrepo/*-adapter` packages, so each one can follow its own ORM's release cycle.
 
-| Adapter                                | Status                                                                                                                                  |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Released** — published to npm, with tests. [Source and docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                |
-| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟠 **In development** — not published to npm yet. Built on MikroORM 7. [Source](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
-| Other ORMs (Prisma 8, TypeORM, etc.)   | 🟡 **Planned, not published yet.** Write your own in the meantime — it's fully supported.                                               |
-| Custom adapters                        | 🟢 Fully supported — implement `VSRepoAdapter` yourself, in your own project or package.                                                |
+| Adapter                                | Status                                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Released** — published to npm, with tests. [Source and docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                       |
+| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟢 **Released** — published to npm, with tests. Built on MikroORM 7. [Source and docs](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
+| Other ORMs (Prisma 8, TypeORM, etc.)   | 🟡 **Planned, not published yet.** Write your own in the meantime — it's fully supported.                                                      |
+| Custom adapters                        | 🟢 Fully supported — implement `VSRepoAdapter` yourself, in your own project or package.                                                       |
 
 The full status and how to install each one: [Adapter status](./docs/adapters.md). To publish your own, see [Publishing your own adapter](./docs/writing-an-adapter.md#publishing-your-own-adapter).
 
@@ -147,7 +147,7 @@ The full status and how to install each one: [Adapter status](./docs/adapters.md
 ```
 
 - `reflect-metadata` (peer dependency, imported internally — you don't need to import it yourself)
-- At least one working `VSRepoAdapter` for your database — on Prisma 7, install the published [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) (see [Adapter status](#adapter-status))
+- At least one working `VSRepoAdapter` for your database — install the published [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) (Prisma 7) or [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter) (MikroORM 7), or write your own (see [Adapter status](#adapter-status))
 
 ---
 
@@ -156,3 +156,4 @@ The full status and how to install each one: [Adapter status](./docs/adapters.md
 Contributions are welcome — adapters, bug reports and documentation alike. The core is ORM-agnostic, so ORM-specific work belongs in your own adapter package; see the scope rules before opening a PR.
 
 - **[CONTRIBUTING.md](./CONTRIBUTING.md)** — how to report a bug, request a feature, and submit a pull request.
+- **[SECURITY.md](./SECURITY.md)** — how to report a vulnerability privately.

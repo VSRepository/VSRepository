@@ -36,8 +36,7 @@ export type VSRepoOptionalRelationOptions<U> = VSRepoRelationOptions<U> & {
 };
 
 /**
- * Options applied to a to-many relation (`otm`/`mtm`) when it is loaded, through
- * `select` or `relations`. Same as `VSRepoOptionalRelationOptions`, plus `order` and `pagination`.
+ * Options applied to a to-many relation (`otm`/`mtm`) when it is loaded, through `select` or `relations`.
  *
  * @template U Entity type of the related records.
  *
@@ -59,7 +58,7 @@ export type VSRepoToManyRelationOptions<U> = VSRepoOptionalRelationOptions<U> & 
  *
  * @example
  * ```typescript
- * const options = {
+ * const options: MethodOptions<User> = {
  *     relations: { posts: { comments: true } },
  *     relationsOptions: {
  *         posts: {
@@ -69,7 +68,7 @@ export type VSRepoToManyRelationOptions<U> = VSRepoOptionalRelationOptions<U> & 
  *             relationsOptions: { comments: { pagination: { limit: 5 } } },
  *         },
  *     },
- * } satisfies MethodOptions<User>;
+ * };
  * ```
  *
  * @publicApi

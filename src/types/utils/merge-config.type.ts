@@ -10,13 +10,12 @@ type IsEntity<T> = T extends Primitive ? false : T extends readonly unknown[] ? 
 /**
  * Merge strategy for a single field of the entity:
  *
- * - `"to-one"` — nested entity. The source object is merged **recursively** into the target
- *   object, instead of replacing it.
+ * - `"to-one"` — nested entity. The source object is merged into the target object, instead of replacing it.
  * - `"to-many"` — array of entities. Items are matched between target and source through the
- *   `pk` field: matched items are merged recursively, items present only in the target are kept, and items
+ *   `pk` field: matched items are merged, items present only in the target are kept, and items
  *   present only in the source are appended. Items without a `pk` value can't be matched, so those from the
  *   target are kept and those from the source are appended.
- * - `"concat"` — array of scalars. Concatenates the lists, without removing duplicates.
+ * - `"concat"` — array of scalars. Concatenates the lists.
  * - `"custom"` — available for any field. Stores whatever `customFn(target, source)` returns.
  *
  * Fields without a strategy are simply overwritten by the source value (nested objects and arrays included).
@@ -34,7 +33,6 @@ export type MergeFieldConfig<T> =
           strategy: "custom";
           /**
            * Receives the current (target) and incoming (source) values and returns the value to store.
-           * The source is a `DeepPartial` of the field.
            */
           customFn: (target: T, source: DeepPartial<T>) => T;
       }
@@ -125,8 +123,6 @@ export interface MergeConfig<T> {
     nullBehavior?: "keep" | "ignore";
     /**
      * Per-field merge strategies (see `MergeFieldConfig`). Fields not listed here are overwritten by the source value.
-     *
-     * @default undefined
      */
     fields?: MergeFields<T>;
 }

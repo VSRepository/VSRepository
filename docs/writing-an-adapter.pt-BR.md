@@ -91,15 +91,41 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 
 Esse hook é separado do `VSRepository.setGlobalConfig()`, que configura o comportamento do repository, como logging, soft-delete e defaults de merge.
 
-Se o construtor do adapter aceitar uma configuração própria, sobrescreva a propriedade
-`configType`, que existe apenas para tipagem, com o tipo dessa configuração:
+### O construtor do adapter
+
+O construtor de um adapter recebe **dois parâmetros**, nesta ordem:
+
+1. **O client do ORM**: o objeto através do qual o adapter fala com o banco — por exemplo, o `PrismaClient` no adapter do Prisma 7, ou o `EntityManager` no adapter do MikroORM.
+2. **A configuração do adapter**: qual model/entidade essa instância do adapter trata, mais qualquer opção específica do adapter (nível de log, o nome da chave primária, ...). O formato dela é definido pelo adapter.
+
+Os dois adapters oficiais seguem isso, e o `VSRepository` recebe a instância pela option `adapter`:
 
 ```typescript
-type MyOrmAdapterConfig = { client: MyOrmClient; schema?: string };
+// Prisma 7: o PrismaClient, depois a config
+new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" });
+
+// MikroORM: o EntityManager, depois a config
+new MikroOrmAdapter(orm.em, { entity: User });
+```
+
+Manter o client separado da configuração permite que um mesmo client seja compartilhado por vários adapters, um por model/entidade, cada um com a sua config. Sobrescreva a propriedade `configType`, que existe apenas para tipagem, com o tipo do **segundo** parâmetro — a configuração, **não** o client:
+
+```typescript
+type MyOrmAdapterConfig = { model: string; schema?: string };
 
 class MyOrmAdapter<T> extends VSRepoAdapter<T> {
     declare configType?: MyOrmAdapterConfig;
+
+    constructor(
+        private readonly client: MyOrmClient, // 1º parâmetro: o client do ORM
+        config: MyOrmAdapterConfig, // 2º parâmetro: a configuração do adapter
+    ) {
+        super();
+        // valide o client e a config aqui
+    }
 }
+
+new MyOrmAdapter<User>(client, { model: "user" });
 ```
 
 O hook estático opcional `execInTransaction(db, fn, options)` é para ORMs que conseguem abrir
@@ -134,11 +160,11 @@ Duas regras cobrem os corpos dos métodos:
     }
     ```
 
-Pra uma implementação completa e funcional, veja o repositório externo [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
+Pra implementações completas e funcionais, veja os repositórios externos [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) e [`VSRepoMikroOrmAdapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
 
 ## Persistência de relações depende do adapter
 
-O core não sabe persistir relações: um `save`/`create`/`update`/`upsert` com um campo de relação no payload (por exemplo, `{ name: "Ana", address: { city: "Recife" } }`) chega ao adapter exatamente assim, e é o adapter quem decide como transformar isso em escritas no ORM — `create`/`connectOrCreate`/`disconnect` aninhados no Prisma, inserts e updates feitos imperativamente no Drizzle, e assim por diante.
+O core não sabe persistir relações: um `save`/`create`/`update`/`upsert` com um campo de relação no payload (por exemplo, `{ name: "Ana", address: { city: "Recife" } }`) chega ao adapter exatamente assim, e é o adapter quem decide como transformar isso em escritas no ORM — `create`/`connectOrCreate`/`disconnect` aninhados no Prisma, escritas pela Unit of Work no MikroORM (`em.create`/`em.assign` seguidos de `flush`, com os cascades seguindo o mapeamento da entidade), e assim por diante.
 
 É de grande importância que o seu adapter implemente algo parecido: sem isso, quem usa o adapter precisa persistir cada relação manualmente, item por item, e perde boa parte do ganho do `VSRepository`. Isso **não é obrigatório** — um adapter que repassa o payload ao ORM sem tratar relações continua cumprindo o contrato — mas, se você escolher não implementar, deixe isso explícito na documentação do adapter.
 
@@ -152,11 +178,12 @@ Pegue `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwe
 // Prisma 7 — `equals` sobrevive, `between` se expande, `ignoreCase` vira um mode
 { name: { equals: "Ana", contains: "an", mode: "insensitive" }, age: { gte: 18, lte: 65 } }
 
-// Drizzle — `equals` vira `eq`, o filtro de string vira um `ilike` com wildcard
-{ name: { eq: "Ana", ilike: "%an%" }, age: { gte: 18, lte: 65 } }
+// MikroORM — operadores ganham o prefixo `$`, `between` se expande, e `ignoreCase` vira uma condição extra
+// `lower(coluna) like lower('%an%')`, porque não existe um `contains` case-insensitive nativo
+{ name: { $eq: "Ana" }, age: { $gte: 18, $lte: 65 } }
 ```
 
-Mesma entrada, duas saídas diferentes, e nenhuma das duas é pass-through: `between: [min, max]` precisa virar `gte: min, lte: max` nos dois, e `equals` só mantém o nome no Prisma. Operadores que já batem com as chaves do seu ORM (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _podem_ ser repassados intactos — os que não batem precisam ser reescritos.
+Mesma entrada, duas saídas diferentes, e nenhuma das duas é pass-through: `between: [min, max]` precisa virar `gte: min, lte: max` (`$gte`/`$lte` no MikroORM) nos dois, `equals` só mantém o nome no Prisma, e `ignoreCase` é um `mode` nativo no Prisma mas precisa ser emulado com `lower()` no MikroORM. Operadores que já batem com as chaves do seu ORM (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _podem_ ser repassados intactos — os que não batem precisam ser reescritos.
 
 ## Logging a partir do seu adapter
 

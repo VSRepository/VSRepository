@@ -11,7 +11,7 @@ import { VSRepoWhere } from "./types/vsrepo/vsrepo-where.type.js";
 import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 
 /**
- * Contract implemented by ORM-specific adapters (e.g. Prisma, Drizzle). `VSRepository` never talks
+ * Contract implemented by ORM-specific adapters (e.g. Prisma, MikroORM). `VSRepository` never talks
  * to the ORM directly: it resolves `where` and options, then delegates every operation to these methods.
  *
  * @publicApi

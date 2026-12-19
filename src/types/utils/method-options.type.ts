@@ -9,7 +9,7 @@ import { Ordering } from "./ordering.type.js";
 import { VSRepoAdapterOptions } from "../vsrepo/vsrepo-adapter-options.type.js";
 
 /**
- * Options accepted by the repository methods that return entities.
+ * Options accepted by the repository methods.
  *
  * @template T Entity type managed by the repository.
  * @template K ORM client/transaction types, used to type `db`.

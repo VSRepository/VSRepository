@@ -6,7 +6,7 @@ import { VSRepoSelect } from "../vsrepo/vsrepo-select.type.js";
 
 /**
  * Options passed down to a `VSRepoAdapter` method call, after `VSRepository`
- * has resolved and validated the caller-provided `MethodOptions`.
+ * has resolved the caller-provided `MethodOptions`.
  *
  * @template T Entity type managed by the repository.
  *

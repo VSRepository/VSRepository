@@ -9,7 +9,7 @@ import { DbArg } from "./db-arg.util.js";
  * @example
  * ```typescript
  * await userRepository.transaction(async tx => {
- *     await userRepository.findByEmail("joao@email.com", withDb(tx));
+ *     return await userRepository.findByEmail("joao@email.com", withDb(tx));
  * });
  * ```
  *
