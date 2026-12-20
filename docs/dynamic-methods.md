@@ -337,7 +337,7 @@ await userRepository.findOneByEmail("john@example.com", { relations: { address: 
 
 ## Validating field names
 
-When the repository resolves its dynamic methods, every field in the method names (conditions, relation modifiers and the `OrderBy`) is checked against the entity, so a typo like `findByNmae` fails on startup instead of on the first call. All the problems are collected and reported together, with a "Did you mean" suggestion when there is a close match:
+When the repository resolves its dynamic methods, the fields in the method names (conditions, relation modifiers and the `OrderBy`) are checked against the entity metadata returned by the adapter's optional `getEntityFields()` (see [Writing an adapter](./writing-an-adapter.md)), which the official MikroORM (`@vsrepo/mikro-orm-adapter`) and Prisma 7 (`@vsrepo/prisma7-adapter`) adapters already implement. This way a typo like `findByNmae` fails on startup instead of on the first call. Only what the metadata proves wrong is reported, and all problems are listed together, with a "Did you mean" suggestion when there is a close match:
 
 ```
 Invalid dynamic method(s) in UserRepository (2 problem(s)):
@@ -345,15 +345,17 @@ Invalid dynamic method(s) in UserRepository (2 problem(s)):
   - 'findByAddressWithCty': the field 'cty' was not found in the relation 'address'. Did you mean 'city'?
 ```
 
-The structure of the entity comes from the adapter's optional `getEntityFields()` (see [Writing an adapter](./writing-an-adapter.md)). The validation is controlled by `validateDynamicMethods`, in the repository config or in `VSRepository.setGlobalConfig()` (the repository's value wins), and it is **enabled by default**:
+The validation is controlled by `validateDynamicMethods`, in the repository config or in `VSRepository.setGlobalConfig()` (the repository's value wins), and it is **enabled by default**. A single method can override it with `@DynamicMethod({ validate })`:
 
-| Value    | Behavior                                                                                                                                                                    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `true`   | Throws a `VSRepoError` (`VSRepoErrorType.VALIDATION`) listing every problem. It also throws if the adapter doesn't implement `getEntityFields()`, explaining how to fix it. |
-| `"warn"` | Only logs the problems as a `WARN`, and resolves the methods anyway.                                                                                                        |
-| `false`  | No validation.                                                                                                                                                              |
+| Value    | Behavior                                                                     |
+| -------- | ---------------------------------------------------------------------------- |
+| `true`   | Throws a `VSRepoError` (`VSRepoErrorType.VALIDATION`) listing every problem. |
+| `"warn"` | Logs the problems as a `WARN` and resolves the methods anyway.               |
+| `false`  | No validation.                                                               |
 
-A single method can override it with `@DynamicMethod({ validate: false })` (it also accepts `true` and `"warn"`). If the adapter doesn't know something (e.g. it has no relation metadata), the checks that depend on it are skipped instead of reporting false problems.
+Both `true` and `"warn"` require the adapter to implement `getEntityFields()`; otherwise resolving the dynamic methods throws an explanatory `VSRepoError` (on `resolveDynamicMethods()` with `lazyDynamicMethods: true`, or in the constructor otherwise). To avoid it, turn the validation off for every dynamic method of the repository.
+
+**When the adapter omits `relations`:** if `getEntityFields()` returns only `scalarFields`, an unknown plain field could be a relation, so it is not reported — `findByNmae` passes — and relation modifiers (`With`/`Some`/...) aren't checked. Only the `OrderBy` and relation modifiers used on known scalar fields are validated.
 
 ### Names that look like an operator
 

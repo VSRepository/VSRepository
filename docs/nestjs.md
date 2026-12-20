@@ -20,7 +20,7 @@ What it gives you:
 ## Installation
 
 ```bash
-npm install @vsrepo/nestjs vsrepo@dev
+npm install @vsrepo/nestjs@dev vsrepo@dev
 ```
 
 You also need an adapter for your ORM. With Prisma 7:

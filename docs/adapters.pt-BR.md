@@ -24,14 +24,14 @@ Como cada adapter é versionado por conta própria, ele pode acompanhar o ciclo 
 
 ## Instalando um adapter
 
-Um adapter é um pacote npm comum. Instale o core mais o que corresponde ao seu ORM:
+Um adapter é um pacote npm comum. Enquanto a v3 está em desenvolvimento, instale o core e o adapter que corresponde ao seu ORM com a dist-tag `dev`:
 
 ```bash
 # Prisma 7
-npm i vsrepo @vsrepo/prisma7-adapter
+npm i vsrepo@dev @vsrepo/prisma7-adapter@dev
 
 # MikroORM 7 (mais o driver do seu banco)
-npm i vsrepo @mikro-orm/core @mikro-orm/postgresql @vsrepo/mikro-orm-adapter
+npm i vsrepo@dev @mikro-orm/core @mikro-orm/postgresql @vsrepo/mikro-orm-adapter@dev
 ```
 
 ## Escrevendo seu próprio adapter

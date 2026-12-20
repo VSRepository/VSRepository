@@ -8,7 +8,7 @@
 
 > [!NOTE]
 >
-> A v3 ainda está em desenvolvimento (`3.0.0-dev`). Esta página descreve o estado atual da branch `v3` e ainda pode mudar antes do release estável.
+> A v3 ainda está em desenvolvimento e é publicada como dev releases (`3.0.0-dev.x`, sob a dist-tag `dev` — instale com `vsrepo@dev`). Esta página descreve o estado atual dessas dev releases e ainda pode mudar antes do release estável.
 
 A v2 introduziu o núcleo agnóstico de ORM; a v3 mantém essa arquitetura e remodela a API em cima dela: os métodos base agora espelham o vocabulário dos métodos dinâmicos (`find`, `create`, `update`, `delete`, `count`, `exists`, ...), o soft-delete virou um decorator, os métodos dinâmicos perderam o que nunca pertenceu a um engine de parsing por nome (`create*`, `Distinct`, `IgnoreConflicts`), o `@QueryMethod` recebe argumentos posicionais simples, e a biblioteca parou de validar em runtime o que o TypeScript já checa.
 
@@ -16,12 +16,12 @@ Se você vem da v1, leia antes [Migrando da v1 para a v2](./migrating-from-v1-to
 
 ## Requisitos e empacotamento
 
-| Área                   | v2                                                       | v3                                                                                                                                                             |
-| ---------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js                | 18+                                                      | **22+**                                                                                                                                                        |
-| Formato de módulo      | Pacote CommonJS                                          | **Pacote ESM** (`"type": "module"`)..                                                                                                                          |
-| Validação em runtime   | `valibot` validava options, argumentos e objetos `where` | **Removida** — a validação agora é apenas em nível de tipos, e o `valibot` deixou de ser dependência. Os tipos de erro `DECORATOR` e `VALIDATOR` saíram junto. |
-| Logs de operação lenta | `logSlowThresholdMs` e linhas `WARN` de operação lenta   | **Removidos** — as operações não são mais cronometradas (os "perform logs" foram descontinuados), então não há linhas de duração nem avisos de operação lenta. |
+| Área                   | v2                                                       | v3                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js                | 18+                                                      | **22+**                                                                                                                                                                                                                                                                                                                                    |
+| Formato de módulo      | Pacote CommonJS                                          | **Pacote ESM** (`"type": "module"`)..                                                                                                                                                                                                                                                                                                      |
+| Validação em runtime   | `valibot` validava options, argumentos e objetos `where` | **Removida** para options/argumentos/`where` — essa validação agora é apenas em nível de tipos, e o `valibot` deixou de ser dependência. Os tipos de erro `DECORATOR` e `VALIDATOR` saíram junto. A única checagem nova em runtime é a validação dos nomes de campos dos métodos dinâmicos (veja [Métodos dinâmicos](#métodos-dinâmicos)). |
+| Logs de operação lenta | `logSlowThresholdMs` e linhas `WARN` de operação lenta   | **Removidos** — as operações não são mais cronometradas (os "perform logs" foram descontinuados), então não há linhas de duração nem avisos de operação lenta.                                                                                                                                                                             |
 
 ## Métodos base
 
@@ -81,6 +81,7 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 - **`findAndCountBy`/`findAndCountWhere` adicionados** — versões dinâmicas do novo método base `findAndCount`; resolvem para um `PaginatedResult` (`{ result, count }`). Veja [`findAndCount…` e o total](./dynamic-methods.pt-BR.md#findandcount-e-o-total).
 - **Novos aliases de filtro** — prefixo `Is` (`IsBetween`, `IsIn`, `IsNull`, ...), `Equal`/`NotEqual`, `Containing`, `StartingWith`, `EndingWith`, `IgnoringCase`, `Gt`/`Gte`/`Lt`/`Lte`, `After`/`Before`, `True`/`False`/`Null`/`NotNull`, e os novos filtros `Like`/`NotLike` (`like` no `VSRepoWhere`). Veja [Filtros de campo](./dynamic-methods.pt-BR.md#filtros-de-campo).
 - **Palavras-chave de relação** (`With`, `Without`, `Some`, `Every`, `None`) não são mais reconhecidas bem no começo do nome de um campo, então `findByWithDependents` resolve para o campo `withDependents`.
+- **Os nomes de campos são validados quando os métodos são resolvidos (novo, ligado por padrão)** — os campos presentes nos nomes dos métodos dinâmicos (condições, modificadores de relação e o `OrderBy`) são conferidos com os metadados da entidade que o adapter reporta via `getEntityFields()`, então um erro de digitação como `findByNmae` falha na inicialização em vez de na primeira chamada. Todos os problemas são coletados e lançados de uma vez como um `VSRepoError` do novo tipo `VSRepoErrorType.VALIDATION`, com uma sugestão "Did you mean" quando existe algo parecido. Veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos).
 
 ## Query methods e SQL raw
 
@@ -110,12 +111,12 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 
 ## Configuração, logging e erros
 
-- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, mergeConfig })` define padrões compartilhados — veja [Configuração global](./base-methods.pt-BR.md#configuração-global).
+- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` define padrões compartilhados — veja [Configuração global](./base-methods.pt-BR.md#configuração-global).
 - `VSLogLevel.NONE` desativa o logging por completo; `logSlowThresholdMs` foi removido.
 - `TransactionIsolationLevel` foi renomeado para **`VSRepoIsolationLevel`**, e `isolationLevel` também aceita os valores string do enum (`"Serializable"`).
-- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` foi adicionado e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).
+- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` e `VALIDATION` (nomes de campos de métodos dinâmicos que não batem com a entidade) foram adicionados e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).
 - O `resolveDynamicMethods()` só emite o aviso uma vez quando chamado mais de uma vez, e o resolver só loga os métodos que resolve quando há pelo menos um.
-- Novos tipos utilitários: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`. A tipagem do `VSRepoWhere` foi reformulada.
+- Novos tipos utilitários: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`, `VSRepoEntityFields`, `VSRepoRelationField`, `VSRepoValidateDynamicMethods`. A tipagem do `VSRepoWhere` foi reformulada.
 
 ## Adapters
 
@@ -123,6 +124,7 @@ O contrato do `VSRepoAdapter` mudou, então **adapters feitos para a v2 precisam
 
 1. `getPlaceholder(index)` — agora **obrigatório** (retorne um dos helpers exportados, ou o seu).
 2. Os métodos novos/alterados: `findOne`/`findOneOrThrow`/`findMany` recebem `order` e `pagination` (e não recebem mais `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` e `divideMany`, mais as variantes `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning`; e options tipadas por `AdapterMethodOptions`, `SimpleAdapterMethodOptions` e `RestrictAdapterMethodOptions`.
+3. `getEntityFields()` — opcional no contrato, mas um requisito novo na prática: como o `validateDynamicMethods` vem habilitado por padrão, um repository com métodos dinâmicos lança na construção (ou no `resolveDynamicMethods()`, com `lazyDynamicMethods: true`) se o adapter não o implementar, inclusive no modo `"warn"`.
 
 `createMany`, `updateMany`, `deleteMany` e os métodos numéricos `*Many` agora retornam `Promise<number>` (a contagem de afetados) em vez de `Promise<CountResult>` — desembrulhe o resultado do seu ORM no adapter (ex.: o `{ count }` do Prisma vira só o número).
 
@@ -130,7 +132,7 @@ Os métodos `incrementManyReturning`, `decrementManyReturning`, `multiplyManyRet
 
 O `merge` foi removido do contrato: o `VSRepository.merge()` agora mescla em memória por conta própria, usando o seu `findOne`.
 
-Veja [Escrevendo seu próprio adapter](./writing-an-adapter.pt-BR.md#o-contrato-vsrepoadapter) para o contrato completo. Se você usa um adapter oficial, instale a versão que declara compatibilidade com a v3.
+Veja [Escrevendo seu próprio adapter](./writing-an-adapter.pt-BR.md#o-contrato-vsrepoadapter) para o contrato completo. Se você usa um adapter oficial, instale a dev release dele (a que declara compatibilidade com a v3), ex.: `npm i vsrepo@dev @vsrepo/prisma7-adapter@dev` ou `npm i vsrepo@dev @vsrepo/mikro-orm-adapter@dev`.
 
 ## Migrando um repository da v2 para a v3
 
@@ -144,7 +146,7 @@ Veja [Escrevendo seu próprio adapter](./writing-an-adapter.pt-BR.md#o-contrato-
 8. **Renomeie** `VSSql` → `VSql` (classe e imports), `VSRepoErrorType.VSSQL` → `VSRepoErrorType.VSQL` e `toVSSql()` → `toVSql()`.
 9. **Remova** `logSlowThresholdMs` e qualquer tratamento dos tipos de erro `DECORATOR`/`VALIDATOR`.
 10. **Confira** os pontos que dependiam de erros de validação em runtime — formatos inválidos agora só falham em tempo de compilação.
-11. **Rode** o build do TypeScript e os seus testes: a maior parte do que sobrar aparece como erro de tipo.
+11. **Resolva a validação dos nomes de campos dos métodos dinâmicos**: garanta que o seu adapter implementa `getEntityFields()`, corrija os problemas `VSRepoErrorType.VALIDATION` que ela reportar na inicialização e decida o modo se o padrão não servir — `validateDynamicMethods: "warn"` para apenas logar os problemas, `false` para desabilitar, ou `@DynamicMethod({ validate: false })` para um método específico.
 
 > Veja o [README principal](../README.pt-BR.md) para instalação, status dos adapters e uso básico.
 
