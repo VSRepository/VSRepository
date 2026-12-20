@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.11] - 2026-12-20
 
 ### Added
 
@@ -24,7 +24,7 @@ All notable changes to this project will be documented in this file.
 
 - Documented the new `*ManyReturning` atomic methods in the adapter contract overview (`docs/writing-an-adapter.md` and `docs/writing-an-adapter.pt-BR.md`), in the numeric methods of `VSRepository` (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`) and in the v2 → v3 migration guides (`docs/migrating-from-v2-to-v3.md` and `docs/migrating-from-v2-to-v3.pt-BR.md`)
 
-## [Unreleased] (Português)
+## [3.0.0-dev.11] - 2026-12-20 (Português)
 
 ### Adicionado
 
