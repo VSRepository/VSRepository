@@ -8,7 +8,7 @@ import { VSRepoOrmTypes } from "./vsrepo-orm-types.type.js";
  * @publicApi
  */
 export type VSRepoQueryOptions<T extends VSRepoOrmTypes = VSRepoOrmTypes> = {
-    /** Positional parameters injected into the SQL placeholders — the placeholder syntax depends on the database/driver behind your adapter. */
+    /** Positional parameters injected into the SQL placeholders. */
     args?: any[];
     /** Database client or transaction to run this query in, instead of the repository's default client. */
     db?: ClientOrTransaction<T>;

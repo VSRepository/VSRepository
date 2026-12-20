@@ -44,17 +44,17 @@ class UserRepository extends VSRepository<User, string> {
 
 | Prefix                     | Returns                     | Notes                                                                               |
 | -------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| `findBy`                   | `Entity[]`                  | Field filters follow the prefix.                                                    |
-| `findOneBy`                | `Entity \| null`            | Field filters follow the prefix; single result.                                     |
-| `findAndCountBy`           | `PaginatedResult<Entity[]>` | Field filters follow the prefix; resolves to `{ result, count }`.                   |
+| `findBy`                   | `Entity[]`                  |                                                                                     |
+| `findOneBy`                | `Entity \| null`            | Single result.                                                                      |
+| `findAndCountBy`           | `PaginatedResult<Entity[]>` | Resolves to `{ result, count }`.                                                    |
 | `findAndCountWhere`        | `PaginatedResult<Entity[]>` | Receives a `VSRepoWhere<T>` as the first argument; resolves to `{ result, count }`. |
 | `findOneOrThrowBy`         | `Entity`                    | Throws if no record is found.                                                       |
 | `findOneOrThrowWhere`      | `Entity`                    | Receives a `VSRepoWhere<T>` as the first argument.                                  |
 | `findWhere`                | `Entity[]`                  | Receives a `VSRepoWhere<T>` as the first argument.                                  |
 | `findOneWhere`             | `Entity \| null`            | Receives a `VSRepoWhere<T>` as the first argument.                                  |
-| `countBy`                  | `number`                    | Field filters follow the prefix.                                                    |
+| `countBy`                  | `number`                    |                                                                                     |
 | `countWhere`               | `number`                    | Receives a `VSRepoWhere<T>` as the first argument.                                  |
-| `existsBy`                 | `boolean`                   | Field filters follow the prefix.                                                    |
+| `existsBy`                 | `boolean`                   |                                                                                     |
 | `existsWhere`              | `boolean`                   | Receives a `VSRepoWhere<T>` as the first argument.                                  |
 | `updateBy`                 | `Entity`                    | Field filters + `DeepPartial<Entity>` as argument.                                  |
 | `updateWhere`              | `Entity`                    | Receives a `VSRepoWhere<T>` as the first argument, then `DeepPartial<Entity>`.      |
@@ -64,16 +64,14 @@ class UserRepository extends VSRepository<User, string> {
 | `updateManyReturningWhere` | `Entity[]`                  | Receives a `VSRepoWhere<T>` as the first argument, then `DeepPartial<Entity>`.      |
 | `upsertBy`                 | `Entity`                    | Field filters + `create`/`update` payloads.                                         |
 | `upsertWhere`              | `Entity`                    | Receives a `VSRepoWhere<T>` as the first argument, then `create`/`update` payloads. |
-| `deleteBy`                 | `Entity`                    | Field filters follow the prefix.                                                    |
+| `deleteBy`                 | `Entity`                    |                                                                                     |
 | `deleteWhere`              | `Entity`                    | Receives a `VSRepoWhere<T>` as the first argument.                                  |
-| `deleteManyBy`             | `number`                    | Field filters follow the prefix.                                                    |
+| `deleteManyBy`             | `number`                    |                                                                                     |
 | `deleteManyWhere`          | `number`                    | Receives a `VSRepoWhere<T>` as the first argument.                                  |
-| `deleteManyReturningBy`    | `Entity[]`                  | Field filters follow the prefix.                                                    |
+| `deleteManyReturningBy`    | `Entity[]`                  |                                                                                     |
 | `deleteManyReturningWhere` | `Entity[]`                  | Receives a `VSRepoWhere<T>` as the first argument.                                  |
 
-> `groupBy` is **not planned** — it doesn't map cleanly onto the ORM-agnostic contract. `aggregate` as a separate prefix is also unlikely to be implemented: the most common aggregate operations (`sum`, `average`, `min`, `max`, `increment`, `decrement`, `multiply`, `divide`) are already available as dedicated base methods — see [Atomic and aggregate methods](./base-methods.md#atomic-and-aggregate-methods). For anything more complex — including `groupBy` — use a `@QueryMethod` with raw SQL or the [raw query builder](./raw-query-builder.md#raw-query-builder) (`createRawQueryBuilder()`), which exposes `groupBy`/`having` directly.
-
-> Every prefix also accepts an [infix](#infix) between the operation and the separator.
+> `groupBy` is **not planned** — it doesn't map cleanly onto the ORM-agnostic contract. For anything more complex — including `groupBy` — use a `@QueryMethod` with raw SQL or the [raw query builder](./raw-query-builder.md#raw-query-builder) (`createRawQueryBuilder()`), which exposes `groupBy`/`having` directly.
 
 ## Infix
 
@@ -132,12 +130,13 @@ Applied as suffixes to the field name inside the method. Several filters have al
 | `False` / `IsFalse`                  | field is `false`                             | no                       |
 | `IgnoreCase` / `IgnoringCase`        | case-insensitive combinator for text filters | yes                      |
 
-Every filter except `IgnoreCase` also accepts an optional `Is` prefix (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...), so `findByAgeIsBetween` and `findByAgeBetween` are the same method. The tuple accepted by `Between`/`NotBetween` can be typed with the [`Between<T>`](./utility-types.md#betweent) utility type.
+Every filter except `IgnoreCase` also accepts an optional `Is` prefix (`IsBetween`, `IsIn`, `IsNotLike`, `IsGreaterThan`, ...), so `findByAgeIsBetween` and `findByAgeBetween` are the same method.
 
 ```typescript
 @DynamicMethod()
 declare findByNameContainsIgnoreCase: (name: string) => Promise<User[]>;
 
+// The tuple accepted by Between/NotBetween can be typed with the Between<T> utility type
 @DynamicMethod()
 declare findByAgeBetween: (age: Between<number>) => Promise<User[]>;
 
@@ -148,10 +147,10 @@ declare findByEmailLike: (pattern: string) => Promise<User[]>; // e.g. "%@gmail.
 declare findByCreatedAtAfter: (date: Date) => Promise<User[]>;
 
 @DynamicMethod()
-declare findByDeletedAtNull: () => Promise<User[]>;
+declare findByDeletedAtIsNull: () => Promise<User[]>;
 ```
 
-> **Keyword collisions in field names:** a suffix/operator is only recognized at a camelCase boundary — followed by an uppercase letter, a non-ASCII character, or (for field suffixes) the end of the name — so `findByOrganizationId` and `findByNotes` resolve to the fields `organizationId` and `notes`, not to the `Or`/`Not` keywords. This still leaves one case ambiguous: a field whose name genuinely _ends_ at such a boundary with the same letters as a keyword (e.g. `checkIn`, which reads as field `check` + the `In` suffix by default). Append `Equals` (or `Is`) to force equality and disambiguate: `findByCheckInEquals` resolves to the field `checkIn`.
+> **Keyword collisions in field names:** a suffix/operator is only recognized at a camelCase boundary — followed by an uppercase letter, a non-ASCII character, or (for field suffixes) the end of the name — so `findByOrganizationId` and `findByNotes` resolve to the fields `organizationId` and `notes`, not to the `Or`/`Not` keywords. This still leaves one case ambiguous: a field whose name genuinely _ends_ at such a boundary with the same letters as a keyword (e.g. `checkIn`, which reads as field `check` + the `In` suffix by default). Append `Equal(s)` to force equality and disambiguate: `findByCheckInEquals` resolves to the field `checkIn`.
 
 ## Logical operators
 
@@ -216,7 +215,7 @@ declare findByActiveOrderByCreatedAtDescPaginated:
 
 // OrderedAndPaginated: order, then pagination, then MethodOptions
 @DynamicMethod()
-declare findByNameContainsIgnoreCaseOrderedAndPaginated:
+declare findByNameOrderedAndPaginated:
     (name: string, order: Ordering<User>, pagination: Pagination, options?: MethodOptions<User>) => Promise<User[]>;
 
 ```
@@ -241,7 +240,7 @@ const { result, count } = await userRepository.findAndCountByActivePaginated(tru
 
 ### `order` and `pagination` through `options`
 
-Without those suffixes, `order` and `pagination` can still be passed in the `options` argument (`MethodOptions` accepts both), so the same method can be reused with different ordering/pagination per call:
+Without those suffixes, `order` and `pagination` can still be passed in the `options` argument (`MethodOptions` accepts both):
 
 ```typescript
 @DynamicMethod()
@@ -264,15 +263,16 @@ For pagination, the injected `pagination` argument wins over `options.pagination
 
 `@DynamicMethod<T>(options?)` accepts:
 
-| Option           | Type          | Description                                                                                                                           |
-| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `proxyTo`        | `string`      | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention.      |
-| `injectOrdering` | `Ordering<T>` | Fixed ordering automatically injected, overriding the repository's `defaultOrdering` (but not an `options.order` passed on the call). |
+| Option           | Type                | Description                                                                                                                      |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `proxyTo`        | `string`            | Redirects the method's logic to another valid dynamic-method pattern — useful for names that don't follow the naming convention. |
+| `injectOrdering` | `Ordering<T>`       | Fixed ordering automatically injected, overriding the repository's `defaultOrdering`.                                            |
+| `validate`       | `boolean \| "warn"` | Overrides `validateDynamicMethods` for this method. See [Validating field names](#validating-field-names).                       |
 
 ```typescript
 // proxyTo: gives the method a custom name while reusing an existing pattern
 @DynamicMethod<User>({ proxyTo: "findByEmail" })
-declare buscarPorEmail: (email: string, options?: MethodOptions<User>) => Promise<User[]>;
+declare buscarPorEmail: (email: string) => Promise<User[]>;
 
 // injectOrdering: always sorts by createdAt desc, overriding defaultOrdering
 @DynamicMethod<User>({ injectOrdering: { createdAt: "desc" } })
@@ -334,6 +334,35 @@ await userRepository.findOneByEmail("john@example.com", { relations: { address: 
 - `relationsOptions` is accepted as well and doesn't change the result type.
 - It works together with the [decorator options](#decorator-options) (`proxyTo`, `injectOrdering`).
 - It is meant for dynamic methods that return entities (`findBy…`, `findOneBy…`, `findWhere…`, …). Methods that don't — `countBy…`, `existsBy…` — keep their regular signature.
+
+## Validating field names
+
+When the repository resolves its dynamic methods, every field in the method names (conditions, relation modifiers and the `OrderBy`) is checked against the entity, so a typo like `findByNmae` fails on startup instead of on the first call. All the problems are collected and reported together, with a "Did you mean" suggestion when there is a close match:
+
+```
+Invalid dynamic method(s) in UserRepository (2 problem(s)):
+  - 'findByNmae': the field 'nmae' was not found. Did you mean 'name'?
+  - 'findByAddressWithCty': the field 'cty' was not found in the relation 'address'. Did you mean 'city'?
+```
+
+The structure of the entity comes from the adapter's optional `getEntityFields()` (see [Writing an adapter](./writing-an-adapter.md)). The validation is controlled by `validateDynamicMethods`, in the repository config or in `VSRepository.setGlobalConfig()` (the repository's value wins), and it is **enabled by default**:
+
+| Value    | Behavior                                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `true`   | Throws a `VSRepoError` (`VSRepoErrorType.VALIDATION`) listing every problem. It also throws if the adapter doesn't implement `getEntityFields()`, explaining how to fix it. |
+| `"warn"` | Only logs the problems as a `WARN`, and resolves the methods anyway.                                                                                                        |
+| `false`  | No validation.                                                                                                                                                              |
+
+A single method can override it with `@DynamicMethod({ validate: false })` (it also accepts `true` and `"warn"`). If the adapter doesn't know something (e.g. it has no relation metadata), the checks that depend on it are skipped instead of reporting false problems.
+
+### Names that look like an operator
+
+Fields whose names start or end like an operator keyword (`inStock`, `checkIn`, `isActive`) are read as the operator by the name parser: `findByCheckIn` means the field `check` with the `In` modifier. When that makes the field not exist but the field with the full name does, the error hints at the fix — an explicit `Equal(s)` disambiguates:
+
+```typescript
+@DynamicMethod()
+declare findByCheckInEquals: (checkIn: string) => Promise<User[]>; // field `checkIn`
+```
 
 ## Lazily resolving dynamic methods
 

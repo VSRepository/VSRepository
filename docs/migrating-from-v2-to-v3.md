@@ -37,7 +37,7 @@ The base methods were reworked around `where` filters instead of primary-key lis
 | `softRemoveList(pks, options?)`                                                                     | `softDeleteMany(where, options?)`                                                                                                                                                                                                                        |
 | `restore(pk, options?)`                                                                             | `recover(id, options?)` — `restore` now takes a `where`                                                                                                                                                                                                  |
 | `restoreList(pks, options?)`                                                                        | `restoreMany(where, options?)`                                                                                                                                                                                                                           |
-| `increment(pk, field, value, options?)` (and `decrement`, `multiply`, `divide`)                     | `increment(field, value, where, options?)` — selected by a `where`, plus `incrementMany`/`decrementMany`/`multiplyMany`/`divideMany`                                                                                                                     |
+| `increment(pk, field, value, options?)` (and `decrement`, `multiply`, `divide`)                     | `increment(field, value, where, options?)` — selected by a `where`, plus `incrementMany`/`decrementMany`/`multiplyMany`/`divideMany` and their `*ManyReturning` variants, which return the updated records                                               |
 | `get`, `getOrThrow`, `save`, `remove`, `patch`, `has`, `softRemove`, `sum`, `average`, `min`, `max` | Still there, same names (`get`/`getOrThrow` also accept `order`/`pagination` now)                                                                                                                                                                        |
 | `merge(pk, obj, options?)`                                                                          | `merge(where, obj, options?)` — takes a `where` instead of a primary key (`merge({ id }, obj)`), is now implemented by `VSRepository` itself and accepts `mergeConfig`; see [Merging records with `merge`](./base-methods.md#merging-records-with-merge) |
 
@@ -122,9 +122,11 @@ Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ 
 The `VSRepoAdapter` contract changed, so **adapters built for v2 must be updated** before they work with v3. If you maintain one, implement:
 
 1. `getPlaceholder(index)` — now **required** (return one of the exported helpers, or your own).
-2. The new/changed methods: `findOne`/`findOneOrThrow`/`findMany` receive `order` and `pagination` (and no longer `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`; and options typed by `AdapterMethodOptions`, `SimpleAdapterMethodOptions` and `RestrictAdapterMethodOptions`.
+2. The new/changed methods: `findOne`/`findOneOrThrow`/`findMany` receive `order` and `pagination` (and no longer `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`, plus their `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning` variants; and options typed by `AdapterMethodOptions`, `SimpleAdapterMethodOptions` and `RestrictAdapterMethodOptions`.
 
 `createMany`, `updateMany`, `deleteMany` and the numeric `*Many` methods now return `Promise<number>` (the affected count) instead of `Promise<CountResult>` — unwrap your ORM's result in the adapter (e.g. Prisma's `{ count }` becomes just the number).
+
+The `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning` methods are new and return `Promise<T[]>` (the updated records), like `updateManyReturning` — apply the operation to every record matching `where` and return them, with `SimpleAdapterMethodOptions` (so `select`/`relations` apply).
 
 `merge` was removed from the contract: `VSRepository.merge()` now merges in memory by itself, using your `findOne`.
 

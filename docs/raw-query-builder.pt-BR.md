@@ -6,7 +6,7 @@
 
 # Raw query builder
 
-`createRawQueryBuilder(db?)` retorna um SQL builder fluente, agnóstico de ORM para queries **`SELECT`** escritas à mão, cujo SQL é específico demais (funções de janela, sintaxe específica do banco, subqueries ad-hoc, CTEs, ...) para caber no modelo do [`createQueryBuilder()`](./query-builder.pt-BR.md). Está disponível em toda instância de `VSRepository` e passa pelo mesmo adapter que os demais métodos:
+`createRawQueryBuilder(db?)` retorna um SQL builder fluente, agnóstico de ORM para queries **`SELECT`** escritas à mão. Está disponível em toda instância de `VSRepository` e passa pelo mesmo adapter que os demais métodos:
 
 ```typescript
 import { VSql } from "vsrepo";
@@ -64,7 +64,7 @@ const recentInvoices = invoiceRepository
 const perUser = await invoiceRepository
     .createRawQueryBuilder()
     .select("user_id", VSql.sql`count(*) AS total`)
-    .from(recentInvoices, "recent")
+    .from(recentInvoices)
     .groupBy("user_id")
     .execute();
 

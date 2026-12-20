@@ -1,0 +1,90 @@
+name: Bug report / Relatar um bug
+description: Something in VSRepository doesn't behave as documented. / Algo no VSRepository não se comporta como documentado.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for taking the time to report a bug! English or Portuguese, whichever you prefer. / Obrigado por reportar! Pode escrever em português ou inglês.
+
+              Before opening the issue, please check that:
+              - it is not already reported in the [open issues](https://github.com/VSRepository/VSRepository/issues);
+              - it belongs to the **core**. A problem specific to an ORM (a `where` translated wrongly, a driver error mapped to the wrong code...) belongs to the adapter's repository instead. See [Scope: the core vs. an adapter](https://github.com/VSRepository/VSRepository/blob/main/CONTRIBUTING.md#scope-the-core-vs-an-adapter).
+              - it is **not a security vulnerability**. Those must be reported privately, see the [security policy](https://github.com/VSRepository/VSRepository/blob/main/SECURITY.md).
+    - type: dropdown
+      id: area
+      attributes:
+          label: Where does the problem seem to be?
+          options:
+              - Core (vsrepo)
+              - An adapter (Prisma 7, MikroORM, custom...)
+              - Not sure
+              - Documentation
+      validations:
+          required: true
+    - type: input
+      id: vsrepo-version
+      attributes:
+          label: VSRepository version
+          description: The version of the `vsrepo` package.
+          placeholder: "3.0.0-dev.10"
+      validations:
+          required: true
+    - type: input
+      id: adapter
+      attributes:
+          label: Adapter and version
+          description: The adapter package and its version, if any.
+          placeholder: "@vsrepo/prisma7-adapter 2.0.0-dev.8"
+    - type: input
+      id: orm
+      attributes:
+          label: ORM, database and versions
+          placeholder: "Prisma 7.x, PostgreSQL 17"
+    - type: input
+      id: node
+      attributes:
+          label: Node.js version
+          placeholder: "22.12.0"
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: What did you expect to happen?
+      validations:
+          required: true
+    - type: textarea
+      id: actual
+      attributes:
+          label: What happened instead?
+      validations:
+          required: true
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: Minimal reproduction
+          description: The repository class, the adapter setup and the call that misbehaves. A link to a minimal repository also works.
+          render: typescript
+      validations:
+          required: true
+    - type: textarea
+      id: error
+      attributes:
+          label: Full error
+          description: Include the stack and any `VSRepoError` type / `AdapterErrorCode`.
+          render: shell
+    - type: textarea
+      id: context
+      attributes:
+          label: Additional context
+    - type: checkboxes
+      id: checks
+      attributes:
+          label: Checklist
+          options:
+              - label: I searched the existing issues and this one is not reported yet.
+                required: true
+              - label: This is not a security vulnerability.
+                required: true

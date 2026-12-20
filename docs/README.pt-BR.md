@@ -4,7 +4,7 @@
 
 [← Voltar para o README principal](../README.pt-BR.md)
 
-Guias detalhados para cada funcionalidade do VSRepository. Para o quickstart e status dos adapters, veja o [README principal](../README.pt-BR.md). Atualizando? O checklist v2 → v3 está em [Migrando da v2 para a v3](./migrating-from-v2-to-v3.pt-BR.md); vindo da v1, veja antes [Migrando da v1 para a v2](./migrating-from-v1-to-v2.pt-BR.md).
+Guias detalhados para cada funcionalidade do VSRepository. Para o quickstart e status dos adapters, veja o [README principal](../README.pt-BR.md).
 
 | Guia                                                                | Cobre                                                                                                                                                                           |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,8 +13,8 @@ Guias detalhados para cada funcionalidade do VSRepository. Para o quickstart e s
 | [`select` e `relations`](./select-and-relations.pt-BR.md)           | Seleção de campos e carregamento de relações ad-hoc em qualquer chamada, e o `InferMethodReturn` para estreitar o tipo de retorno de acordo.                                    |
 | [Métodos dinâmicos](./dynamic-methods.pt-BR.md)                     | Métodos no estilo `findByEmail`, resolvidos a partir de um nome de método `declare`d: prefixos, filtros de campo, operadores lógicos, filtros de relação, ordenação/paginação.  |
 | [Query methods (SQL raw)](./query-methods.pt-BR.md)                 | SQL raw via `@QueryMethod`, fragmentos parametrizados `VSql` e os placeholders agnósticos `?1`/`?2` (`vsPlaceholders`).                                                         |
-| [Query builder](./query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução, incluindo paginação, visibilidade de soft-delete e transações.                                 |
-| [Raw query builder](./raw-query-builder.pt-BR.md)                   | A API fluente `createRawQueryBuilder()` para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs (`with`/`withRecursive`).       |
+| [Query builder](./query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução.                                                                                                |
+| [Raw query builder](./raw-query-builder.pt-BR.md)                   | A API fluente `createRawQueryBuilder()` para queries `SELECT` escritas à mão.                                                                                                   |
 | [Transações](./transactions.pt-BR.md)                               | Rodando vários repositories na mesma transação nativa do ORM.                                                                                                                   |
 | [Integração com NestJS](./nestjs.pt-BR.md)                          | O módulo `@vsrepo/nestjs`: registrar o adapter uma vez, injetar repositories, vários bancos e `@Transactional()`.                                                               |
 | [Tipos utilitários](./utility-types.pt-BR.md)                       | Os tipos utilitários exportados (`InferMethodType`, `InferMethodReturn`, `KeysOfType`, ...) e onde cada um é usado.                                                             |

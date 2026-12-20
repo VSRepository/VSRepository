@@ -1,8 +1,7 @@
 import { NumericLike } from "./numeric-like.type.js";
 
 /**
- * Inclusive `[min, max]` range tuple accepted by the `Between`/`NotBetween`
- * filter.
+ * Inclusive `[min, max]` range tuple accepted by the `Between`/`NotBetween` filter.
  *
  * @publicApi
  */

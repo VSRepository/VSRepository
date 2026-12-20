@@ -6,7 +6,7 @@
 
 # Query methods (raw SQL)
 
-`@QueryMethod` bypasses the name-parsing engine entirely and executes a raw SQL statement through the adapter's `query()` method. Use placeholders for the values passed as arguments — never interpolate values directly into the SQL string.
+`@QueryMethod` executes a raw SQL statement through the adapter's `query()` method. Use placeholders for the values passed as arguments — never interpolate values directly into the SQL string.
 
 There are three ways to write values in a raw query:
 
@@ -93,12 +93,12 @@ const affectedRows = await userRepository.query<number>(VSql.sql`UPDATE "user" S
 });
 ```
 
-| Option         | Type      | Default                     | Description                                                                                                                                                                                                                                                                                                       |
-| -------------- | --------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args`         | `any[]`   | `undefined`                 | Positional parameters injected into the SQL placeholders — `?1`, `?2`, ... by default, or your database's native syntax when `vsPlaceholders` is `false` (see below). Never interpolate values directly into the SQL string. Not accepted when `sql` is a `VSql` fragment — its values are already parameterized. |
-| `db`           | `any`     | Repository's default client | Database client or transaction to run this query in.                                                                                                                                                                                                                                                              |
-| `modifying`    | `boolean` | `false`                     | When `true`, returns the number of affected rows.                                                                                                                                                                                                                                                                 |
-| `singleResult` | `boolean` | `false`                     | When `true`, collapses an array result into its first element (`null` if empty). Has no effect on non-array results (e.g. a `modifying` query's affected-row count).                                                                                                                                              |
+| Option         | Type                            | Default                     | Description                                                                                                                                                                                                                                                                                                       |
+| -------------- | ------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args`         | `any[]`                         | `undefined`                 | Positional parameters injected into the SQL placeholders — `?1`, `?2`, ... by default, or your database's native syntax when `vsPlaceholders` is `false` (see below). Never interpolate values directly into the SQL string. Not accepted when `sql` is a `VSql` fragment — its values are already parameterized. |
+| `db`           | `ClientOrTransaction<OrmTypes>` | Repository's default client | Database client or transaction to run this query in.                                                                                                                                                                                                                                                              |
+| `modifying`    | `boolean`                       | `false`                     | When `true`, returns the number of affected rows.                                                                                                                                                                                                                                                                 |
+| `singleResult` | `boolean`                       | `false`                     | When `true`, collapses an array result into its first element (`null` if empty). Has no effect on non-array results (e.g. a `modifying` query's affected-row count).                                                                                                                                              |
 
 Just like base, dynamic and query methods, `query()` accepts `db` in `options` to participate in a `transaction()` block.
 

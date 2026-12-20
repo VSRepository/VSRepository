@@ -17,7 +17,7 @@ O `VSRepository` é dono de toda a abstração. Dado uma chamada como `userRepos
 - resolve a primary key em um `VSRepoWhere<T>` (`{ id: "user-1" }`),
 - junta o filtro de soft-delete implícito por `@EnableSoftDelete`/`see`,
 - loga a operação em `DEBUG`,
-- e então chama **exatamente um** método no seu adapter, com o `where` e as options já resolvidos.
+- e então chama um método no seu adapter, com o `where` e as options já resolvidos.
 
 Tudo acima é agnóstico de ORM e compartilhado por todos os adapters. O que fica com você é o último passo — e é nele que está a maior parte do esforço: transformar um `VSRepoWhere<T>` mais um `AdapterMethodOptions<T>` em uma leitura ou escrita real contra o seu banco, e transformar o resultado de volta em um `T`. O seu adapter é o **único** código da stack que sabe que o seu ORM existe.
 
@@ -32,19 +32,20 @@ Os tipos que você vai encontrar pelo contrato estão todos documentados em [Tip
 
 ## O contrato `VSRepoAdapter`
 
-O contrato é a classe abstrata `VSRepoAdapter<T>`. Todos os métodos de instância abaixo são `abstract`, exceto o `getPkName()` opcional no final. A classe também expõe o hook estático opcional `setGlobalConfig()` descrito abaixo. Esta é a visão geral — as assinaturas exatas e o JSDoc de cada método ficam em [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), que é a fonte de verdade do contrato:
+O contrato é a classe abstrata `VSRepoAdapter<T>`. Esta é a visão geral — as assinaturas exatas e o JSDoc de cada método ficam em [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), que é a fonte de verdade do contrato:
 
-| Grupo                     | Métodos                                                                                      | Papel                                                                                                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Infraestrutura            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`                                 | Transação nativa do ORM, acesso ao client do ORM, execução de SQL raw (usado por `query()`/`@QueryMethod`) e a sintaxe de placeholder.                                |
-| Leitura                   | `findOne`, `findOneOrThrow`, `findMany`, `count`, `exists`                                   | Recebem um `VSRepoWhere<T>` e `AdapterMethodOptions<T>` já resolvidos. Os métodos `find*` também recebem `order` e `pagination`.                                      |
-| Escrita                   | `save`, `saveMany`, `create`, `createMany`, `createManyReturning`, `upsert`                  | Criação e upsert. `createMany`/`createManyReturning` aceitam `ignoreConflicts`.                                                                                       |
-| Atualização e remoção     | `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning` | Versões que retornam a entidade, uma lista ou só o número de registros afetados.                                                                                      |
-| Atômicos                  | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` e suas variantes `*Many`             | Update aritmético avaliado no servidor contra o valor atual da linha, restrito a `NumericKeys<T>`. `*One` retorna a entidade, `*Many` o número de registros afetados. |
-| Agregações                | `sum`, `average`, `min`, `max`                                                               | Retornam `number \| null` — `null` quando nenhum registro bate no filtro.                                                                                             |
-| Opcional (não `abstract`) | `getPkName?()`                                                                               | Declara o campo de primary key da entidade para que `pkName` possa ser omitido da config do repository.                                                               |
-| Estático opcional         | `setGlobalConfig?(config)`                                                                   | Configura defaults específicos do adapter compartilhados pelas instâncias. Veja abaixo.                                                                               |
-| Estático opcional         | `execInTransaction?(db, fn, options?)`                                                       | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                              |
+| Grupo                     | Métodos                                                                                             | Papel                                                                                                                                                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Infraestrutura            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`                                        | Transação nativa do ORM, acesso ao client do ORM, execução de SQL raw (usado por `query()`/`@QueryMethod`) e a sintaxe de placeholder.                                                                            |
+| Leitura                   | `findOne`, `findOneOrThrow`, `findMany`, `count`, `exists`                                          | Recebem um `VSRepoWhere<T>` e `AdapterMethodOptions<T>` já resolvidos. Os métodos `find*` também recebem `order` e `pagination`.                                                                                  |
+| Escrita                   | `save`, `saveMany`, `create`, `createMany`, `createManyReturning`, `upsert`                         | Criação e upsert. `createMany`/`createManyReturning` aceitam `ignoreConflicts`.                                                                                                                                   |
+| Atualização e remoção     | `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning`        | Versões que retornam a entidade, uma lista ou só o número de registros afetados.                                                                                                                                  |
+| Atômicos                  | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` e suas variantes `*Many` e `*ManyReturning` | Update aritmético avaliado no servidor contra o valor atual da linha, restrito a `NumericKeys<T>`. `*One` retorna a entidade, `*Many` o número de registros afetados e `*ManyReturning` os registros atualizados. |
+| Agregações                | `sum`, `average`, `min`, `max`                                                                      | Retornam `number \| null` — `null` quando nenhum registro bate no filtro.                                                                                                                                         |
+| Opcional (não `abstract`) | `getPkName?()`                                                                                      | Declara o campo de primary key da entidade para que `pkName` possa ser omitido da config do repository.                                                                                                           |
+| Opcional (não `abstract`) | `getEntityFields?()`                                                                                | Retorna os campos escalares e as relations da entidade, para validar os nomes de campos dos métodos dinâmicos (`validateDynamicMethods`).                                                                         |
+| Estático opcional         | `setGlobalConfig?(config)`                                                                          | Configura defaults específicos do adapter compartilhados pelas instâncias. Veja abaixo.                                                                                                                           |
+| Estático opcional         | `execInTransaction?(db, fn, options?)`                                                              | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                                                                          |
 
 `AdapterMethodOptions.relationsOptions` diz ao adapter como carregar as relações pedidas via `select`/`relations`: um objeto indexado pelo campo da relação, em que cada relação pode trazer `where` (em relações to-many e em relações to-one que podem ser `null`/`undefined`), `order` e `pagination` (só em relações to-many) e um `relationsOptions` aninhado para as relações dela. Traduza-o para os argumentos de leitura aninhados do seu ORM (por exemplo, o `include: { posts: { where, orderBy, skip, take } }` do Prisma), tanto no caminho do `select` quanto no do `relations`. Se o seu ORM não oferecer suporte, lance um `VSRepoError` claro, e documente. Veja [Filtrando, ordenando e paginando relations com `relationsOptions`](./select-and-relations.pt-BR.md#filtrando-ordenando-e-paginando-relations-com-relationsoptions).
 
@@ -66,6 +67,22 @@ export type MyOrmTypes = {
 
 O `getPkName()` opcional permite que o adapter declare ao repository qual campo é a primary key da entidade. Ao instanciar um `VSRepository`, você pode omitir o `pkName` da config do construtor e ele será lido do `adapter.getPkName()`. Se você omitir e o adapter não implementar o `getPkName()`, o construtor lança um `VSRepoError`.
 
+O `getEntityFields()` opcional retorna a estrutura da entidade em runtime, que o core não conhece (ele só conhece os tipos da entidade). O `VSRepository` o chama uma vez, quando resolve os métodos dinâmicos, para conferir se os campos presentes nos nomes existem (veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos)). Como o `validateDynamicMethods` vem habilitado por padrão, um adapter que não o implementa faz os repositories que têm métodos dinâmicos lançarem um `VSRepoError` explicando como resolver. Ele retorna um `VSRepoEntityFields`:
+
+```typescript
+type VSRepoRelationField = {
+    kind?: "to-one" | "to-many";
+    scalarFields?: () => readonly string[]; // lazy: evita recursão infinita em relations circulares
+};
+
+type VSRepoEntityFields = {
+    scalarFields: readonly string[]; // todo campo que não é relation e pode ser filtrado ou ordenado
+    relations?: Readonly<Record<string, VSRepoRelationField>>;
+};
+```
+
+Só `scalarFields` é obrigatório. A validação nunca reporta algo que não consegue provar, então o que o adapter não sabe pode ser omitido: sem `relations` ("desconhecido", o que é diferente de `{}`) as checagens de relations são puladas, sem `kind` a checagem de cardinalidade (`Some`/`Every`/`None` exigem to-many, `With`/`Without` exigem to-one) é pulada, e sem `scalarFields` o campo depois do modificador (`findByAddressWithCity`) não é checado. Objetos embedded são descritos como relations `"to-one"`.
+
 O hook estático opcional `setGlobalConfig(config)` serve para defaults controlados pela implementação do adapter, como client do banco, schema ou configuração de logging. O core não chama esse método automaticamente nem interpreta `config`; o adapter define seu formato e comportamento. Chame-o na classe do adapter antes de criar as instâncias:
 
 ```typescript
@@ -74,15 +91,41 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 
 Esse hook é separado do `VSRepository.setGlobalConfig()`, que configura o comportamento do repository, como logging, soft-delete e defaults de merge.
 
-Se o construtor do adapter aceitar uma configuração própria, sobrescreva a propriedade
-`configType`, que existe apenas para tipagem, com o tipo dessa configuração:
+### O construtor do adapter
+
+O construtor de um adapter recebe **dois parâmetros**, nesta ordem:
+
+1. **O client do ORM**: o objeto através do qual o adapter fala com o banco — por exemplo, o `PrismaClient` no adapter do Prisma 7, ou o `EntityManager` no adapter do MikroORM.
+2. **A configuração do adapter**: qual model/entidade essa instância do adapter trata, mais qualquer opção específica do adapter (nível de log, o nome da chave primária, ...). O formato dela é definido pelo adapter.
+
+Os dois adapters oficiais seguem isso, e o `VSRepository` recebe a instância pela option `adapter`:
 
 ```typescript
-type MyOrmAdapterConfig = { client: MyOrmClient; schema?: string };
+// Prisma 7: o PrismaClient, depois a config
+new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" });
+
+// MikroORM: o EntityManager, depois a config
+new MikroOrmAdapter(orm.em, { entity: User });
+```
+
+Manter o client separado da configuração permite que um mesmo client seja compartilhado por vários adapters, um por model/entidade, cada um com a sua config. Sobrescreva a propriedade `configType`, que existe apenas para tipagem, com o tipo do **segundo** parâmetro — a configuração, **não** o client:
+
+```typescript
+type MyOrmAdapterConfig = { model: string; schema?: string };
 
 class MyOrmAdapter<T> extends VSRepoAdapter<T> {
     declare configType?: MyOrmAdapterConfig;
+
+    constructor(
+        private readonly client: MyOrmClient, // 1º parâmetro: o client do ORM
+        config: MyOrmAdapterConfig, // 2º parâmetro: a configuração do adapter
+    ) {
+        super();
+        // valide o client e a config aqui
+    }
 }
+
+new MyOrmAdapter<User>(client, { model: "user" });
 ```
 
 O hook estático opcional `execInTransaction(db, fn, options)` é para ORMs que conseguem abrir
@@ -117,13 +160,11 @@ Duas regras cobrem os corpos dos métodos:
     }
     ```
 
-Pra uma implementação completa e funcional, veja o repositório externo [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
+Pra implementações completas e funcionais, veja os repositórios externos [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) e [`VSRepoMikroOrmAdapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
 
 ## Persistência de relações depende do adapter
 
-O core não sabe persistir relações: um `save`/`create`/`update`/`upsert` com um campo de relação no payload (por exemplo, `{ name: "Ana", address: { city: "Recife" } }`) chega ao adapter exatamente assim, e é o adapter quem decide como transformar isso em escritas no ORM — `create`/`connectOrCreate`/`disconnect` aninhados no Prisma, inserts e updates feitos imperativamente no Drizzle, e assim por diante.
-
-Adapters como o [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) e o [`VSRepoDrizzleAdapter`](https://github.com/jaobrabo123/VSRepoDrizzleAdapter) fazem isso por meio de uma configuração de `relations` no construtor, que descreve para cada campo de relação a cardinalidade (`oto`/`otm`/`mto`/`mtm`), como tratar itens já existentes e ausentes do payload (`restriction`), se a relação aceita `null` (`nullable`) e as colunas de chave estrangeira envolvidas. Note que essa configuração de _escrita_ é diferente do `relations` passado nas options de um método, que apenas controla o carregamento na leitura (veja [`select` e `relations`](./select-and-relations.pt-BR.md)).
+O core não sabe persistir relações: um `save`/`create`/`update`/`upsert` com um campo de relação no payload (por exemplo, `{ name: "Ana", address: { city: "Recife" } }`) chega ao adapter exatamente assim, e é o adapter quem decide como transformar isso em escritas no ORM — `create`/`connectOrCreate`/`disconnect` aninhados no Prisma, escritas pela Unit of Work no MikroORM (`em.create`/`em.assign` seguidos de `flush`, com os cascades seguindo o mapeamento da entidade), e assim por diante.
 
 É de grande importância que o seu adapter implemente algo parecido: sem isso, quem usa o adapter precisa persistir cada relação manualmente, item por item, e perde boa parte do ganho do `VSRepository`. Isso **não é obrigatório** — um adapter que repassa o payload ao ORM sem tratar relações continua cumprindo o contrato — mas, se você escolher não implementar, deixe isso explícito na documentação do adapter.
 
@@ -137,11 +178,12 @@ Pegue `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwe
 // Prisma 7 — `equals` sobrevive, `between` se expande, `ignoreCase` vira um mode
 { name: { equals: "Ana", contains: "an", mode: "insensitive" }, age: { gte: 18, lte: 65 } }
 
-// Drizzle — `equals` vira `eq`, o filtro de string vira um `ilike` com wildcard
-{ name: { eq: "Ana", ilike: "%an%" }, age: { gte: 18, lte: 65 } }
+// MikroORM — operadores ganham o prefixo `$`, `between` se expande, e `ignoreCase` vira uma condição extra
+// `lower(coluna) like lower('%an%')`, porque não existe um `contains` case-insensitive nativo
+{ name: { $eq: "Ana" }, age: { $gte: 18, $lte: 65 } }
 ```
 
-Mesma entrada, duas saídas diferentes, e nenhuma das duas é pass-through: `between: [min, max]` precisa virar `gte: min, lte: max` nos dois, e `equals` só mantém o nome no Prisma. Operadores que já batem com as chaves do seu ORM (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _podem_ ser repassados intactos — os que não batem precisam ser reescritos.
+Mesma entrada, duas saídas diferentes, e nenhuma das duas é pass-through: `between: [min, max]` precisa virar `gte: min, lte: max` (`$gte`/`$lte` no MikroORM) nos dois, `equals` só mantém o nome no Prisma, e `ignoreCase` é um `mode` nativo no Prisma mas precisa ser emulado com `lower()` no MikroORM. Operadores que já batem com as chaves do seu ORM (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _podem_ ser repassados intactos — os que não batem precisam ser reescritos.
 
 ## Logging a partir do seu adapter
 

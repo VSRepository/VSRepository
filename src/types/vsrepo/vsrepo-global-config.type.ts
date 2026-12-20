@@ -1,3 +1,4 @@
+import { VSRepoValidateDynamicMethods } from "./vsrepo-validate-dynamic-methods.type.js";
 import { VSLogLevel } from "../../internal/enums/vs-log-level.enum.js";
 import { MergeConfig } from "../utils/merge-config.type.js";
 
@@ -36,6 +37,22 @@ export type VSRepoGlobalConfig = {
      * @default true
      */
     vsPlaceholders?: boolean;
+    /**
+     * Validates the field names of dynamic methods against the entity (via `VSRepoAdapter.getEntityFields()`) when
+     * they are resolved, so a typo fails on startup instead of on the first call. It covers the fields of the
+     * conditions and the `OrderBy` of the method name. All problems found are reported at once, with a
+     * "Did you mean" suggestion when possible.
+     *
+     * - `true`: throws a `VSRepoError` (`VSRepoErrorType.VALIDATION`) listing every problem. It also throws if
+     *   the adapter doesn't implement `getEntityFields()`;
+     * - `"warn"`: only logs the problems (`WARN`);
+     * - `false`: no validation.
+     *
+     * It can be disabled per method with `@DynamicMethod({ validate: false })`.
+     *
+     * @default true
+     */
+    validateDynamicMethods?: VSRepoValidateDynamicMethods;
     /**
      * Default behavior `merge()` applies to source fields that are `undefined` or `null`, combined with
      * the stored record. A repository's own `mergeConfig` and the one given to a `merge()` call are

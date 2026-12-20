@@ -87,6 +87,10 @@ const ADAPTER_METHODS = [
     "decrementMany",
     "multiplyMany",
     "divideMany",
+    "incrementManyReturning",
+    "decrementManyReturning",
+    "multiplyManyReturning",
+    "divideManyReturning",
     "sum",
     "average",
     "min",
@@ -127,6 +131,10 @@ describe("VSRepository", () => {
         mocks = {
             getDbClient: vi.fn().mockReturnValue("default-db"),
             getPkName: vi.fn().mockReturnValue("id"),
+            getEntityFields: vi.fn().mockReturnValue({
+                scalarFields: ["id", "name", "age", "score", "deletedAt"],
+                relations: {},
+            }),
             getPlaceholder: vi.fn(getSqlitePlaceholder),
         };
 
@@ -475,6 +483,30 @@ describe("VSRepository", () => {
             ["decrementMany", r => r.decrementMany("age", 1, W), "decrementMany", ["age", 1, W, DB]],
             ["multiplyMany", r => r.multiplyMany("score", 2, W), "multiplyMany", ["score", 2, W, DB]],
             ["divideMany", r => r.divideMany("score", 2, W), "divideMany", ["score", 2, W, DB]],
+            [
+                "incrementManyReturning",
+                r => r.incrementManyReturning("age", 1, W),
+                "incrementManyReturning",
+                ["age", 1, W, DB],
+            ],
+            [
+                "decrementManyReturning",
+                r => r.decrementManyReturning("age", 1, W),
+                "decrementManyReturning",
+                ["age", 1, W, DB],
+            ],
+            [
+                "multiplyManyReturning",
+                r => r.multiplyManyReturning("score", 2, W),
+                "multiplyManyReturning",
+                ["score", 2, W, DB],
+            ],
+            [
+                "divideManyReturning",
+                r => r.divideManyReturning("score", 2, W),
+                "divideManyReturning",
+                ["score", 2, W, DB],
+            ],
             ["sum", r => r.sum("age", W), "sum", ["age", W, DB]],
             ["sum (no where)", r => r.sum("age"), "sum", ["age", {}, DB]],
             ["average", r => r.average("age", W), "average", ["age", W, DB]],

@@ -10,17 +10,16 @@
 
 `VSRepoConfig<Entity, PKType>`, passadas para `super(...)` dentro do construtor do seu repository:
 
-| Option               | Tipo                         | Descrição                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `adapter`            | `VSRepoAdapter<Entity>`      | **Obrigatória.** A instância do adapter que traduz as chamadas do repository em chamadas ao ORM/banco subjacente.                                                                                                                                                                                                                                                        |
-| `pkName`             | `KeysOfType<Entity, PKType>` | Opcional. Nome do campo que representa a chave primária da entidade. Quando omitida, o repository usa o `getPkName()` do adapter. Se o adapter também não o implementar, o construtor lança um `VSRepoError`.                                                                                                                                                            |
-| `defaultOrdering`    | `Ordering<Entity>`           | Opcional. Ordenação padrão aplicada automaticamente às queries que aceitam `order`, a menos que seja sobrescrita na chamada.                                                                                                                                                                                                                                             |
-| `logLevel`           | `VSLogLevel`                 | Opcional. Severidade mínima impressa pelo logger interno. O padrão é `VSLogLevel.WARN`; use `VSLogLevel.NONE` para desativar os logs por completo.                                                                                                                                                                                                                       |
-| `lazyDynamicMethods` | `boolean`                    | Opcional. O padrão é `false`. Quando `true`, adia a resolução dos métodos `@DynamicMethod`/`@QueryMethod` — o próprio repository precisa chamar `resolveDynamicMethods()` manualmente depois. Veja [Resolução lazy dos métodos dinâmicos](./dynamic-methods.pt-BR.md#resolução-lazy-dos-métodos-dinâmicos).                                                              |
-| `vsPlaceholders`     | `boolean`                    | Opcional. O padrão é `true`. Strings SQL cruas passadas para `query()` e `@QueryMethod` usam os placeholders próprios do VSRepository (`?1`, `?2`, ...) em vez da sintaxe nativa do seu adapter. Passe `false` para escrever a sintaxe nativa. Veja [Placeholders agnósticos com `vsPlaceholders`](./query-methods.pt-BR.md#placeholders-agnósticos-com-vsplaceholders). |
-| `mergeConfig`        | `MergeConfig<Entity>`        | Opcional. Configuração padrão usada pelo `merge()`/`combine()`, mesclada sobre a global; uma chamada pode sobrescrever partes dela com `options.mergeConfig`. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).                                                                                                                                    |
-
-O soft-delete não é mais uma option do construtor — ele é habilitado com o decorator [`@EnableSoftDelete`](#soft-delete).
+| Option                   | Tipo                         | Descrição                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `adapter`                | `VSRepoAdapter<Entity>`      | **Obrigatória.** A instância do adapter que traduz as chamadas do repository em chamadas ao ORM/banco subjacente.                                                                                                                                                                                                                                                        |
+| `pkName`                 | `KeysOfType<Entity, PKType>` | Opcional. Nome do campo que representa a chave primária da entidade. Quando omitida, o repository usa o `getPkName()` do adapter. Se o adapter também não o implementar, o construtor lança um `VSRepoError`.                                                                                                                                                            |
+| `defaultOrdering`        | `Ordering<Entity>`           | Opcional. Ordenação padrão aplicada automaticamente às queries que aceitam `order`, a menos que seja sobrescrita na chamada.                                                                                                                                                                                                                                             |
+| `logLevel`               | `VSLogLevel`                 | Opcional. Severidade mínima impressa pelo logger interno. O padrão é `VSLogLevel.WARN`; use `VSLogLevel.NONE` para desativar os logs por completo.                                                                                                                                                                                                                       |
+| `lazyDynamicMethods`     | `boolean`                    | Opcional. O padrão é `false`. Quando `true`, adia a resolução dos métodos `@DynamicMethod`/`@QueryMethod` — o próprio repository precisa chamar `resolveDynamicMethods()` manualmente depois. Veja [Resolução lazy dos métodos dinâmicos](./dynamic-methods.pt-BR.md#resolução-lazy-dos-métodos-dinâmicos).                                                              |
+| `vsPlaceholders`         | `boolean`                    | Opcional. O padrão é `true`. Strings SQL cruas passadas para `query()` e `@QueryMethod` usam os placeholders próprios do VSRepository (`?1`, `?2`, ...) em vez da sintaxe nativa do seu adapter. Passe `false` para escrever a sintaxe nativa. Veja [Placeholders agnósticos com `vsPlaceholders`](./query-methods.pt-BR.md#placeholders-agnósticos-com-vsplaceholders). |
+| `validateDynamicMethods` | `boolean \| "warn"`          | Opcional. O padrão é `true`. Valida os nomes de campos dos métodos dinâmicos com a entidade (via `getEntityFields()` do adapter) quando eles são resolvidos: `true` lança listando todos os problemas, `"warn"` apenas loga e `false` desabilita. Veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos).                        |
+| `mergeConfig`            | `MergeConfig<Entity>`        | Opcional. Configuração padrão usada pelo `merge()`/`combine()`, mesclada sobre a global; uma chamada pode sobrescrever partes dela com `options.mergeConfig`. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).                                                                                                                                    |
 
 ### Configuração global
 
@@ -31,18 +30,20 @@ VSRepository.setGlobalConfig({
     logLevel: VSLogLevel.INFO,
     softDeleteField: "deletedAt",
     vsPlaceholders: true,
+    validateDynamicMethods: true,
     lazyDynamicMethods: false,
     mergeConfig: { nullBehavior: "ignore" },
 });
 ```
 
-| Campo                | Descrição                                                                                                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `softDeleteField`    | Campo de soft-delete usado pelo `@EnableSoftDelete()` quando ele não especifica um próprio.                                                                                                                     |
-| `logLevel`           | Padrão da option `logLevel`.                                                                                                                                                                                    |
-| `lazyDynamicMethods` | Padrão da option `lazyDynamicMethods`.                                                                                                                                                                          |
-| `vsPlaceholders`     | Padrão da option `vsPlaceholders`.                                                                                                                                                                              |
-| `mergeConfig`        | Padrão de `undefinedBehavior` e `nullBehavior` do `merge()`/`combine()`. As configs do repository e da chamada são mescladas sobre ele, veja [Mesclando registros com `merge`](#mesclando-registros-com-merge). |
+| Campo                    | Descrição                                                                                                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `softDeleteField`        | Campo de soft-delete usado pelo `@EnableSoftDelete()` quando ele não especifica um próprio.                                                                                                                     |
+| `logLevel`               | Padrão da option `logLevel`.                                                                                                                                                                                    |
+| `lazyDynamicMethods`     | Padrão da option `lazyDynamicMethods`.                                                                                                                                                                          |
+| `vsPlaceholders`         | Padrão da option `vsPlaceholders`.                                                                                                                                                                              |
+| `validateDynamicMethods` | Padrão da option `validateDynamicMethods`.                                                                                                                                                                      |
+| `mergeConfig`            | Padrão de `undefinedBehavior` e `nullBehavior` do `merge()`/`combine()`. As configs do repository e da chamada são mescladas sobre ele, veja [Mesclando registros com `merge`](#mesclando-registros-com-merge). |
 
 ---
 
@@ -91,17 +92,18 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 
 **Operações numéricas** — veja [Métodos atômicos e de agregação](#métodos-atômicos-e-de-agregação)
 
-| Método                                                                                              | Descrição                                                                                                       |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.                            |
-| `decrement(field, value, where, options?)`                                                          | Subtrai `value` de um campo numérico de forma atômica.                                                          |
-| `multiply(field, value, where, options?)`                                                           | Multiplica um campo numérico por `value` de forma atômica.                                                      |
-| `divide(field, value, where, options?)`                                                             | Divide um campo numérico por `value` de forma atômica.                                                          |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | O mesmo que acima, para todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
-| `sum(field, where?, options?)`                                                                      | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater.                     |
-| `average(field, where?, options?)`                                                                  | Média aritmética de um campo numérico; `null` se nenhum bater.                                                  |
-| `min(field, where?, options?)`                                                                      | Valor mínimo de um campo numérico; `null` se nenhum bater.                                                      |
-| `max(field, where?, options?)`                                                                      | Valor máximo de um campo numérico; `null` se nenhum bater.                                                      |
+| Método                                                                                                                                  | Descrição                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                                                              | Soma `value` a um campo numérico do registro que bater em `where`, de forma atômica.                            |
+| `decrement(field, value, where, options?)`                                                                                              | Subtrai `value` de um campo numérico de forma atômica.                                                          |
+| `multiply(field, value, where, options?)`                                                                                               | Multiplica um campo numérico por `value` de forma atômica.                                                      |
+| `divide(field, value, where, options?)`                                                                                                 | Divide um campo numérico por `value` de forma atômica.                                                          |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)`                                     | O mesmo que acima, para todos os registros que baterem em `where`, retornando quantos registros foram afetados. |
+| `incrementManyReturning` / `decrementManyReturning` / `multiplyManyReturning` / `divideManyReturning` `(field, value, where, options?)` | O mesmo que os métodos `*Many`, mas retornam os registros atualizados.                                          |
+| `sum(field, where?, options?)`                                                                                                          | Soma um campo numérico em todos os registros que baterem no filtro; `null` se nenhum bater.                     |
+| `average(field, where?, options?)`                                                                                                      | Média aritmética de um campo numérico; `null` se nenhum bater.                                                  |
+| `min(field, where?, options?)`                                                                                                          | Valor mínimo de um campo numérico; `null` se nenhum bater.                                                      |
+| `max(field, where?, options?)`                                                                                                          | Valor máximo de um campo numérico; `null` se nenhum bater.                                                      |
 
 **Infraestrutura**
 
@@ -112,7 +114,7 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 | `getAdapter()`               | Retorna o adapter, opcionalmente tipado como uma classe de adapter específica (`getAdapter<MyAdapter>()`).                                                                                                  |
 | `query<T>(query, options?)`  | Executa uma instrução SQL crua diretamente no banco — aceita uma string simples ou um fragmento `VSql`. Veja [Queries raw pontuais com `query()`](./query-methods.pt-BR.md#queries-raw-pontuais-com-query). |
 | `createQueryBuilder(db?)`    | Cria um [query builder](./query-builder.pt-BR.md#query-builder) fluente para queries montadas em tempo de execução.                                                                                         |
-| `createRawQueryBuilder(db?)` | Cria um [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) fluente para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs.                |
+| `createRawQueryBuilder(db?)` | Cria um [raw query builder](./raw-query-builder.pt-BR.md#raw-query-builder) fluente para queries `SELECT` escritas à mão.                                                                                   |
 
 ```typescript
 const active = await userRepository.find({ active: true }, { order: { name: "asc" }, pagination: { limit: 20 } });
@@ -189,16 +191,16 @@ await userRepository.merge({ id: "1" }, obj, { mergeConfig: { undefinedBehavior:
 
 Cada entrada de `fields` escolhe uma `strategy`. Só são aceitas as estratégias que combinam com o tipo do campo:
 
-| Estratégia | Tipo do campo      | Comportamento                                                                                                                                                                                                                                                                                                                                                    | Options extras                                                                          |
-| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `to-one`   | Entidade aninhada  | Mescla o objeto da origem **recursivamente** no armazenado em vez de substituí-lo.                                                                                                                                                                                                                                                                               | `fields` — estratégias da entidade aninhada (padrão: nenhuma).                          |
-| `to-many`  | Array de entidades | Casa os itens das duas listas por `pk`: itens que casam são mesclados recursivamente, itens só na lista armazenada são mantidos e itens só na lista da origem são adicionados. Itens sem valor de `pk` não podem ser casados: os armazenados são mantidos e os da origem são adicionados.                                                                        | `pk` (**obrigatório**); `fields` — estratégias de cada item (padrão: nenhuma).          |
-| `concat`   | Array de escalares | Concatena a lista armazenada e a da origem, sem remover duplicados.                                                                                                                                                                                                                                                                                              | `whosFirst`: `"target"` (itens armazenados primeiro) ou `"source"`. Padrão: `"target"`. |
-| `custom`   | Qualquer campo     | Armazena o que `customFn(target, source)` retornar. Só é chamada quando o valor da origem não é `null` nem `undefined` (esses seguem `nullBehavior`/`undefinedBehavior`), e `target` pode ser `undefined`. `source` é tipado como um `DeepPartial` do campo. É também a única estratégia aceita por campos `CollectionLike` e `ReferenceLike` (wrappers de ORM). | `customFn` (**obrigatório**).                                                           |
+| Estratégia | Tipo do campo      | Comportamento                                                                                                                                                                                                                                                                                                                                                    | Options extras                                                                                                                     |
+| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `to-one`   | Entidade aninhada  | Mescla o objeto da origem no armazenado em vez de substituí-lo.                                                                                                                                                                                                                                                                                                  | `fields` — estratégias da entidade aninhada (padrão: nenhuma).                                                                     |
+| `to-many`  | Array de entidades | Casa os itens das duas listas por `pk`: itens que casam são mesclados, itens só na lista armazenada são mantidos e itens só na lista da origem são adicionados. Itens sem valor de `pk` não podem ser casados: os armazenados são mantidos e os da origem são adicionados.                                                                                       | `pk` (**obrigatório**); `fields` — estratégias de cada item (padrão: nenhuma).                                                     |
+| `concat`   | Array de escalares | Concatena a lista armazenada e a da origem. Valores repetidos podem ser descartados com `deduplicate`.                                                                                                                                                                                                                                                           | `whosFirst`: `"target"` (itens armazenados primeiro) ou `"source"`. Padrão: `"target"`. `deduplicate`: `boolean`. Padrão: `false`. |
+| `custom`   | Qualquer campo     | Armazena o que `customFn(target, source)` retornar. Só é chamada quando o valor da origem não é `null` nem `undefined` (esses seguem `nullBehavior`/`undefinedBehavior`), e `target` pode ser `undefined`. `source` é tipado como um `DeepPartial` do campo. É também a única estratégia aceita por campos `CollectionLike` e `ReferenceLike` (wrappers de ORM). | `customFn` (**obrigatório**).                                                                                                      |
 
 ```typescript
 const user = await userRepository.merge(
-    { id: "1" },
+    { id: 1 },
     { name: "Maria", tags: ["admin"], address: { city: "Recife" }, posts: [{ id: 2, title: "Editado" }] },
     {
         relations: { address: true, posts: true },
@@ -216,6 +218,15 @@ const user = await userRepository.merge(
 if (user) await userRepository.save(user);
 ```
 
+Por padrão, o `concat` mantém todos os valores, inclusive os repetidos. Com `deduplicate: true`, a lista concatenada perde os valores repetidos: só a primeira ocorrência de cada valor é mantida, incluindo repetições que já existiam dentro da lista armazenada ou dentro da lista da origem. Como a primeira ocorrência vence, o `whosFirst` também decide em que posição cada valor mantido fica.
+
+```typescript
+// `tags` armazenadas: ["a", "b"]; `tags` recebidas: ["a", "c"]
+{ tags: { strategy: "concat" } }; // ["a", "b", "a", "c"]
+{ tags: { strategy: "concat", deduplicate: true } }; // ["a", "b", "c"]
+{ tags: { strategy: "concat", whosFirst: "source", deduplicate: true } }; // ["a", "c", "b"]
+```
+
 O registro é buscado com o `select`/`relations` das options, então carregue as relations nas quais quer mesclar: sem elas não há com o que casar.
 
 ### Options dos métodos
@@ -225,7 +236,7 @@ A maioria dos métodos aceita um objeto de options como último argumento, com u
 | Tipo                                      | Campos                                                                                                         | Usado por                                                                                                                                                                                                             |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — os métodos de leitura, que também aplicam o `defaultOrdering` a menos que `order` seja passado.                                            |
-| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Métodos de um único registro que retornam uma `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., os métodos `*Returning` e os métodos de soft-delete de um registro.     |
+| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Métodos que retornam uma `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., os métodos `*Returning` e os métodos de soft-delete de um registro.                          |
 | `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`, `mergeConfig` | `merge`, `combine` — as mesmas options de busca do `MethodOptions`, mais `mergeConfig`.                                                                                                                               |
 | `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`, `adapterOptions`                                                                                  | Métodos que não retornam uma `Entity` moldada — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, os métodos numéricos `*Many` e os métodos de soft-delete em lote. |
 
@@ -308,8 +319,15 @@ Os quatro retornam a `Entity` atualizada e aceitam `SimpleMethodOptions<Entity, 
 Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna quantos registros foram afetados, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
+await productRepository.incrementMany("stock", 10, { category: "books" });
 await productRepository.multiplyMany("price", 1.1, {}); // todos os produtos ativos
+```
+
+Cada variante `*Many` também tem uma versão `*ManyReturning` (`incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning`) que retorna os registros atualizados (`Entity[]`) em vez de quantos foram afetados, aceitando `SimpleMethodOptions<Entity, OrmTypes>` como os métodos de registro único:
+
+```typescript
+await productRepository.incrementManyReturning("stock", 10, { category: "books" });
+await productRepository.multiplyManyReturning("price", 1.1, {}, { select: { id: true, price: true } });
 ```
 
 **Agregações** — calculadas sobre todos os registros que baterem num `where` (opcional):

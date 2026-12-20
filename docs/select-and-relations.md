@@ -39,15 +39,17 @@ const userWithAddress = await userRepository.get(id, {
 >     });
 >     ```
 >
-> - **Drizzle (`@vsrepo/drizzle-adapter` / `VSRepoDrizzleAdapter`, currently in alpha)** — `select` is converted to Drizzle's `columns` and `relations` to `with`. **If `select` is present, `relations` is ignored** (just like Prisma), but relation fields inside `select` itself are automatically moved into `with`:
+> - **MikroORM (`@vsrepo/mikro-orm-adapter` / `VSRepoMikroOrmAdapter`)** — `select` is converted to MikroORM's `fields` and `relations` to `populate`. **If `select` is present, `relations` is ignored** (just like Prisma). Relation fields inside `select` itself are what get loaded: a relation marked `true` brings all of its scalar fields, and a nested `select` brings only the selected ones:
+>
 >     ```typescript
->     // Drizzle: relations is ignored when select exists
+>     // MikroORM: relations is ignored when select exists
 >     await userRepository.get(id, {
->         select: { id: true, name: true, address: { city: true } }, // address goes into `with`
+>         select: { id: true, name: true, address: { city: true } }, // address is loaded with only `city`
 >         relations: { posts: true }, // ← ignored
 >     });
 >     ```
->     The details (such as how relations marked `true` inside `select` are recognized) and the known limitations are in the [`VSRepoDrizzleAdapter`](https://github.com/jaobrabo123/VSRepoDrizzleAdapter) documentation, which is the official reference. Since the adapter is still in alpha, this behavior may change.
+>
+>     MikroORM always brings the primary key, even when it isn't selected. The details are in the [`VSRepoMikroOrmAdapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter#select-and-relations) documentation, which is the official reference.
 >
 > Custom adapters may map `relations` differently — consult the adapter's documentation for the exact semantics.
 

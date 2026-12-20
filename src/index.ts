@@ -92,6 +92,8 @@ export type { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.ty
 export type { Class } from "./types/utils/class.type.js";
 export type { VSRepoAdapterConstructor } from "./types/vsrepo/vsrepo-adapter-constructor.type.js";
 export type { Between } from "./types/utils/between.type.js";
+export type { VSRepoEntityFields, VSRepoRelationField } from "./types/adapter/vsrepo-entity-fields.type.js";
+export type { VSRepoValidateDynamicMethods } from "./types/vsrepo/vsrepo-validate-dynamic-methods.type.js";
 
 // Internal features
 export { VSLogger } from "./internal/utils/vs-logger.util.js";

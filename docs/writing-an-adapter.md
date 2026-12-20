@@ -17,7 +17,7 @@ Before the contract itself, it's worth being clear about **what an adapter actua
 - resolves the primary key into a `VSRepoWhere<T>` (`{ id: "user-1" }`),
 - merges in the soft-delete filter implied by `@EnableSoftDelete`/`see`,
 - logs the operation at `DEBUG`,
-- and then calls **exactly one** method on your adapter, with the resolved `where` and options.
+- and then calls one method on your adapter, with the resolved `where` and options.
 
 Everything above is ORM-agnostic and shared by every adapter. What remains for you is the last step — and that is where most of the effort lives: turning a `VSRepoWhere<T>` plus an `AdapterMethodOptions<T>` into a real read or write against your database, and turning the result back into a `T`. Your adapter is the **only** code in the stack that knows your ORM exists.
 
@@ -32,19 +32,20 @@ The types you'll meet throughout the contract are all documented in [Utility typ
 
 ## The `VSRepoAdapter` contract
 
-The contract is the abstract class `VSRepoAdapter<T>`. Every instance method below is `abstract`, except the optional `getPkName()` at the end. The class also exposes the optional static `setGlobalConfig()` hook described below. This is an overview — the exact signatures and JSDoc for every method live in [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), which is the source of truth for the contract:
+The contract is the abstract class `VSRepoAdapter<T>`. This is an overview — the exact signatures and JSDoc for every method live in [`src/VSRepoAdapter.ts`](https://github.com/VSRepository/VSRepository/blob/main/src/VSRepoAdapter.ts), which is the source of truth for the contract:
 
-| Group                     | Methods                                                                                      | Role                                                                                                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Infrastructure            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`                                 | The ORM's native transaction, access to the ORM client, raw SQL execution (used by `query()`/`@QueryMethod`) and the placeholder syntax.                                    |
-| Reads                     | `findOne`, `findOneOrThrow`, `findMany`, `count`, `exists`                                   | Receive an already-resolved `VSRepoWhere<T>` and `AdapterMethodOptions<T>`. The `find*` methods also receive `order` and `pagination`.                                      |
-| Writes                    | `save`, `saveMany`, `create`, `createMany`, `createManyReturning`, `upsert`                  | Creation and upsert. `createMany`/`createManyReturning` accept `ignoreConflicts`.                                                                                           |
-| Updates and deletes       | `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning` | Variants that return the entity, a list, or just the number of affected records.                                                                                            |
-| Atomic                    | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` and their `*Many` variants           | Arithmetic update evaluated server-side against the row's current value, restricted to `NumericKeys<T>`. `*One` returns the entity, `*Many` the number of affected records. |
-| Aggregations              | `sum`, `average`, `min`, `max`                                                               | Return `number \| null` — `null` when no record matches the filter.                                                                                                         |
-| Optional (not `abstract`) | `getPkName?()`                                                                               | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                                              |
-| Optional static           | `setGlobalConfig?(config)`                                                                   | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                |
-| Optional static           | `execInTransaction?(db, fn, options?)`                                                       | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                         |
+| Group                     | Methods                                                                                                 | Role                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Infrastructure            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`                                            | The ORM's native transaction, access to the ORM client, raw SQL execution (used by `query()`/`@QueryMethod`) and the placeholder syntax.                                                                             |
+| Reads                     | `findOne`, `findOneOrThrow`, `findMany`, `count`, `exists`                                              | Receive an already-resolved `VSRepoWhere<T>` and `AdapterMethodOptions<T>`. The `find*` methods also receive `order` and `pagination`.                                                                               |
+| Writes                    | `save`, `saveMany`, `create`, `createMany`, `createManyReturning`, `upsert`                             | Creation and upsert. `createMany`/`createManyReturning` accept `ignoreConflicts`.                                                                                                                                    |
+| Updates and deletes       | `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning`            | Variants that return the entity, a list, or just the number of affected records.                                                                                                                                     |
+| Atomic                    | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` and their `*Many` and `*ManyReturning` variants | Arithmetic update evaluated server-side against the row's current value, restricted to `NumericKeys<T>`. `*One` returns the entity, `*Many` the number of affected records and `*ManyReturning` the updated records. |
+| Aggregations              | `sum`, `average`, `min`, `max`                                                                          | Return `number \| null` — `null` when no record matches the filter.                                                                                                                                                  |
+| Optional (not `abstract`) | `getPkName?()`                                                                                          | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                                                                                       |
+| Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`).                                                                                 |
+| Optional static           | `setGlobalConfig?(config)`                                                                              | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
+| Optional static           | `execInTransaction?(db, fn, options?)`                                                                  | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                                                                  |
 
 `AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
 
@@ -66,6 +67,22 @@ export type MyOrmTypes = {
 
 The optional `getPkName()` lets the adapter declare the entity's primary-key field to the repository. When instantiating a `VSRepository`, you can omit `pkName` from the constructor config and it will be read from `adapter.getPkName()`. If you omit it and the adapter doesn't implement `getPkName()`, the constructor throws a `VSRepoError`.
 
+The optional `getEntityFields()` returns the structure of the entity at runtime, which the core doesn't know (it only knows the entity's types). `VSRepository` calls it once, when it resolves the dynamic methods, to check that the fields in their names exist (see [Validating field names](./dynamic-methods.md#validating-field-names)). Because `validateDynamicMethods` is enabled by default, an adapter that doesn't implement it makes the repositories that have dynamic methods throw a `VSRepoError` that explains how to fix it. It returns a `VSRepoEntityFields`:
+
+```typescript
+type VSRepoRelationField = {
+    kind?: "to-one" | "to-many";
+    scalarFields?: () => readonly string[]; // lazy: avoids infinite recursion on circular relations
+};
+
+type VSRepoEntityFields = {
+    scalarFields: readonly string[]; // every non-relation field that can be filtered or ordered by
+    relations?: Readonly<Record<string, VSRepoRelationField>>;
+};
+```
+
+Only `scalarFields` is required. A validation never reports something it can't prove, so anything the adapter doesn't know can be left out: without `relations` ("unknown", which is different from `{}`) the relation checks are skipped, without `kind` the cardinality check (`Some`/`Every`/`None` need to-many, `With`/`Without` need to-one) is skipped, and without `scalarFields` the field after the modifier (`findByAddressWithCity`) isn't checked. Embedded objects are described as `"to-one"` relations.
+
 The optional static `setGlobalConfig(config)` hook is for defaults owned by the adapter implementation, such as a database client, schema or logging configuration. The core does not call this method automatically and does not interpret `config`; the adapter defines its shape and behavior. Call it on the adapter class before creating adapter instances:
 
 ```typescript
@@ -74,15 +91,41 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 
 This hook is separate from `VSRepository.setGlobalConfig()`, which configures repository behavior such as logging, soft-delete and merge defaults.
 
-If the adapter's constructor accepts its own configuration, override the type-only `configType`
-property with that configuration type:
+### The adapter's constructor
+
+The constructor of an adapter takes **two parameters**, in this order:
+
+1. **The ORM client**: the object the adapter talks to the database through — for example, the `PrismaClient` in the Prisma 7 adapter, or the `EntityManager` in the MikroORM adapter.
+2. **The adapter's configuration**: which model/entity this adapter instance handles, plus any adapter-specific option (log level, a primary-key name, ...). Its shape is defined by the adapter.
+
+Both official adapters follow it, and `VSRepository` receives the instance through the `adapter` option:
 
 ```typescript
-type MyOrmAdapterConfig = { client: MyOrmClient; schema?: string };
+// Prisma 7: the PrismaClient, then the config
+new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" });
+
+// MikroORM: the EntityManager, then the config
+new MikroOrmAdapter(orm.em, { entity: User });
+```
+
+Keeping the client apart from the configuration lets one client be shared by many adapters, one per model/entity, each with its own config. Override the type-only `configType` property with the type of the **second** parameter — the configuration, **not** the client:
+
+```typescript
+type MyOrmAdapterConfig = { model: string; schema?: string };
 
 class MyOrmAdapter<T> extends VSRepoAdapter<T> {
     declare configType?: MyOrmAdapterConfig;
+
+    constructor(
+        private readonly client: MyOrmClient, // 1st parameter: the ORM client
+        config: MyOrmAdapterConfig, // 2nd parameter: the adapter's configuration
+    ) {
+        super();
+        // validate the client and the config here
+    }
 }
+
+new MyOrmAdapter<User>(client, { model: "user" });
 ```
 
 The optional static `execInTransaction(db, fn, options)` hook is for ORMs that can open a
@@ -117,13 +160,11 @@ Two rules cover the method bodies:
     }
     ```
 
-For a full, working implementation, see the external [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) repo.
+For full, working implementations, see the external [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) and [`VSRepoMikroOrmAdapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter) repos.
 
 ## Relation persistence depends on the adapter
 
-The core doesn't know how to persist relations: a `save`/`create`/`update`/`upsert` with a relation field in the payload (for example, `{ name: "Ana", address: { city: "Recife" } }`) reaches the adapter exactly like that, and it's up to the adapter to decide how to turn it into ORM writes — nested `create`/`connectOrCreate`/`disconnect` in Prisma, inserts and updates performed imperatively in Drizzle, and so on.
-
-Adapters such as [`VSRepoPrisma7Adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) and [`VSRepoDrizzleAdapter`](https://github.com/jaobrabo123/VSRepoDrizzleAdapter) do this through a `relations` config on the constructor, which describes, for each relation field, its cardinality (`oto`/`otm`/`mto`/`mtm`), how to treat items that already exist or are missing from the payload (`restriction`), whether the relation accepts `null` (`nullable`), and the foreign-key columns involved. Note that this _write_ config is different from the `relations` passed in a method's options, which only controls eager loading on reads (see [`select` and `relations`](./select-and-relations.md)).
+The core doesn't know how to persist relations: a `save`/`create`/`update`/`upsert` with a relation field in the payload (for example, `{ name: "Ana", address: { city: "Recife" } }`) reaches the adapter exactly like that, and it's up to the adapter to decide how to turn it into ORM writes — nested `create`/`connectOrCreate`/`disconnect` in Prisma, writes through the Unit of Work in MikroORM (`em.create`/`em.assign` followed by `flush`, with cascading following the entity mapping), and so on.
 
 It is of great importance that your adapter implements something similar: without it, whoever uses the adapter has to persist every relation by hand, item by item, and loses much of what `VSRepository` gives them. It is **not mandatory** — an adapter that forwards the payload to the ORM without handling relations still fulfills the contract — but if you choose not to implement it, state that clearly in the adapter's documentation.
 
@@ -137,11 +178,12 @@ Take `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwee
 // Prisma 7 — `equals` survives, `between` expands, `ignoreCase` becomes a mode
 { name: { equals: "Ana", contains: "an", mode: "insensitive" }, age: { gte: 18, lte: 65 } }
 
-// Drizzle — `equals` becomes `eq`, the string filter becomes a wildcarded `ilike`
-{ name: { eq: "Ana", ilike: "%an%" }, age: { gte: 18, lte: 65 } }
+// MikroORM — operators get a `$` prefix, `between` expands, and `ignoreCase` becomes an extra
+// `lower(column) like lower('%an%')` condition, because there is no native case-insensitive `contains`
+{ name: { $eq: "Ana" }, age: { $gte: 18, $lte: 65 } }
 ```
 
-Same input, two different outputs, and neither is a pass-through: `between: [min, max]` has to become `gte: min, lte: max` in both, and `equals` only keeps its name in Prisma. Operators that already match your ORM's keys (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _can_ be forwarded untouched — the ones that don't, must be rewritten.
+Same input, two different outputs, and neither is a pass-through: `between: [min, max]` has to become `gte: min, lte: max` (`$gte`/`$lte` in MikroORM) in both, `equals` only keeps its name in Prisma, and `ignoreCase` is a built-in `mode` in Prisma but has to be emulated with `lower()` in MikroORM. Operators that already match your ORM's keys (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _can_ be forwarded untouched — the ones that don't, must be rewritten.
 
 ## Logging from your adapter
 

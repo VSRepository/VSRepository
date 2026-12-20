@@ -33,8 +33,7 @@ interface CteClause {
 }
 
 /**
- * Fluent, SQL-agnostic builder for hand-written `select` queries that are too specific (window functions,
- * CTEs, vendor-specific syntax, ...) for `VSQueryBuilder`.
+ * Fluent, SQL-agnostic builder for hand-written `select` queries.
  *
  * Nothing reaches the database until `execute()` is called. The builder is mutable: use `clone()` to
  * derive variations. Plain strings are inserted into the SQL as-is (like `VSql.raw`), so never pass

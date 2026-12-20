@@ -13,14 +13,14 @@
 
 🇧🇷 Você está lendo a versão em português. [🇺🇸 Read in English](./README.md)
 
-O VSRepository é uma **biblioteca de repository pattern agnóstica de ORM para TypeScript**. Inspirada no **Spring Data JPA**, ela fornece uma camada de abstração consistente, com suporte a **métodos de consulta derivados**, **query builders**, **soft-delete nativo** e outros recursos. Tudo isso por meio de **adapters**, permitindo que o VSRepository seja utilizado com diferentes ORMs.
+O VSRepository é uma **biblioteca de repository pattern agnóstica de ORM para TypeScript**. Inspirada no **Spring Data JPA**, ela fornece uma camada de abstração consistente, com suporte a **métodos de consulta derivados**, **query builders**, **soft-delete nativo**, **métodos de query SQL raw**, **operações atômicas e de agregação** e **transações nativas do ORM**. Tudo isso por meio de **adapters**, permitindo que o VSRepository seja utilizado com diferentes ORMs.
 
-O VSRepository permite criar repositories fortemente tipados com:
+O VSRepository permite criar repositories tipados com:
 
 - **Métodos base** automáticos: `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow`, `save`, `create`, `createMany`, `update`, `updateMany`, `upsert`, `patch`, `merge`, `combine`, `delete`, `deleteMany`, `remove`, `count`, `exists`, `has`, além de métodos atômicos (`increment`, ...) e de agregação (`sum`, ...)
 - **Soft-delete nativo** com `@EnableSoftDelete`: `softDelete`, `softRemove`, `softDeleteMany`, `restore`, `recover`, `restoreMany`
 - **Métodos dinâmicos** inferidos a partir do nome de um campo `declare` via o decorador `@DynamicMethod`: `findOneByEmail`, `findByStatusPaginated`, `updateById`
-- **Métodos de query SQL raw** através do decorador `@QueryMethod` (ignorando totalmente o engine de parsing por nome), fragmentos parametrizados `VSql` para chamadas pontuais de `query()`, e placeholders agnósticos `?1`, `?2` com `vsPlaceholders`
+- **Métodos de query SQL raw** através do decorador `@QueryMethod`, fragmentos parametrizados `VSql` para chamadas pontuais de `query()`, e placeholders agnósticos `?1`, `?2`
 - **`select`/`relations`** ad-hoc em cada chamada
 - Tipagem forte com **TypeScript** em toda a API do repositório
 - **Transações** nativas do ORM, compartilhadas entre repositories
@@ -46,24 +46,20 @@ npm i vsrepo@dev @vsrepo/prisma7-adapter@dev
 
 ```typescript
 // src/repositories/user.repository.ts
-import { VSRepository, DynamicMethod, EnableSoftDelete } from "vsrepo";
+import { VSRepository, DynamicMethod } from "vsrepo";
 import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
 import prisma from "../configs/db";
-import type { UserGetPayload } from "../../generated/prisma/models";
+import type { User } from "../../generated/prisma/client";
 
-type User = UserGetPayload<{ include: { address: true } }>;
-
-@EnableSoftDelete("deletedAt")
 class UserRepository extends VSRepository<User, string> {
     constructor() {
         super({
-            adapter: new Prisma7Adapter(prisma, { tableName: "user", pkName: "id" }),
-            defaultOrdering: { createdAt: "desc" },
+            adapter: new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" }),
         });
     }
 
     @DynamicMethod()
-    declare findByEmail: (email: string) => Promise<User[]>;
+    declare findByName: (name: string) => Promise<User[]>;
 
     @DynamicMethod()
     declare findOneByEmail: (email: string) => Promise<User | null>;
@@ -72,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 export default new UserRepository();
 ```
 
-> A API do core (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums e tipos) é importada do entry point único `vsrepo`. O adapter concreto vem de um pacote **separado** (`@vsrepo/*-adapter`). No Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter).
+> A API do core (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums e tipos) é importada do entry point único `vsrepo`. O adapter concreto vem de um pacote **separado** (`@vsrepo/*-adapter`). No Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) já publicado; no MikroORM 7, o [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter), também publicado.
 
 ### Usando o repository
 
@@ -87,7 +83,7 @@ const usuario = await userRepository.save({
 
 const encontrado = await userRepository.get(usuario.id);
 const todos = await userRepository.find();
-const porEmail = await userRepository.findByEmail("joao@email.com");
+const porNome = await userRepository.findByName("Joao");
 
 await userRepository.patch(usuario.id, { name: "Joao Pedro" });
 await userRepository.remove(usuario.id);
@@ -108,8 +104,8 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 | [`select` e `relations`](./docs/select-and-relations.pt-BR.md)           | Seleção de campos e carregamento de relações ad-hoc em qualquer chamada, e o `InferMethodReturn` para estreitar o tipo de retorno de acordo.                                    |
 | [Métodos dinâmicos](./docs/dynamic-methods.pt-BR.md)                     | Métodos no estilo `findByEmail`, resolvidos a partir de um nome de método `declare`d: prefixos, filtros de campo, operadores lógicos, filtros de relação, ordenação/paginação.  |
 | [Query methods (SQL raw)](./docs/query-methods.pt-BR.md)                 | SQL raw via `@QueryMethod`, fragmentos parametrizados `VSql` e os placeholders agnósticos `?1`/`?2` (`vsPlaceholders`).                                                         |
-| [Query builder](./docs/query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução, incluindo paginação, visibilidade de soft-delete e transações.                                 |
-| [Raw query builder](./docs/raw-query-builder.pt-BR.md)                   | A API fluente `createRawQueryBuilder()` para queries `SELECT` escritas à mão, específicas demais para o query builder — joins, subqueries, CTEs (`with`/`withRecursive`).       |
+| [Query builder](./docs/query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução.                                                                                                |
+| [Raw query builder](./docs/raw-query-builder.pt-BR.md)                   | A API fluente `createRawQueryBuilder()` para queries `SELECT` escritas à mão.                                                                                                   |
 | [Transações](./docs/transactions.pt-BR.md)                               | Rodando vários repositories na mesma transação nativa do ORM.                                                                                                                   |
 | [Integração com NestJS](./docs/nestjs.pt-BR.md)                          | O módulo `@vsrepo/nestjs`: registrar o adapter uma vez, injetar repositories, vários bancos e `@Transactional()`.                                                               |
 | [Tipos utilitários](./docs/utility-types.pt-BR.md)                       | Os tipos utilitários exportados (`InferMethodType`, `InferMethodReturn`, `KeysOfType`, ...) e onde cada um é usado.                                                             |
@@ -126,13 +122,12 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 
 O VSRepository é **agnóstico de ORM por design**: o pacote core (`vsrepo`) traz apenas a classe de repository, os decoradores, o engine de parsing de nomes, o tratamento de erros e o logging — nenhum adapter de produção. O suporte a ORM vive em pacotes `@vsrepo/*-adapter` separados e versionados de forma independente, então cada um pode acompanhar o ciclo de releases do seu próprio ORM.
 
-| Adapter                                | Status                                                                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                              |
-| Drizzle (`@vsrepo/drizzle-adapter`)    | 🔵 **Alpha** — `npm i @vsrepo/drizzle-adapter@alpha`. A API ainda pode mudar. [Repositório](https://github.com/jaobrabo123/VSRepoDrizzleAdapter).  |
-| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟠 **Em desenvolvimento** — ainda não publicado no npm. Feito sobre o MikroORM 7. [Código](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
-| Outros ORMs (Prisma 8, TypeORM, etc.)  | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                     |
-| Adapters customizados                  | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                      |
+| Adapter                                | Status                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prisma 7 (`@vsrepo/prisma7-adapter`)   | 🟢 **Lançado** — publicado no npm, com testes. [Código e docs](https://github.com/VSRepository/VSRepoPrisma7Adapter).                            |
+| MikroORM (`@vsrepo/mikro-orm-adapter`) | 🟢 **Lançado** — publicado no npm, com testes. Feito sobre o MikroORM 7. [Código e docs](https://github.com/VSRepository/VSRepoMikroOrmAdapter). |
+| Outros ORMs (Prisma 8, TypeORM, etc.)  | 🟡 **Planejados, ainda não publicados.** Escreva o seu enquanto isso — é totalmente suportado.                                                   |
+| Adapters customizados                  | 🟢 Totalmente suportados — implemente o `VSRepoAdapter` você mesmo, no seu projeto ou pacote.                                                    |
 
 O status completo e como instalar cada um: [Status dos adapters](./docs/adapters.pt-BR.md). Para publicar o seu, veja [Publicando o seu próprio adapter](./docs/writing-an-adapter.pt-BR.md#publicando-o-seu-próprio-adapter).
 
@@ -151,8 +146,8 @@ O status completo e como instalar cada um: [Status dos adapters](./docs/adapters
 }
 ```
 
-- `reflect-metadata` (já incluso como dependência, importado internamente — você não precisa importá-lo você mesmo)
-- Pelo menos um `VSRepoAdapter` funcional para o seu banco — no Prisma 7, instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) já publicado (veja [Status dos adapters](#status-dos-adapters))
+- `reflect-metadata` (peer dependency, importado internamente — você não precisa importá-lo você mesmo)
+- Pelo menos um `VSRepoAdapter` funcional para o seu banco — instale o [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) (Prisma 7) ou o [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter) (MikroORM 7), já publicados, ou escreva o seu (veja [Status dos adapters](#status-dos-adapters))
 
 ---
 
@@ -161,3 +156,4 @@ O status completo e como instalar cada um: [Status dos adapters](./docs/adapters
 Contribuições são bem-vindas — adapters, reports de bug e documentação. O core é agnóstico de ORM, então trabalho específico de ORM pertence ao seu próprio pacote de adapter; veja as regras de escopo antes de abrir um PR.
 
 - **[CONTRIBUTING.pt-BR.md](./CONTRIBUTING.pt-BR.md)** — como reportar um bug, pedir uma feature e enviar um pull request.
+- **[SECURITY.pt-BR.md](./SECURITY.pt-BR.md)** — como reportar uma vulnerabilidade em privado.

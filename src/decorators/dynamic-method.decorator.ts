@@ -13,7 +13,7 @@ import { VSRepoMethod } from "../types/vsrepo/vsrepo-method.type.js";
  * ```typescript
  * class UserRepository extends VSRepository<User, string> {
  *     *@DynamicMethod()
- *     declare findByEmail: (email: string) => Promise<User[]>;
+ *     declare findByName: (name: string) => Promise<User[]>;
  * }
  * ```
  *

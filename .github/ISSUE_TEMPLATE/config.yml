@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+    - name: Report a security vulnerability / Reportar uma vulnerabilidade
+      url: https://github.com/VSRepository/VSRepository/blob/main/SECURITY.md
+      about: Please do not open a public issue for vulnerabilities. Report them privately. / Não abra uma issue pública para vulnerabilidades.
+    - name: Documentation / Documentação
+      url: https://github.com/VSRepository/VSRepository/blob/main/docs/README.md
+      about: Guides for every feature, in English and Portuguese. / Guias de cada funcionalidade, em inglês e português.

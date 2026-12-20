@@ -8,9 +8,10 @@ import { NumericKeys } from "./types/utils/numeric-keys.type.js";
 import { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js";
 import { VSRepoTransactionOptions } from "./types/vsrepo/vsrepo-transaction-options.type.js";
 import { VSRepoWhere } from "./types/vsrepo/vsrepo-where.type.js";
+import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 
 /**
- * Contract implemented by ORM-specific adapters (e.g. Prisma, Drizzle). `VSRepository` never talks
+ * Contract implemented by ORM-specific adapters (e.g. Prisma, MikroORM). `VSRepository` never talks
  * to the ORM directly: it resolves `where` and options, then delegates every operation to these methods.
  *
  * @publicApi
@@ -170,6 +171,14 @@ export abstract class VSRepoAdapter<T = any> {
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
 
+    /** Same as `incrementMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract incrementManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
+
     /** Same as `decrementOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract decrementMany<K extends NumericKeys<T>>(
         field: K,
@@ -177,6 +186,14 @@ export abstract class VSRepoAdapter<T = any> {
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
+
+    /** Same as `decrementMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract decrementManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
 
     /** Same as `multiplyOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract multiplyMany<K extends NumericKeys<T>>(
@@ -186,6 +203,14 @@ export abstract class VSRepoAdapter<T = any> {
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
 
+    /** Same as `multiplyMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract multiplyManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
+
     /** Same as `divideOne`, for every record matching `where`. Returns the count of affected rows. */
     public abstract divideMany<K extends NumericKeys<T>>(
         field: K,
@@ -193,6 +218,14 @@ export abstract class VSRepoAdapter<T = any> {
         where: VSRepoWhere<T>,
         options?: RestrictAdapterMethodOptions<T>,
     ): Promise<number>;
+
+    /** Same as `divideMany`, but returns the updated records instead of the count of affected rows. */
+    public abstract divideManyReturning<K extends NumericKeys<T>>(
+        field: K,
+        value: NonNullable<UnwrapReference<T[K]>>,
+        where: VSRepoWhere<T>,
+        options?: SimpleAdapterMethodOptions<T>,
+    ): Promise<T[]>;
 
     /** Returns the sum of `field` across the records matching `where`, or `null` if none match. */
     public abstract sum(
@@ -224,6 +257,16 @@ export abstract class VSRepoAdapter<T = any> {
 
     /** Optional. Returns the primary key name, so users don't have to set `pkName` in the `VSRepository` config. */
     public getPkName?(): string;
+
+    /**
+     * Optional. Returns the scalar fields and the relations of the entity, which is what lets `VSRepository`
+     * validate the field names of dynamic methods (including the `OrderBy` of the name) when it resolves them,
+     * instead of failing on the first call. Adapters that don't implement it can't be used with
+     * `validateDynamicMethods` enabled.
+     *
+     * It is called once per repository, when its dynamic methods are resolved.
+     */
+    public getEntityFields?(): VSRepoEntityFields;
 
     /**
      * Returns the placeholder the database/driver expects for the parameter at `index` (0-based position

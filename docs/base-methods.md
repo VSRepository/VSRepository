@@ -10,17 +10,16 @@
 
 `VSRepoConfig<Entity, PKType>`, passed to `super(...)` inside your repository's constructor:
 
-| Option               | Type                         | Description                                                                                                                                                                                                                                                                                                                                           |
-| -------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adapter`            | `VSRepoAdapter<Entity>`      | **Required.** The adapter instance that translates repository calls into calls against the underlying ORM/database.                                                                                                                                                                                                                                   |
-| `pkName`             | `KeysOfType<Entity, PKType>` | Optional. Name of the field that represents the entity's primary key. When omitted, the repository falls back to the adapter's `getPkName()`. If the adapter does not implement it either, the constructor throws a `VSRepoError`.                                                                                                                    |
-| `defaultOrdering`    | `Ordering<Entity>`           | Optional. Default ordering applied automatically to queries that accept `order`, unless overridden per call.                                                                                                                                                                                                                                          |
-| `logLevel`           | `VSLogLevel`                 | Optional. Minimum severity printed by the internal logger. Defaults to `VSLogLevel.WARN`; use `VSLogLevel.NONE` to disable logging completely.                                                                                                                                                                                                        |
-| `lazyDynamicMethods` | `boolean`                    | Optional. Defaults to `false`. When `true`, postpones resolving `@DynamicMethod`/`@QueryMethod` methods — the repository itself must call `resolveDynamicMethods()` manually later. See [Lazily resolving dynamic methods](./dynamic-methods.md#lazily-resolving-dynamic-methods).                                                                    |
-| `vsPlaceholders`     | `boolean`                    | Optional. Defaults to `true`. Raw SQL strings passed to `query()` and `@QueryMethod` use VSRepository's own placeholders (`?1`, `?2`, ...) instead of your adapter's native syntax. Pass `false` to write the native syntax instead. See [Agnostic placeholders with `vsPlaceholders`](./query-methods.md#agnostic-placeholders-with-vsplaceholders). |
-| `mergeConfig`        | `MergeConfig<Entity>`        | Optional. Default configuration used by `merge()`/`combine()`, merged over the global one; a call can override parts of it with `options.mergeConfig`. See [Merging records with `merge`](#merging-records-with-merge).                                                                                                                               |
-
-Soft-delete is no longer a constructor option — it's enabled with the [`@EnableSoftDelete`](#soft-delete) decorator.
+| Option                   | Type                         | Description                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adapter`                | `VSRepoAdapter<Entity>`      | **Required.** The adapter instance that translates repository calls into calls against the underlying ORM/database.                                                                                                                                                                                                                                   |
+| `pkName`                 | `KeysOfType<Entity, PKType>` | Optional. Name of the field that represents the entity's primary key. When omitted, the repository falls back to the adapter's `getPkName()`. If the adapter does not implement it either, the constructor throws a `VSRepoError`.                                                                                                                    |
+| `defaultOrdering`        | `Ordering<Entity>`           | Optional. Default ordering applied automatically to queries that accept `order`, unless overridden per call.                                                                                                                                                                                                                                          |
+| `logLevel`               | `VSLogLevel`                 | Optional. Minimum severity printed by the internal logger. Defaults to `VSLogLevel.WARN`; use `VSLogLevel.NONE` to disable logging completely.                                                                                                                                                                                                        |
+| `lazyDynamicMethods`     | `boolean`                    | Optional. Defaults to `false`. When `true`, postpones resolving `@DynamicMethod`/`@QueryMethod` methods — the repository itself must call `resolveDynamicMethods()` manually later. See [Lazily resolving dynamic methods](./dynamic-methods.md#lazily-resolving-dynamic-methods).                                                                    |
+| `vsPlaceholders`         | `boolean`                    | Optional. Defaults to `true`. Raw SQL strings passed to `query()` and `@QueryMethod` use VSRepository's own placeholders (`?1`, `?2`, ...) instead of your adapter's native syntax. Pass `false` to write the native syntax instead. See [Agnostic placeholders with `vsPlaceholders`](./query-methods.md#agnostic-placeholders-with-vsplaceholders). |
+| `validateDynamicMethods` | `boolean \| "warn"`          | Optional. Defaults to `true`. Validates the field names of dynamic methods against the entity (via the adapter's `getEntityFields()`) when they are resolved: `true` throws listing every problem, `"warn"` only logs them and `false` disables it. See [Validating field names](./dynamic-methods.md#validating-field-names).                        |
+| `mergeConfig`            | `MergeConfig<Entity>`        | Optional. Default configuration used by `merge()`/`combine()`, merged over the global one; a call can override parts of it with `options.mergeConfig`. See [Merging records with `merge`](#merging-records-with-merge).                                                                                                                               |
 
 ### Global configuration
 
@@ -31,18 +30,20 @@ VSRepository.setGlobalConfig({
     logLevel: VSLogLevel.INFO,
     softDeleteField: "deletedAt",
     vsPlaceholders: true,
+    validateDynamicMethods: true,
     lazyDynamicMethods: false,
     mergeConfig: { nullBehavior: "ignore" },
 });
 ```
 
-| Field                | Description                                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `softDeleteField`    | Soft-delete field used by `@EnableSoftDelete()` when it doesn't specify one itself.                                                                                                        |
-| `logLevel`           | Default for the `logLevel` option.                                                                                                                                                         |
-| `lazyDynamicMethods` | Default for the `lazyDynamicMethods` option.                                                                                                                                               |
-| `vsPlaceholders`     | Default for the `vsPlaceholders` option.                                                                                                                                                   |
-| `mergeConfig`        | Default `undefinedBehavior` and `nullBehavior` for `merge()`/`combine()`. Repository and call configs are merged over it, see [Merging records with `merge`](#merging-records-with-merge). |
+| Field                    | Description                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `softDeleteField`        | Soft-delete field used by `@EnableSoftDelete()` when it doesn't specify one itself.                                                                                                        |
+| `logLevel`               | Default for the `logLevel` option.                                                                                                                                                         |
+| `lazyDynamicMethods`     | Default for the `lazyDynamicMethods` option.                                                                                                                                               |
+| `vsPlaceholders`         | Default for the `vsPlaceholders` option.                                                                                                                                                   |
+| `validateDynamicMethods` | Default for the `validateDynamicMethods` option.                                                                                                                                           |
+| `mergeConfig`            | Default `undefinedBehavior` and `nullBehavior` for `merge()`/`combine()`. Repository and call configs are merged over it, see [Merging records with `merge`](#merging-records-with-merge). |
 
 ---
 
@@ -91,17 +92,18 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 
 **Numeric operations** — see [Atomic and aggregate methods](#atomic-and-aggregate-methods)
 
-| Method                                                                                              | Description                                                                                 |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `increment(field, value, where, options?)`                                                          | Atomically adds `value` to a numeric field of the record matching `where`.                  |
-| `decrement(field, value, where, options?)`                                                          | Atomically subtracts `value` from a numeric field.                                          |
-| `multiply(field, value, where, options?)`                                                           | Atomically multiplies a numeric field by `value`.                                           |
-| `divide(field, value, where, options?)`                                                             | Atomically divides a numeric field by `value`.                                              |
-| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)` | Same as above, for every record matching `where`, returning how many records were affected. |
-| `sum(field, where?, options?)`                                                                      | Sums a numeric field across every matching record; `null` if none match.                    |
-| `average(field, where?, options?)`                                                                  | Arithmetic mean of a numeric field; `null` if none match.                                   |
-| `min(field, where?, options?)`                                                                      | Minimum value of a numeric field; `null` if none match.                                     |
-| `max(field, where?, options?)`                                                                      | Maximum value of a numeric field; `null` if none match.                                     |
+| Method                                                                                                                                  | Description                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `increment(field, value, where, options?)`                                                                                              | Atomically adds `value` to a numeric field of the record matching `where`.                  |
+| `decrement(field, value, where, options?)`                                                                                              | Atomically subtracts `value` from a numeric field.                                          |
+| `multiply(field, value, where, options?)`                                                                                               | Atomically multiplies a numeric field by `value`.                                           |
+| `divide(field, value, where, options?)`                                                                                                 | Atomically divides a numeric field by `value`.                                              |
+| `incrementMany` / `decrementMany` / `multiplyMany` / `divideMany` `(field, value, where, options?)`                                     | Same as above, for every record matching `where`, returning how many records were affected. |
+| `incrementManyReturning` / `decrementManyReturning` / `multiplyManyReturning` / `divideManyReturning` `(field, value, where, options?)` | Same as the `*Many` methods, but return the updated records.                                |
+| `sum(field, where?, options?)`                                                                                                          | Sums a numeric field across every matching record; `null` if none match.                    |
+| `average(field, where?, options?)`                                                                                                      | Arithmetic mean of a numeric field; `null` if none match.                                   |
+| `min(field, where?, options?)`                                                                                                          | Minimum value of a numeric field; `null` if none match.                                     |
+| `max(field, where?, options?)`                                                                                                          | Maximum value of a numeric field; `null` if none match.                                     |
 
 **Infrastructure**
 
@@ -112,7 +114,7 @@ Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoW
 | `getAdapter()`               | Returns the adapter, optionally typed as a specific adapter class (`getAdapter<MyAdapter>()`).                                                                                                       |
 | `query<T>(query, options?)`  | Executes a raw SQL statement directly against the database — accepts a plain string or a `VSql` fragment. See [Ad-hoc raw queries with `query()`](./query-methods.md#ad-hoc-raw-queries-with-query). |
 | `createQueryBuilder(db?)`    | Creates a fluent [query builder](./query-builder.md#query-builder) for queries assembled at runtime.                                                                                                 |
-| `createRawQueryBuilder(db?)` | Creates a fluent [raw query builder](./raw-query-builder.md#raw-query-builder) for hand-written `SELECT` queries too SQL-specific for the query builder — joins, subqueries, CTEs.                   |
+| `createRawQueryBuilder(db?)` | Creates a fluent [raw query builder](./raw-query-builder.md#raw-query-builder) for hand-written `SELECT` queries.                                                                                    |
 
 ```typescript
 const active = await userRepository.find({ active: true }, { order: { name: "asc" }, pagination: { limit: 20 } });
@@ -189,16 +191,16 @@ await userRepository.merge({ id: "1" }, obj, { mergeConfig: { undefinedBehavior:
 
 Each entry of `fields` picks a `strategy`. Only the strategies that fit the field's type are accepted:
 
-| Strategy  | Field type        | Behavior                                                                                                                                                                                                                                                                                                                                                      | Extra options                                                                    |
-| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `to-one`  | Nested entity     | Merges the source object **recursively** into the stored one instead of replacing it.                                                                                                                                                                                                                                                                         | `fields` — strategies for the nested entity (default: none).                     |
-| `to-many` | Array of entities | Matches the items of both lists by `pk`: matched items are merged recursively, items only in the stored list are kept and items only in the source list are appended. Items without a `pk` value can't be matched: the stored ones are kept and the source ones are appended.                                                                                 | `pk` (**required**); `fields` — strategies for each item (default: none).        |
-| `concat`  | Array of scalars  | Concatenates the stored and the source lists, without removing duplicates.                                                                                                                                                                                                                                                                                    | `whosFirst`: `"target"` (stored items first) or `"source"`. Default: `"target"`. |
-| `custom`  | Any field         | Stores what `customFn(target, source)` returns. It's only called when the source value isn't `null` or `undefined` (those follow `nullBehavior`/`undefinedBehavior`), and `target` may be `undefined`. `source` is typed as a `DeepPartial` of the field. It's also the only strategy accepted by `CollectionLike` and `ReferenceLike` fields (ORM wrappers). | `customFn` (**required**).                                                       |
+| Strategy  | Field type        | Behavior                                                                                                                                                                                                                                                                                                                                                      | Extra options                                                                                                                |
+| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `to-one`  | Nested entity     | Merges the source object into the stored one instead of replacing it.                                                                                                                                                                                                                                                                                         | `fields` — strategies for the nested entity (default: none).                                                                 |
+| `to-many` | Array of entities | Matches the items of both lists by `pk`: matched items are merged, items only in the stored list are kept and items only in the source list are appended. Items without a `pk` value can't be matched: the stored ones are kept and the source ones are appended.                                                                                             | `pk` (**required**); `fields` — strategies for each item (default: none).                                                    |
+| `concat`  | Array of scalars  | Concatenates the stored and the source lists. Repeated values can be dropped with `deduplicate`.                                                                                                                                                                                                                                                              | `whosFirst`: `"target"` (stored items first) or `"source"`. Default: `"target"`. `deduplicate`: `boolean`. Default: `false`. |
+| `custom`  | Any field         | Stores what `customFn(target, source)` returns. It's only called when the source value isn't `null` or `undefined` (those follow `nullBehavior`/`undefinedBehavior`), and `target` may be `undefined`. `source` is typed as a `DeepPartial` of the field. It's also the only strategy accepted by `CollectionLike` and `ReferenceLike` fields (ORM wrappers). | `customFn` (**required**).                                                                                                   |
 
 ```typescript
 const user = await userRepository.merge(
-    { id: "1" },
+    { id: 1 },
     { name: "Maria", tags: ["admin"], address: { city: "Recife" }, posts: [{ id: 2, title: "Edited" }] },
     {
         relations: { address: true, posts: true },
@@ -216,6 +218,15 @@ const user = await userRepository.merge(
 if (user) await userRepository.save(user);
 ```
 
+By default, `concat` keeps every value, repeated ones included. With `deduplicate: true`, the concatenated list is stripped of repeated values: only the first occurrence of each value is kept, including repeats that were already inside the stored list or inside the source list. Because the first occurrence wins, `whosFirst` also decides where each kept value ends up.
+
+```typescript
+// stored `tags`: ["a", "b"]; incoming `tags`: ["a", "c"]
+{ tags: { strategy: "concat" } }; // ["a", "b", "a", "c"]
+{ tags: { strategy: "concat", deduplicate: true } }; // ["a", "b", "c"]
+{ tags: { strategy: "concat", whosFirst: "source", deduplicate: true } }; // ["a", "c", "b"]
+```
+
 The record is fetched with the `select`/`relations` from the options, so load the relations you want to merge into: without them there is nothing to match against.
 
 ### Method options
@@ -225,7 +236,7 @@ Most methods accept an options object as their last argument, with a shape that 
 | Type                                      | Fields                                                                                                         | Used by                                                                                                                                                                                                          |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — the read methods, which also apply `defaultOrdering` unless `order` is passed.                                                        |
-| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Single-record methods that return an `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., the `*Returning` methods and the soft-delete single-record methods.         |
+| `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Methods that return an `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., the `*Returning` methods and the soft-delete single-record methods.                       |
 | `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`, `mergeConfig` | `merge`, `combine` — the same fetch options as `MethodOptions`, plus `mergeConfig`.                                                                                                                              |
 | `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`, `adapterOptions`                                                                                  | Methods that don't return a shaped `Entity` — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, the `*Many` numeric methods and the soft-delete batch methods. |
 
@@ -308,8 +319,15 @@ All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, Orm
 Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns how many records were affected, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
 
 ```typescript
-await productRepository.incrementMany("stock", 10, { category: "books" }); // 42
+await productRepository.incrementMany("stock", 10, { category: "books" });
 await productRepository.multiplyMany("price", 1.1, {}); // every active product
+```
+
+Each `*Many` variant also has a `*ManyReturning` counterpart (`incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning`) that returns the updated records (`Entity[]`) instead of how many were affected, accepting `SimpleMethodOptions<Entity, OrmTypes>` like the single-record methods:
+
+```typescript
+await productRepository.incrementManyReturning("stock", 10, { category: "books" });
+await productRepository.multiplyManyReturning("price", 1.1, {}, { select: { id: true, price: true } });
 ```
 
 **Aggregates** — computed across every record matching an (optional) `where`:

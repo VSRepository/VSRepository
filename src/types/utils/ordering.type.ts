@@ -3,8 +3,7 @@ import { UnwrapReference } from "./field-kind.type.js";
 import { Primitive } from "./primitive.type.js";
 
 /**
- * Sort direction accepted by `Ordering`. Case-insensitive: both the
- * lowercase (`"asc"`/`"desc"`) and uppercase (`"ASC"`/`"DESC"`) forms are valid.
+ * Sort direction accepted by `Ordering`.
  *
  * @publicApi
  */
