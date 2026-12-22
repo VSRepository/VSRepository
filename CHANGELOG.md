@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `detachDbClient?(db)` optional static hook in the `VSRepoAdapter` contract (and in `VSRepoAdapterConstructor`), for ORMs that propagate the active transaction through the async context, like MikroORM, where `getDbClient()` returns `em.getContext()` (the active transaction) and so no client outside of it is available while one is open. It returns a client that takes part in no transaction, on which `execInTransaction()` opens a new, independent one. `@vsrepo/nestjs` uses it for the `REQUIRES_NEW` and `NOT_SUPPORTED` propagations; ORMs without such a context, like Prisma, don't need it
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Hook estático opcional `detachDbClient?(db)` no contrato `VSRepoAdapter` (e no `VSRepoAdapterConstructor`), para ORMs que propagam a transação ativa pelo contexto assíncrono, como o MikroORM, em que o `getDbClient()` retorna o `em.getContext()` (a transação ativa) e por isso não há client fora dela enquanto uma está aberta. Ele retorna um client que não participa de nenhuma transação, no qual o `execInTransaction()` abre uma nova e independente. O `@vsrepo/nestjs` o usa nas propagations `REQUIRES_NEW` e `NOT_SUPPORTED`; ORMs sem esse contexto, como o Prisma, não precisam dele
+
+---
+
 ## [3.0.0-dev.11] - 2026-12-20
 
 ### Added
