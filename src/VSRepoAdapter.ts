@@ -42,6 +42,25 @@ export abstract class VSRepoAdapter<T = any> {
     ): Promise<R>;
 
     /**
+     * Returns a database client that works outside of any active transaction, derived from `db` (the root
+     * client or a transaction client).
+     *
+     * It is meant for ORMs with an implicit transaction context (e.g. MikroORM, whose `EntityManager`
+     * resolves to the active transaction of the async context), where the root client keeps resolving to the
+     * active transaction while one is open. `@vsrepo/nestjs` uses it to open an independent transaction
+     * (the `REQUIRES_NEW` propagation) and to run code outside of the active one
+     * (`NOT_SUPPORTED`). Adapters of ORMs without such a context (e.g. Prisma, whose root client is always
+     * outside of any transaction) don't need it: `@vsrepo/nestjs` uses `db` itself when it's missing.
+     *
+     * The returned client must not take part in any transaction, must use a connection of its own when it
+     * runs a query, and must not see uncommitted changes of the active transaction. `execInTransaction()`
+     * receiving it must open a new, independent transaction.
+     *
+     * @param db The root database client or a transaction client.
+     */
+    static detachDbClient?(db: any): any;
+
+    /**
      * Optional type-only property for the adapter constructor configuration.
      *
      * Adapter implementations should override this property with their constructor configuration type.

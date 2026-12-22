@@ -46,6 +46,7 @@ The contract is the abstract class `VSRepoAdapter<T>`. This is an overview — t
 | Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`).                                                                                 |
 | Optional static           | `setGlobalConfig?(config)`                                                                              | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
 | Optional static           | `execInTransaction?(db, fn, options?)`                                                                  | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                                                                  |
+| Optional static           | `detachDbClient?(db)`                                                                                   | Returns a client outside of any active transaction, for ORMs with an implicit transaction context. See below.                                                                                                        |
 
 `AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
 
@@ -134,6 +135,17 @@ operation; otherwise, the adapter does not need to implement it. If `db` is alre
 transaction, the hook must open a **nested** transaction (a save point) inside it instead, rolling
 back only the save point if `fn` throws. Its `options` are the `VSRepoTransactionOptions` without
 `db`, since `db` is already the first argument.
+
+The optional static `detachDbClient(db)` hook returns a database client that works outside of any
+active transaction, derived from `db` (the root client or a transaction client). It is meant for ORMs
+with an implicit transaction context, like MikroORM, where the root client keeps resolving to the
+active transaction while one is open (`em.getContext()` returns the transaction of the async context).
+`@vsrepo/nestjs` uses it to open an independent transaction (the `REQUIRES_NEW` propagation) and to run
+code outside of the active one (`NOT_SUPPORTED`). Adapters of ORMs without such a context, like Prisma,
+don't need it: `@vsrepo/nestjs` uses the root client itself when it's missing. The returned client must
+not take part in any transaction, must use a connection of its own when it runs a query, and must not
+see uncommitted changes of the active transaction. `execInTransaction()` receiving it must open a new,
+independent transaction.
 
 `runInTransaction(fn, options)` receives the `VSRepoTransactionOptions` untouched, including `options.db`: when it is set, open the transaction on that client instead of the adapter's own, and when it is an existing transaction, create a nested transaction (a save point) inside it, rolling back only the save point if `fn` throws. The core never fills `db` in, so it is `undefined` when the caller didn't pass it.
 
