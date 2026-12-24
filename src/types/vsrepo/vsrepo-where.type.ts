@@ -72,17 +72,17 @@ export type VSRepoWherePlain<T> = {
         : FieldKind<T[P]> extends "to-many"
           ? {
                 /** Matches records where at least one related record matches the given filter. */
-                _some?: VSRepoWherePlain<FieldType<T[P]>>;
+                _some?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records where every related record matches the given filter. */
-                _every?: VSRepoWherePlain<FieldType<T[P]>>;
+                _every?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records where no related record matches the given filter. */
-                _none?: VSRepoWherePlain<FieldType<T[P]>>;
+                _none?: VSRepoWhere<FieldType<T[P]>>;
             }
           : {
                 /** Matches records whose related record matches the given filter. */
-                _with?: VSRepoWherePlain<FieldType<T[P]>>;
+                _with?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records whose related record does not match the given filter. */
-                _without?: VSRepoWherePlain<FieldType<T[P]>>;
+                _without?: VSRepoWhere<FieldType<T[P]>>;
             };
 };
 

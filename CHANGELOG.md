@@ -6,6 +6,28 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `AND`, `OR` and `NOT` inside the relation filters (`_some`, `_every`, `_none`, `_with` and `_without`) of `VSRepoWhere`, at any depth. **For adapters:** the filter of a relation operator is now a whole `VSRepoWhere`, so it has to be translated recursively, like the top level
+
+### Documentation
+
+- Logical operators inside relation filters in the "Writing your own adapter" guide
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- `AND`, `OR` e `NOT` dentro dos filtros de relação (`_some`, `_every`, `_none`, `_with` e `_without`) do `VSRepoWhere`, em qualquer profundidade. **Para adapters:** o filtro de um operador de relação agora é um `VSRepoWhere` completo, então precisa ser traduzido recursivamente, como o nível principal
+
+### Documentação
+
+- Operadores lógicos dentro dos filtros de relação no guia "Escrevendo seu próprio adapter"
+
+---
+
 ## [3.0.0-dev.13] - 2026-12-24
 
 ### Added

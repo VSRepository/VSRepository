@@ -228,6 +228,8 @@ Take `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwee
 
 Same input, two different outputs, and neither is a pass-through: `between: [min, max]` has to become `gte: min, lte: max` (`$gte`/`$lte` in MikroORM) in both, `equals` only keeps its name in Prisma, and `ignoreCase` is a built-in `mode` in Prisma but has to be emulated with `lower()` in MikroORM. Operators that already match your ORM's keys (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _can_ be forwarded untouched — the ones that don't, must be rewritten.
 
+The logical operators (`AND`/`OR`/`NOT`) and the relation operators (`_some`/`_every`/`_none`/`_with`/`_without`) can be nested in each other at any depth, as in `{ posts: { _every: { OR: [{ published: true }, { author: { _with: { name: "Ana" } } }] } } }`. The filter of a relation operator is a whole `VSRepoWhere`, so translate it with the same recursive function you use for the top level.
+
 ## Logging from your adapter
 
 `vsrepo` exports the same `VSLogger` class the core uses internally, so your adapter can log in the same format/style (timestamps, colored level labels) instead of rolling its own:
