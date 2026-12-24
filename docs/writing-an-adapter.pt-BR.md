@@ -121,6 +121,8 @@ Esse hook é separado do `VSRepository.setGlobalConfig()`, que configura o compo
 
 O `contextName` é o contexto ao qual a configuração se aplica; sem ele, ela vale para o contexto padrão. Um adapter que suporta contextos também deve implementar o `getContextName()` opcional, que retorna o contexto com que a instância foi configurada: o `VSRepository` o usa quando a própria config não tem um `contextName` (veja [Contextos](./base-methods.pt-BR.md#contextos)).
 
+Ele também deve aceitar o contexto como um campo `contextName` na config do [construtor](#o-construtor-do-adapter), exatamente com esse nome: o `forFeature()` do `@vsrepo/nestjs` cria os adapters com `new Adapter(dbClient, { ...config, contextName })`. O construtor o usa para escolher a configuração global do contexto, e o `getContextName()` o retorna. O `contextName` é `undefined` no contexto padrão.
+
 ### O construtor do adapter
 
 O construtor de um adapter recebe **dois parâmetros**, nesta ordem:

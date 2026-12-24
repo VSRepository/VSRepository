@@ -121,6 +121,8 @@ This hook is separate from `VSRepository.setGlobalConfig()`, which configures re
 
 `contextName` is the context the configuration applies to; without it, it applies to the default one. An adapter that supports contexts should also implement the optional `getContextName()`, which returns the context the instance was configured with: `VSRepository` uses it when its own config doesn't have a `contextName` (see [Contexts](./base-methods.md#contexts)).
 
+It must also accept the context as a `contextName` field in the config of its [constructor](#the-adapters-constructor), with exactly that name: `forFeature()` of `@vsrepo/nestjs` creates the adapters with `new Adapter(dbClient, { ...config, contextName })`. The constructor uses it to pick the global configuration of the context, and `getContextName()` returns it. `contextName` is `undefined` in the default context.
+
 ### The adapter's constructor
 
 The constructor of an adapter takes **two parameters**, in this order:
