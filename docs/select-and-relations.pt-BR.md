@@ -55,7 +55,7 @@ const usuarioComEndereco = await userRepository.get(id, {
 
 ## Filtrando, ordenando e paginando relations com `relationsOptions`
 
-`select` e `relations` decidem **quais** relações são carregadas. `relationsOptions` decide **quais registros** dessas relações voltam: filtrados com `where`, ordenados com `order` e paginados com `pagination`, usando os mesmos formatos do nível principal da chamada.
+`select` e `relations` decidem **quais** relações são carregadas. `relationsOptions` decide **quais registros** dessas relações voltam: filtrados com `where` e `see`, ordenados com `order` e paginados com `pagination`, usando os mesmos formatos do nível principal da chamada.
 
 ```typescript
 const usuario = await userRepository.get(id, {
@@ -73,14 +73,15 @@ const usuario = await userRepository.get(id, {
 
 Cada chave de `relationsOptions` é um campo de relação da entidade, e as chaves aceitas dependem do tipo da relação:
 
-| Relação                                                             | Chaves aceitas                                      |
-| ------------------------------------------------------------------- | --------------------------------------------------- |
-| To-many (`one-to-many`, `many-to-many`)                             | `where`, `order`, `pagination` e `relationsOptions` |
-| To-one que pode ser `null`/`undefined` (`profile: Profile \| null`) | `where` e `relationsOptions`                        |
-| To-one obrigatória (`author: User`)                                 | `relationsOptions`                                  |
+| Relação                                                             | Chaves aceitas                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| To-many (`one-to-many`, `many-to-many`)                             | `where`, `see`, `order`, `pagination` e `relationsOptions` |
+| To-one que pode ser `null`/`undefined` (`profile: Profile \| null`) | `where`, `see` e `relationsOptions`                        |
+| To-one obrigatória (`author: User`)                                 | `relationsOptions`                                         |
 
 - O `relationsOptions` aninhado tem o mesmo formato um nível abaixo, para as relações da relação (`posts.comments` no exemplo acima).
 - `where` filtra os registros **carregados**, não os pais: `{ posts: { where: { published: true } } }` ainda retorna todos os usuários, cada um apenas com seus posts publicados. Para filtrar os usuários pelos seus posts, use os operadores `_some`/`_every`/`_none` no `where` principal (veja os [filtros por relações](./dynamic-methods.pt-BR.md#filtros-de-relação)). Os dois podem ser combinados.
+- `see` é a visibilidade de soft-delete dos registros relacionados (`"active"`, `"removed"` ou `"all"`), somada ao `where`. Quando omitido, vem do `relationsConfig` do repository, ou é `"all"`. O `see` da própria chamada não afeta as relações. Veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas).
 - `pagination` vale **por registro pai**: `limit: 10` traz até 10 posts de cada usuário, não 10 posts no total.
 - Funciona igual para relações carregadas via `relations` e via `select`.
 - Ele só configura uma relação, não a carrega: uma entrada para uma relação que não está em `select`/`relations` não tem efeito.

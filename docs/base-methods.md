@@ -10,16 +10,19 @@
 
 `VSRepoConfig<Entity, PKType>`, passed to `super(...)` inside your repository's constructor:
 
-| Option                   | Type                         | Description                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adapter`                | `VSRepoAdapter<Entity>`      | **Required.** The adapter instance that translates repository calls into calls against the underlying ORM/database.                                                                                                                                                                                                                                                                                                  |
-| `pkName`                 | `KeysOfType<Entity, PKType>` | Optional. Name of the field that represents the entity's primary key. When omitted, the repository falls back to the adapter's `getPkName()`. If the adapter does not implement it either, the constructor throws a `VSRepoError`.                                                                                                                                                                                   |
-| `defaultOrdering`        | `Ordering<Entity>`           | Optional. Default ordering applied automatically to queries that accept `order`, unless overridden per call.                                                                                                                                                                                                                                                                                                         |
-| `logLevel`               | `VSLogLevel`                 | Optional. Minimum severity printed by the internal logger. Defaults to `VSLogLevel.WARN`; use `VSLogLevel.NONE` to disable logging completely.                                                                                                                                                                                                                                                                       |
-| `lazyDynamicMethods`     | `boolean`                    | Optional. Defaults to `false`. When `true`, postpones resolving `@DynamicMethod`/`@QueryMethod` methods — the repository itself must call `resolveDynamicMethods()` manually later. See [Lazily resolving dynamic methods](./dynamic-methods.md#lazily-resolving-dynamic-methods).                                                                                                                                   |
-| `vsPlaceholders`         | `boolean`                    | Optional. Defaults to `true`. Raw SQL strings passed to `query()` and `@QueryMethod` use VSRepository's own placeholders (`?1`, `?2`, ...) instead of your adapter's native syntax. Pass `false` to write the native syntax instead. See [Agnostic placeholders with `vsPlaceholders`](./query-methods.md#agnostic-placeholders-with-vsplaceholders).                                                                |
-| `validateDynamicMethods` | `boolean \| "warn"`          | Optional. Defaults to `true`. Validates the field names of dynamic methods against the entity (via the adapter's `getEntityFields()`) when they are resolved: `true` throws listing every problem, `"warn"` only logs them (but, like `true`, still throws if the adapter doesn't implement `getEntityFields()`) and `false` disables it. See [Validating field names](./dynamic-methods.md#validating-field-names). |
-| `mergeConfig`            | `MergeConfig<Entity>`        | Optional. Default configuration used by `merge()`/`combine()`, merged over the global one; a call can override parts of it with `options.mergeConfig`. See [Merging records with `merge`](#merging-records-with-merge).                                                                                                                                                                                              |
+| Option                   | Type                            | Description                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adapter`                | `VSRepoAdapter<Entity>`         | **Required.** The adapter instance that translates repository calls into calls against the underlying ORM/database.                                                                                                                                                                                                                                                                                                  |
+| `pkName`                 | `KeysOfType<Entity, PKType>`    | Optional. Name of the field that represents the entity's primary key. When omitted, the repository falls back to the adapter's `getPkName()`. If the adapter does not implement it either, the constructor throws a `VSRepoError`.                                                                                                                                                                                   |
+| `defaultOrdering`        | `Ordering<Entity>`              | Optional. Default ordering applied automatically to queries that accept `order`, unless overridden per call.                                                                                                                                                                                                                                                                                                         |
+| `logLevel`               | `VSLogLevel`                    | Optional. Minimum severity printed by the internal logger. Defaults to `VSLogLevel.WARN`; use `VSLogLevel.NONE` to disable logging completely.                                                                                                                                                                                                                                                                       |
+| `lazyDynamicMethods`     | `boolean`                       | Optional. Defaults to `false`. When `true`, postpones resolving `@DynamicMethod`/`@QueryMethod` methods — the repository itself must call `resolveDynamicMethods()` manually later. See [Lazily resolving dynamic methods](./dynamic-methods.md#lazily-resolving-dynamic-methods).                                                                                                                                   |
+| `vsPlaceholders`         | `boolean`                       | Optional. Defaults to `true`. Raw SQL strings passed to `query()` and `@QueryMethod` use VSRepository's own placeholders (`?1`, `?2`, ...) instead of your adapter's native syntax. Pass `false` to write the native syntax instead. See [Agnostic placeholders with `vsPlaceholders`](./query-methods.md#agnostic-placeholders-with-vsplaceholders).                                                                |
+| `validateDynamicMethods` | `boolean \| "warn"`             | Optional. Defaults to `true`. Validates the field names of dynamic methods against the entity (via the adapter's `getEntityFields()`) when they are resolved: `true` throws listing every problem, `"warn"` only logs them (but, like `true`, still throws if the adapter doesn't implement `getEntityFields()`) and `false` disables it. See [Validating field names](./dynamic-methods.md#validating-field-names). |
+| `mergeConfig`            | `MergeConfig<Entity>`           | Optional. Default configuration used by `merge()`/`combine()`, merged over the global one; a call can override parts of it with `options.mergeConfig`. See [Merging records with `merge`](#merging-records-with-merge).                                                                                                                                                                                              |
+| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Optional. Default behavior of the relations of the entity when they are loaded, such as hiding soft-deleted related records. See [Soft-delete in loaded relations](#soft-delete-in-loaded-relations).                                                                                                                                                                                                                |
+| `registerEntity`         | `boolean`                       | Optional. Defaults to `true`. Whether this repository represents its entity in the context, so that other repositories can apply soft-delete to it when they load it as a relation. See [Registered entities](#registered-entities).                                                                                                                                                                                 |
+| `contextName`            | `string`                        | Optional. Name of the context the repository belongs to. Defaults to the context of the adapter, or to the default context if it doesn't have one. See [Contexts](#contexts).                                                                                                                                                                                                                                        |
 
 ### Global configuration
 
@@ -44,6 +47,23 @@ VSRepository.setGlobalConfig({
 | `vsPlaceholders`         | Default for the `vsPlaceholders` option.                                                                                                                                                   |
 | `validateDynamicMethods` | Default for the `validateDynamicMethods` option.                                                                                                                                           |
 | `mergeConfig`            | Default `undefinedBehavior` and `nullBehavior` for `merge()`/`combine()`. Repository and call configs are merged over it, see [Merging records with `merge`](#merging-records-with-merge). |
+
+#### Contexts
+
+Each context has its own global configuration and its own [registered entities](#registered-entities), so an application with several databases can keep them apart. Pass the name of the context as the second argument of `setGlobalConfig()`, and set the `contextName` of its repositories:
+
+```typescript
+VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" }); // default context
+VSRepository.setGlobalConfig({ softDeleteField: "removed_at" }, "analytics"); // "analytics" context
+
+class EventRepository extends VSRepository<Event, string> {
+    constructor() {
+        super({ adapter, contextName: "analytics" });
+    }
+}
+```
+
+Contexts don't inherit from each other: a repository of `"analytics"` ignores the global configuration of the default context. `contextName` can be omitted if the adapter already reports its context.
 
 ---
 
@@ -297,6 +317,64 @@ The default for `see` is `"active"` on every method, **except** the six soft-del
 await userRepository.recover(id); // same as { see: "all" } — finds the record even if removed
 await userRepository.recover(id, { see: "removed" }); // only restores it if it is soft-deleted
 await userRepository.softRemove(id, { see: "active" }); // only removes it if it is still active
+```
+
+### Soft-delete in loaded relations
+
+The `see` of a call only applies to the records of the repository itself. By default, the relations loaded through `select`/`relations` bring **every** related record, including the soft-deleted ones. To change that, set the default of each relation with `relationsConfig`, in the constructor config:
+
+```typescript
+@EnableSoftDelete("deletedAt")
+class PostRepository extends VSRepository<Post, string> {
+    constructor() {
+        super({ adapter });
+    }
+}
+
+class UserRepository extends VSRepository<User, string> {
+    constructor() {
+        super({ adapter, relationsConfig: { posts: { see: "active" } } });
+    }
+}
+
+await userRepository.find({}, { relations: { posts: true } }); // only the non-deleted posts of each user
+```
+
+A call can override it, or filter a relation that isn't configured, with the `see` of `relationsOptions`:
+
+```typescript
+await userRepository.find({}, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
+```
+
+| Field          | Default | Description                                                                                          |
+| -------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `see`          | `"all"` | Which related records are loaded: `"active"`, `"removed"` or `"all"`.                                |
+| `applyOnMerge` | `false` | Whether `see` also applies to the relations loaded by `merge()` and `combine()`. See the note below. |
+
+- The precedence is: `see` of the call's `relationsOptions`, then `see` of `relationsConfig`, then `"all"`.
+- It is combined with the `where` of the relation in `relationsOptions`, if there is one.
+- Nested relations follow the `relationsConfig` of the repository of the entity that owns them: in `{ posts: { comments: true } }`, `comments` follows the `relationsConfig` of `PostRepository`.
+- It works on base methods, [dynamic methods](./dynamic-methods.md) and the [query builder](./query-builder.md).
+- Only to-many relations and to-one relations that can be `null`/`undefined` accept it.
+
+With `"active"` or `"removed"`, the repository of the related entity must be [registered](#registered-entities) in the same context and have `@EnableSoftDelete`. Otherwise, the call that loads the relation throws a `VSRepoError` of type `VSRepoErrorType.RELATIONS`.
+
+> [!WARNING]
+>
+> `merge()` and `combine()` ignore the `see` of `relationsConfig` by default, because their result is meant to be saved: the related records hidden by `see` would be missing from it, and an adapter that replaces the whole list on write could disconnect or delete them. Only set `applyOnMerge: true` if that isn't a problem for the relation. A `see` passed in the `relationsOptions` of the call always applies.
+
+#### Registered entities
+
+When a repository is instantiated, it registers its entity in its [context](#contexts). This is how the other repositories find the soft-delete field and the `relationsConfig` of the entities they load as relations, so the repository of the related entity must be instantiated before the query runs (the order between the repositories doesn't matter).
+
+An entity can only be registered by one repository class per context: a second one, with a different class name, makes the constructor throw a `VSRepoError`. If you have more than one repository for the same entity, set `registerEntity: false` in the others:
+
+```typescript
+class UserReportRepository extends VSRepository<User, string> {
+    constructor() {
+        super({ adapter, registerEntity: false }); // UserRepository is the one that represents User
+    }
+}
 ```
 
 ---

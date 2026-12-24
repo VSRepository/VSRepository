@@ -55,7 +55,7 @@ const userWithAddress = await userRepository.get(id, {
 
 ## Filtering, ordering and paginating relations with `relationsOptions`
 
-`select` and `relations` decide **which** relations are loaded. `relationsOptions` decides **which records** of those relations come back: filtered with `where`, sorted with `order` and paginated with `pagination`, using the same shapes as at the top level of the call.
+`select` and `relations` decide **which** relations are loaded. `relationsOptions` decides **which records** of those relations come back: filtered with `where` and `see`, sorted with `order` and paginated with `pagination`, using the same shapes as at the top level of the call.
 
 ```typescript
 const user = await userRepository.get(id, {
@@ -73,14 +73,15 @@ const user = await userRepository.get(id, {
 
 Each key of `relationsOptions` is a relation field of the entity, and the accepted keys depend on the kind of relation:
 
-| Relation                                                           | Accepted keys                                         |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| To-many (`one-to-many`, `many-to-many`)                            | `where`, `order`, `pagination` and `relationsOptions` |
-| To-one that can be `null`/`undefined` (`profile: Profile \| null`) | `where` and `relationsOptions`                        |
-| Required to-one (`author: User`)                                   | `relationsOptions`                                    |
+| Relation                                                           | Accepted keys                                                |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| To-many (`one-to-many`, `many-to-many`)                            | `where`, `see`, `order`, `pagination` and `relationsOptions` |
+| To-one that can be `null`/`undefined` (`profile: Profile \| null`) | `where`, `see` and `relationsOptions`                        |
+| Required to-one (`author: User`)                                   | `relationsOptions`                                           |
 
 - The nested `relationsOptions` has the same shape one level down, for the relations of the relation (`posts.comments` in the example above).
 - `where` filters the **loaded** records, not the parent ones: `{ posts: { where: { published: true } } }` still returns every user, each one with only their published posts. To filter the users by their posts, use the `_some`/`_every`/`_none` operators in the top-level `where` (see [relation filters](./dynamic-methods.md#relation-filters)). Both can be combined.
+- `see` is the soft-delete visibility of the related records (`"active"`, `"removed"` or `"all"`), added on top of `where`. When omitted, it comes from the repository's `relationsConfig`, or is `"all"`. The `see` of the call itself doesn't affect the relations. See [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations).
 - `pagination` applies **per parent record**: `limit: 10` brings up to 10 posts for each user, not 10 posts in total.
 - It works the same for relations loaded through `relations` and through `select`.
 - It only configures a relation, it doesn't load it: an entry for a relation that isn't in `select`/`relations` has no effect.

@@ -6,6 +6,54 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `relationsConfig` option in the repository config: the default behavior of the relations of the entity when they are loaded. Its `see` (`"active"`, `"removed"` or `"all"`, the default) is the soft-delete visibility of the related records, which used to always come whole. Only to-many and optional to-one relations can be configured, and nested relations follow the `relationsConfig` of the repository of the entity that owns them. `merge()` and `combine()` ignore it, since their result is meant to be saved, unless the relation sets `applyOnMerge: true`
+- `see` in the `relationsOptions` of to-many and optional to-one relations, which overrides the one of `relationsConfig` for that call. It works on base methods, dynamic methods and the query builder. The core turns it into the `where` of the relation, so adapters receive no `see` there
+- `registerEntity` option in the repository config (`true` by default): whether the repository represents its entity in the context, which is how other repositories find the soft-delete field and the `relationsConfig` of the entities they load as relations
+- Contexts: `contextName` option in the repository config and optional second argument of `VSRepository.setGlobalConfig(config, contextName?)`. Each context has its own global configuration and its own registered entities
+- `getContextName?()` optional method in the `VSRepoAdapter` contract, returning the context the adapter was configured with, used by repositories that don't set a `contextName`. The optional static `setGlobalConfig?` hook also receives a `contextName?` now
+- `entityReference?` in `VSRepoRelationField` (`getEntityFields()`), identifying the related entity with the same value its adapter returns from `getEntityReference()`
+- `VSRepoErrorType.RELATIONS`: thrown when `see` is `"active"` or `"removed"` on a loaded relation and the repository of the related entity isn't registered in the context, doesn't have `@EnableSoftDelete`, or can't be identified
+- `VSRepoRelationsConfig` and `VSRepoRelationConfig` types
+
+### Changed
+
+- **Breaking for adapters:** new abstract method `getEntityReference()` in the `VSRepoAdapter` contract, returning a value that identifies the entity (e.g. its class or the model name). A repository whose adapter doesn't implement it throws a `VSRepoError` on construction, unless it sets `registerEntity: false`
+- **Breaking:** an entity can only be registered by one repository class per context. Instantiating a second one, with a different class name, throws a `VSRepoError`; set `registerEntity: false` in one of them
+- `getEntityFields()` is now always called once in the constructor of the repository, instead of when the dynamic methods are resolved
+
+### Documentation
+
+- Documented soft-delete in loaded relations, registered entities and contexts (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`), and the changes to the adapter contract (`docs/writing-an-adapter.md` and `docs/writing-an-adapter.pt-BR.md`). The guides on `relationsOptions`, the query builder, errors, utility types and the v2 → v3 migration were updated accordingly
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Option `relationsConfig` na config do repository: o comportamento padrão das relations da entidade quando são carregadas. O `see` dela (`"active"`, `"removed"` ou `"all"`, o padrão) é a visibilidade de soft-delete dos registros relacionados, que antes sempre vinham todos. Só relations to-many e to-one opcionais podem ser configuradas, e relations aninhadas seguem o `relationsConfig` do repository da entidade dona delas. O `merge()` e o `combine()` o ignoram, já que o resultado deles é feito para ser salvo, a menos que a relation defina `applyOnMerge: true`
+- `see` no `relationsOptions` de relations to-many e to-one opcionais, que sobrescreve o do `relationsConfig` naquela chamada. Funciona nos métodos base, nos métodos dinâmicos e no query builder. O core o transforma no `where` da relation, então os adapters não recebem nenhum `see` ali
+- Option `registerEntity` na config do repository (`true` por padrão): se o repository representa a sua entidade no contexto, que é como os outros repositories encontram o campo de soft-delete e o `relationsConfig` das entidades que carregam como relations
+- Contextos: option `contextName` na config do repository e segundo argumento opcional do `VSRepository.setGlobalConfig(config, contextName?)`. Cada contexto tem a sua própria configuração global e as suas próprias entidades registradas
+- Método opcional `getContextName?()` no contrato `VSRepoAdapter`, que retorna o contexto com que o adapter foi configurado, usado pelos repositories que não definem um `contextName`. O hook estático opcional `setGlobalConfig?` agora também recebe um `contextName?`
+- `entityReference?` no `VSRepoRelationField` (`getEntityFields()`), que identifica a entidade relacionada com o mesmo valor que o adapter dela retorna no `getEntityReference()`
+- `VSRepoErrorType.RELATIONS`: lançado quando o `see` é `"active"` ou `"removed"` em uma relation carregada e o repository da entidade relacionada não está registrado no contexto, não tem `@EnableSoftDelete` ou não pode ser identificado
+- Tipos `VSRepoRelationsConfig` e `VSRepoRelationConfig`
+
+### Alterado
+
+- **Breaking para adapters:** novo método abstrato `getEntityReference()` no contrato `VSRepoAdapter`, que retorna um valor que identifica a entidade (ex.: a classe dela ou o nome do model). Um repository cujo adapter não o implementa lança um `VSRepoError` na construção, a menos que defina `registerEntity: false`
+- **Breaking:** uma entidade só pode ser registrada por uma classe de repository por contexto. Instanciar uma segunda, com outro nome de classe, lança um `VSRepoError`; defina `registerEntity: false` em uma delas
+- O `getEntityFields()` agora é sempre chamado uma vez no construtor do repository, em vez de quando os métodos dinâmicos são resolvidos
+
+### Documentação
+
+- Documentados o soft-delete nas relations carregadas, as entidades registradas e os contextos (`docs/base-methods.md` e `docs/base-methods.pt-BR.md`), e as mudanças no contrato do adapter (`docs/writing-an-adapter.md` e `docs/writing-an-adapter.pt-BR.md`). Os guias de `relationsOptions`, query builder, erros, tipos utilitários e da migração v2 → v3 foram atualizados de acordo
+
+---
+
 ## [3.0.0-dev.12] - 2026-12-21
 
 ### Added
