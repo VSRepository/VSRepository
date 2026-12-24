@@ -93,6 +93,6 @@ The transaction commits when the method resolves and rolls back when it throws. 
 
 ## Full documentation
 
-Everything else — `forRootAsync`, `lazyConfig`, multiple contexts, nested transactions, `VSRepoTransactionManager` and the injection helpers — is documented in the [`VSRepositoryNestJS` README](https://github.com/VSRepository/VSRepositoryNestJS#readme).
+Everything else — `forRootAsync`, multiple contexts, soft delete in loaded relations, nested transactions, `VSRepoTransactionManager` and the injection helpers — is documented in the [`VSRepositoryNestJS` README](https://github.com/VSRepository/VSRepositoryNestJS#readme).
 
 [⬆️ Back to top](#top)

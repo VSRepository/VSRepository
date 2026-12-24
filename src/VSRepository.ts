@@ -71,7 +71,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     private readonly vsPlaceholders: boolean;
     private readonly validateDynamicMethods: VSRepoValidateDynamicMethods;
     private readonly mergeConfig?: MergeConfig<Entity>;
-    private readonly lazyDynamicMethods?: boolean;
+    protected readonly lazyDynamicMethods?: boolean;
     private readonly context: VSRepoContext;
     private readonly entityFields?: VSRepoEntityFields;
     private readonly relationsOptionsResolver: RelationsOptionsResolver<Entity>;

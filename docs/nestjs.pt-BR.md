@@ -93,6 +93,6 @@ A transação sofre commit quando o método resolve e rollback quando ele lança
 
 ## Documentação completa
 
-Todo o resto — `forRootAsync`, `lazyConfig`, múltiplos contextos, transações aninhadas, `VSRepoTransactionManager` e os helpers de injeção — está documentado no [README do `VSRepositoryNestJS`](https://github.com/VSRepository/VSRepositoryNestJS/blob/main/README.pt-BR.md).
+Todo o resto — `forRootAsync`, múltiplos contextos, soft delete nas relações carregadas, transações aninhadas, `VSRepoTransactionManager` e os helpers de injeção — está documentado no [README do `VSRepositoryNestJS`](https://github.com/VSRepository/VSRepositoryNestJS/blob/main/README.pt-BR.md).
 
 [⬆️ Voltar ao topo](#top)

@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file.
 - **Breaking for adapters:** new abstract method `getEntityReference()` in the `VSRepoAdapter` contract, returning a value that identifies the entity (e.g. its class or the model name). A repository whose adapter doesn't implement it throws a `VSRepoError` on construction, unless it sets `registerEntity: false`
 - **Breaking:** an entity can only be registered by one repository class per context. Instantiating a second one, with a different class name, throws a `VSRepoError`; set `registerEntity: false` in one of them
 - `getEntityFields()` is now always called once in the constructor of the repository, instead of when the dynamic methods are resolved
+- `lazyDynamicMethods` of `VSRepository` is now `protected` instead of `private`, so subclasses can tell whether they have to call `resolveDynamicMethods()`
 
 ### Documentation
 
@@ -47,6 +48,7 @@ All notable changes to this project will be documented in this file.
 - **Breaking para adapters:** novo método abstrato `getEntityReference()` no contrato `VSRepoAdapter`, que retorna um valor que identifica a entidade (ex.: a classe dela ou o nome do model). Um repository cujo adapter não o implementa lança um `VSRepoError` na construção, a menos que defina `registerEntity: false`
 - **Breaking:** uma entidade só pode ser registrada por uma classe de repository por contexto. Instanciar uma segunda, com outro nome de classe, lança um `VSRepoError`; defina `registerEntity: false` em uma delas
 - O `getEntityFields()` agora é sempre chamado uma vez no construtor do repository, em vez de quando os métodos dinâmicos são resolvidos
+- `lazyDynamicMethods` do `VSRepository` agora é `protected` em vez de `private`, para que as subclasses saibam se precisam chamar o `resolveDynamicMethods()`
 
 ### Documentação
 
