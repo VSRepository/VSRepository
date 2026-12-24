@@ -2,6 +2,7 @@ import { FieldKind, FieldType, UnwrapReference } from "../utils/field-kind.type.
 import { Ordering } from "../utils/ordering.type.js";
 import { Pagination } from "../utils/pagination.type.js";
 import { RelationKeys } from "./vsrepo-relations.type.js";
+import { SeeMode } from "../utils/see-mode.type.js";
 import { VSRepoWhere } from "./vsrepo-where.type.js";
 
 /**
@@ -19,7 +20,7 @@ export type VSRepoRelationOptions<U> = {
 
 /**
  * Options applied to a to-one relation that can be `null`/`undefined` (for example,
- * `profile: Profile | null`), which can also be filtered with `where`.
+ * `profile: Profile | null`), which can also be filtered with `where` and `see`.
  *
  * @template U Entity type of the related record.
  *
@@ -33,6 +34,16 @@ export type VSRepoOptionalRelationOptions<U> = VSRepoRelationOptions<U> & {
      * relation becomes `null` (to-one).
      */
     where?: VSRepoWhere<U>;
+    /**
+     * Soft-delete visibility of the related records, applied on top of `where`. Overrides the `see` of the
+     * repository's `relationsConfig`.
+     *
+     * With `"active"` or `"removed"`, it throws if the repository of the related entity isn't registered or
+     * doesn't have soft delete enabled.
+     *
+     * default: The `see` of the `relationsConfig`, or `"all"`
+     */
+    see?: SeeMode;
 };
 
 /**

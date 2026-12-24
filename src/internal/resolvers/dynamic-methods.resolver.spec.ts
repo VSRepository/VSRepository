@@ -11,6 +11,7 @@ import { DbArg } from "../utils/db-arg.util.js";
 import { getSqlitePlaceholder } from "../utils/placeholder-fns.util.js";
 import { VSLogger } from "../utils/vs-logger.util.js";
 import { DynamicMethodsResolver } from "./dynamic-methods.resolver.js";
+import { RelationsOptionsResolver } from "./relations-options.resolver.js";
 import { MergeWheresResolver } from "./merge-wheres.resolver.js";
 import "reflect-metadata";
 
@@ -22,6 +23,7 @@ interface User {
 }
 
 describe("DynamicMethodsResolver", () => {
+    let relationsOptionsResolver: RelationsOptionsResolver<any>;
     let resolver: DynamicMethodsResolver<User, string>;
     let logger: VSLogger;
     let adapter: VSRepoAdapter<User>;
@@ -51,7 +53,12 @@ describe("DynamicMethodsResolver", () => {
             query: vi.fn(),
         } as any;
         mergeWheresResolver = new MergeWheresResolver();
-        resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver);
+        relationsOptionsResolver = new RelationsOptionsResolver(
+            { repositoryName: "Repository", mergeWheresResolver: mergeWheresResolver },
+            new Map(),
+            logger,
+        );
+        resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, relationsOptionsResolver);
     });
 
     it("should be defined", () => {
@@ -911,7 +918,12 @@ describe("DynamicMethodsResolver", () => {
             });
 
             it("should merge the where with the soft delete field when using a real MergeWheresResolver", async () => {
-                resolver = new DynamicMethodsResolver(logger, adapter, new MergeWheresResolver("removedAt"));
+                resolver = new DynamicMethodsResolver(
+                    logger,
+                    adapter,
+                    new MergeWheresResolver("removedAt"),
+                    relationsOptionsResolver,
+                );
                 const repo = buildRepo("findByName");
 
                 await repo.findByName!("Ana");
@@ -1091,7 +1103,13 @@ describe("DynamicMethodsResolver", () => {
 
             describe("ordering precedence", () => {
                 it("should use the repository default ordering", async () => {
-                    resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, defaultOrdering);
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
                     const repo = buildRepo("findByName");
 
                     await repo.findByName!("Ana");
@@ -1103,7 +1121,13 @@ describe("DynamicMethodsResolver", () => {
                 });
 
                 it("should prefer the injectOrdering of the decorator over the default ordering", async () => {
-                    resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, defaultOrdering);
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
                     const injectOrdering = [{ age: "DESC" }] as any;
                     const repo = buildRepo("findByName", { injectOrdering });
 
@@ -1127,7 +1151,13 @@ describe("DynamicMethodsResolver", () => {
                 });
 
                 it("should prefer the order in the options over every injected ordering", async () => {
-                    resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, defaultOrdering);
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
                     const repo = buildRepo("findByName", { injectOrdering: [{ age: "DESC" }] as any });
                     const order = [{ id: "ASC" }];
 
@@ -1137,7 +1167,13 @@ describe("DynamicMethodsResolver", () => {
                 });
 
                 it("should not apply the default ordering to methods without ordering support", async () => {
-                    resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, defaultOrdering);
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
                     const repo = buildRepo("countByName");
 
                     await repo.countByName!("Ana");
@@ -1373,7 +1409,14 @@ describe("DynamicMethodsResolver", () => {
         });
 
         it("should send the query as-is when vsPlaceholders is disabled", async () => {
-            resolver = new DynamicMethodsResolver(logger, adapter, mergeWheresResolver, undefined, false);
+            resolver = new DynamicMethodsResolver(
+                logger,
+                adapter,
+                mergeWheresResolver,
+                relationsOptionsResolver,
+                undefined,
+                false,
+            );
             const { repo } = buildQueryRepo("findByName", "select * from user where name = $1");
 
             await repo.findByName!("Ana");

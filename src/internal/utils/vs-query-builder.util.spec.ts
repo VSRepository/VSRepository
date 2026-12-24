@@ -9,6 +9,7 @@ import { VSRepoWhere } from "../../types/vsrepo/vsrepo-where.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { AdapterErrorCode } from "../enums/adapter-error-code.enum.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
+import { RelationsOptionsResolver } from "../resolvers/relations-options.resolver.js";
 import { MergeWheresResolver } from "../resolvers/merge-wheres.resolver.js";
 import { getVsPlaceholder } from "./placeholder-fns.util.js";
 import { VSLogger } from "./vs-logger.util.js";
@@ -42,7 +43,17 @@ describe("VSRawQueryBuilder", () => {
         } as any;
         logger = { logDebug: vi.fn() } as any;
         mergeWheresResolver = { resolve: vi.fn() };
-        qb = new VSQueryBuilder<User>(db, adapter, mergeWheresResolver, logger);
+        qb = new VSQueryBuilder<User>(
+            db,
+            adapter,
+            mergeWheresResolver,
+            logger,
+            new RelationsOptionsResolver(
+                { repositoryName: "Repository", mergeWheresResolver: mergeWheresResolver },
+                new Map(),
+                logger,
+            ),
+        );
     });
 
     it("should be defined", () => {
@@ -694,7 +705,17 @@ describe("VSRawQueryBuilder", () => {
 
         beforeEach(() => {
             itemAdapter = { findMany: vi.fn(), count: vi.fn() } as any;
-            itemQb = new VSQueryBuilder<Item>(db, itemAdapter, new MergeWheresResolver<Item>(), logger).orderBy(order);
+            itemQb = new VSQueryBuilder<Item>(
+                db,
+                itemAdapter,
+                new MergeWheresResolver<Item>(),
+                logger,
+                new RelationsOptionsResolver(
+                    { repositoryName: "Repository", mergeWheresResolver: new MergeWheresResolver() },
+                    new Map(),
+                    logger,
+                ),
+            ).orderBy(order);
         });
 
         it("should fetch one more than the page size and return the first page", async () => {
@@ -976,6 +997,11 @@ describe("VSRawQueryBuilder", () => {
                 itemAdapter,
                 new MergeWheresResolver<Item>("deletedAt"),
                 logger,
+                new RelationsOptionsResolver(
+                    { repositoryName: "Repository", mergeWheresResolver: new MergeWheresResolver() },
+                    new Map(),
+                    logger,
+                ),
             ).orderBy(order);
 
             vi.spyOn(itemAdapter, "findMany").mockResolvedValue([]);
@@ -988,7 +1014,17 @@ describe("VSRawQueryBuilder", () => {
         });
 
         it("should throw without an orderBy", async () => {
-            const noOrder = new VSQueryBuilder<Item>(db, itemAdapter, new MergeWheresResolver<Item>(), logger);
+            const noOrder = new VSQueryBuilder<Item>(
+                db,
+                itemAdapter,
+                new MergeWheresResolver<Item>(),
+                logger,
+                new RelationsOptionsResolver(
+                    { repositoryName: "Repository", mergeWheresResolver: new MergeWheresResolver() },
+                    new Map(),
+                    logger,
+                ),
+            );
 
             await expect(noOrder.limit(1).getCursorResult()).rejects.toThrow("requires an orderBy");
             expect(itemAdapter.findMany).not.toHaveBeenCalled();

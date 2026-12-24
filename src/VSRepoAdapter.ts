@@ -23,8 +23,9 @@ export abstract class VSRepoAdapter<T = any> {
      * Adapter implementations may expose this hook when they support global configuration.
      *
      * @param config Adapter-specific global configuration.
+     * @param contextName Context the configuration applies to. Without it, it applies to the default context.
      */
-    static setGlobalConfig?(config: unknown): void;
+    static setGlobalConfig?(config: unknown, contextName?: string): void;
 
     /**
      * Opens a transaction directly from a database client when the underlying ORM supports it.
@@ -278,12 +279,20 @@ export abstract class VSRepoAdapter<T = any> {
     public getPkName?(): string;
 
     /**
+     * Optional. Returns the name of the context the adapter was configured with, which the repository uses when its
+     * own config doesn't have a `contextName`.
+     */
+    public getContextName?(): string | undefined;
+
+    /**
      * Optional. Returns the scalar fields and the relations of the entity, which is what lets `VSRepository`
      * validate the field names of dynamic methods (including the `OrderBy` of the name) when it resolves them,
      * instead of failing on the first call. Adapters that don't implement it can't be used with
      * `validateDynamicMethods` enabled.
      *
-     * It is called once per repository, when its dynamic methods are resolved.
+     * The relations are also what lets `VSRepository` apply soft delete to the related records.
+     *
+     * It is called once per repository, in its constructor.
      */
     public getEntityFields?(): VSRepoEntityFields;
 
@@ -293,4 +302,11 @@ export abstract class VSRepoAdapter<T = any> {
      * `vsPlaceholders` strings and the raw query builder.
      */
     public abstract getPlaceholder(index: number): string;
+
+    /**
+     * Returns a value that identifies the entity (e.g. its class, or the model name). It is compared by identity
+     * (as a `Map` key) with the `entityReference` of the relations reported by `getEntityFields()`, so both must
+     * return the same value for the same entity, whatever the adapter instance.
+     */
+    public abstract getEntityReference(): unknown;
 }

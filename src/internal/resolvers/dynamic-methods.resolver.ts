@@ -25,6 +25,8 @@ import { VSLogLevel } from "../enums/vs-log-level.enum.js";
 import { uncapitalize } from "../utils/uncapitalize.util.js";
 import { VSLogger } from "../utils/vs-logger.util.js";
 import { MergeWheresResolver } from "./merge-wheres.resolver.js";
+import { RelationsOptionsResolver } from "./relations-options.resolver.js";
+import { VSRepoEntityFields } from "../../types/adapter/vsrepo-entity-fields.type.js";
 import merge from "deepmerge";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { DEBUG_ARG_SYMBOL } from "../constants/debug-arg-symbol.constant.js";
@@ -36,6 +38,7 @@ export class DynamicMethodsResolver<T, K> {
         private readonly logger: VSLogger,
         private readonly adapter: VSRepoAdapter<T>,
         private readonly mergeWheresResolver: MergeWheresResolver<T>,
+        private readonly relationsOptionsResolver: RelationsOptionsResolver<T>,
         private readonly defaultOrdering?: Ordering<T>,
         private readonly vsPlaceholders: boolean = true,
         private readonly validateDynamicMethods: VSRepoValidateDynamicMethods = false,
@@ -733,7 +736,11 @@ export class DynamicMethodsResolver<T, K> {
         if (!withoutSelect) {
             vsrepoArgs.options.select = specificSelect ?? options.select;
             vsrepoArgs.options.relations = options.relations;
-            vsrepoArgs.options.relationsOptions = options.relationsOptions;
+            vsrepoArgs.options.relationsOptions = this.relationsOptionsResolver.resolve({
+                select: vsrepoArgs.options.select,
+                relations: options.relations,
+                relationsOptions: options.relationsOptions,
+            });
         }
 
         if (dataPayload) {
@@ -840,19 +847,22 @@ export class DynamicMethodsResolver<T, K> {
      * Prepares the validation of the dynamic methods' fields. Returns `undefined` when no method needs it.
      * Problems are only collected by `validate()`, and `flush()` reports all of them at once.
      */
-    private createFieldsValidation(dynamicMethods: VSRepoMethod[], repositoryName: string) {
+    private createFieldsValidation(
+        dynamicMethods: VSRepoMethod[],
+        repositoryName: string,
+        entityFields: VSRepoEntityFields | undefined,
+    ) {
         const modeOf = (method: VSRepoMethod) => method.validate ?? this.validateDynamicMethods;
 
         if (!dynamicMethods.some(method => modeOf(method) !== false)) return undefined;
 
-        if (!this.adapter.getEntityFields) {
+        if (!entityFields) {
             this.logAndThrowError(
                 `Cannot validate the dynamic methods of ${repositoryName}: the adapter ${this.adapter.constructor.name} doesn't implement getEntityFields(). ` +
                     `Implement it in the adapter, or disable the validation with validateDynamicMethods: false (or validate: false in @DynamicMethod).`,
             );
         }
 
-        const entityFields = this.adapter.getEntityFields();
         const errors: string[] = [];
         const warnings: string[] = [];
 
@@ -884,7 +894,7 @@ export class DynamicMethodsResolver<T, K> {
         };
     }
 
-    resolve(instance: VSRepository<T, K, any>): number {
+    resolve(instance: VSRepository<T, K, any>, entityFields?: VSRepoEntityFields): number {
         const dynamicMethodsMap: Map<string | symbol, VSRepoMethod> | undefined = Reflect.getMetadata(
             DYNAMIC_METHODS_KEY,
             instance.constructor.prototype,
@@ -901,7 +911,7 @@ export class DynamicMethodsResolver<T, K> {
         this.logger.logDebug(`Resolving ${dynamicMethods.length} dynamic method(s)...`);
 
         const repositoryName = instance.constructor.name;
-        const validation = this.createFieldsValidation(dynamicMethods, repositoryName);
+        const validation = this.createFieldsValidation(dynamicMethods, repositoryName, entityFields);
 
         for (const method of dynamicMethods) {
             if (typeof method.propertyKey === "symbol") {

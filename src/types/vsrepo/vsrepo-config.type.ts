@@ -1,4 +1,5 @@
 import { VSRepoValidateDynamicMethods } from "./vsrepo-validate-dynamic-methods.type.js";
+import { VSRepoRelationsConfig } from "./vsrepo-relations-config.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSLogLevel } from "../../internal/enums/vs-log-level.enum.js";
 import { KeysOfType } from "../utils/keys-of-type.type.js";
@@ -59,4 +60,29 @@ export type VSRepoConfig<T, K> = {
      * properties it sets are overridden. The `mergeConfig` given in a `merge()` call is merged over this one.
      */
     mergeConfig?: MergeConfig<T>;
+    /**
+     * Default behavior of the relations of the entity when they are loaded, such as hiding soft-deleted related
+     * records. Only to-many and optional to-one relations can be configured.
+     *
+     * @example
+     * ```typescript
+     * super({ adapter, relationsConfig: { posts: { see: "active" } } });
+     * ```
+     */
+    relationsConfig?: VSRepoRelationsConfig<T>;
+    /**
+     * Whether this repository represents its entity in the context, which is how other repositories find the
+     * soft-delete field and the `relationsConfig` of the entities they load as relations. An entity can only be
+     * registered by one repository class per context: set it to `false` in the others.
+     *
+     * @default true
+     */
+    registerEntity?: boolean;
+    /**
+     * Name of the context the repository belongs to. Each context has its own global config
+     * (`VSRepository.setGlobalConfig(config, contextName)`) and its own registered entities.
+     *
+     * default: The context of the adapter, or the default context if it doesn't have one
+     */
+    contextName?: string;
 };
