@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.13] - 2026-12-24
 
 ### Added
 
@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
 
 - Documented soft-delete in loaded relations, registered entities and contexts (`docs/base-methods.md` and `docs/base-methods.pt-BR.md`), and the changes to the adapter contract (`docs/writing-an-adapter.md` and `docs/writing-an-adapter.pt-BR.md`). The guides on `relationsOptions`, the query builder, errors, utility types and the v2 → v3 migration were updated accordingly
 
-## [Unreleased] (Português)
+## [3.0.0-dev.13] - 2026-12-24 (Português)
 
 ### Adicionado
 
