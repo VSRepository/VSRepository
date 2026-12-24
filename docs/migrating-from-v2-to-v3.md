@@ -111,12 +111,14 @@ Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ 
 
 ## Configuration, logging and errors
 
-- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./base-methods.md#global-configuration).
+- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./base-methods.md#global-configuration). It takes an optional `contextName`, to keep several databases apart.
+- `relationsConfig` (constructor) and the `see` of `relationsOptions` hide the soft-deleted records of loaded relations, which are all loaded by default — see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations).
+- An entity can only have one repository class per context, unless the others set `registerEntity: false` — see [Registered entities](./base-methods.md#registered-entities).
 - `VSLogLevel.NONE` disables logging completely; `logSlowThresholdMs` was removed.
 - `TransactionIsolationLevel` was renamed to **`VSRepoIsolationLevel`**, and `isolationLevel` also accepts the enum's string values (`"Serializable"`).
-- `VSRepoErrorType.DECORATOR` and `VSRepoErrorType.VALIDATOR` were removed; `VS_PLACEHOLDERS` and `VALIDATION` (dynamic-method field names that don't match the entity) were added and `VSSQL` was renamed to `VSQL` — see [Error handling](./error-handling.md).
+- `VSRepoErrorType.DECORATOR` and `VSRepoErrorType.VALIDATOR` were removed; `VS_PLACEHOLDERS` and `VALIDATION` (dynamic-method field names that don't match the entity) were added, along with `RELATIONS` (soft-delete that can't be applied to a loaded relation), and `VSSQL` was renamed to `VSQL` — see [Error handling](./error-handling.md).
 - `resolveDynamicMethods()` only warns once when called more than once, and the resolver only logs the methods it resolves when there is at least one.
-- New utility types: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`, `VSRepoEntityFields`, `VSRepoRelationField`, `VSRepoValidateDynamicMethods`. The typing of `VSRepoWhere` has been refactored.
+- New utility types: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`, `VSRepoEntityFields`, `VSRepoRelationField`, `VSRepoRelationsConfig`, `VSRepoRelationConfig`, `VSRepoValidateDynamicMethods`. The typing of `VSRepoWhere` has been refactored.
 
 ## Adapters
 
@@ -124,7 +126,8 @@ The `VSRepoAdapter` contract changed, so **adapters built for v2 must be updated
 
 1. `getPlaceholder(index)` — now **required** (return one of the exported helpers, or your own).
 2. The new/changed methods: `findOne`/`findOneOrThrow`/`findMany` receive `order` and `pagination` (and no longer `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` and `divideMany`, plus their `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` and `divideManyReturning` variants; and options typed by `AdapterMethodOptions`, `SimpleAdapterMethodOptions` and `RestrictAdapterMethodOptions`.
-3. `getEntityFields()` — optional in the contract, but a new requirement in practice: since `validateDynamicMethods` is enabled by default, a repository with dynamic methods throws on construction (or on `resolveDynamicMethods()`, with `lazyDynamicMethods: true`) if the adapter doesn't implement it, in `"warn"` mode too.
+3. `getEntityFields()` — optional in the contract, but a new requirement in practice: since `validateDynamicMethods` is enabled by default, a repository with dynamic methods throws on construction (or on `resolveDynamicMethods()`, with `lazyDynamicMethods: true`) if the adapter doesn't implement it, in `"warn"` mode too. Report the `entityReference` of each relation, so soft-delete can be applied to it.
+4. `getEntityReference()` — new and **required**: returns a value that identifies the entity (e.g. its class or the model name). Without it, the constructor of the repository throws.
 
 `createMany`, `updateMany`, `deleteMany` and the numeric `*Many` methods now return `Promise<number>` (the affected count) instead of `Promise<CountResult>` — unwrap your ORM's result in the adapter (e.g. Prisma's `{ count }` becomes just the number).
 
@@ -147,6 +150,7 @@ See [Writing your own adapter](./writing-an-adapter.md#the-vsrepoadapter-contrac
 9. **Drop** `logSlowThresholdMs` and any handling of the `DECORATOR`/`VALIDATOR` error types.
 10. **Check** places that relied on runtime validation errors — invalid shapes now only fail at compile time.
 11. **Deal with the dynamic-method field validation**: make sure your adapter implements `getEntityFields()`, fix any `VSRepoErrorType.VALIDATION` problems it reports on startup, and decide the mode if the default doesn't fit — `validateDynamicMethods: "warn"` to only log the problems, `false` to disable it, or `@DynamicMethod({ validate: false })` for a single method.
+12. **Set** `registerEntity: false` if you have more than one repository class for the same entity, in all of them but one.
 
 > See the [main README](../README.md) for installation, adapter status, and basic usage.
 

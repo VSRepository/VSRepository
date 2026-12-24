@@ -36,19 +36,20 @@ The contract is the abstract class `VSRepoAdapter<T>`. This is an overview — t
 
 | Group                     | Methods                                                                                                 | Role                                                                                                                                                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Infrastructure            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`                                            | The ORM's native transaction, access to the ORM client, raw SQL execution (used by `query()`/`@QueryMethod`) and the placeholder syntax.                                                                             |
+| Infrastructure            | `runInTransaction`, `getDbClient`, `query`, `getPlaceholder`, `getEntityReference`                      | The ORM's native transaction, access to the ORM client, raw SQL execution (used by `query()`/`@QueryMethod`), the placeholder syntax and the value that identifies the entity.                                       |
 | Reads                     | `findOne`, `findOneOrThrow`, `findMany`, `count`, `exists`                                              | Receive an already-resolved `VSRepoWhere<T>` and `AdapterMethodOptions<T>`. The `find*` methods also receive `order` and `pagination`.                                                                               |
 | Writes                    | `save`, `saveMany`, `create`, `createMany`, `createManyReturning`, `upsert`                             | Creation and upsert. `createMany`/`createManyReturning` accept `ignoreConflicts`.                                                                                                                                    |
 | Updates and deletes       | `update`, `updateMany`, `updateManyReturning`, `delete`, `deleteMany`, `deleteManyReturning`            | Variants that return the entity, a list, or just the number of affected records.                                                                                                                                     |
 | Atomic                    | `incrementOne`/`decrementOne`/`multiplyOne`/`divideOne` and their `*Many` and `*ManyReturning` variants | Arithmetic update evaluated server-side against the row's current value, restricted to `NumericKeys<T>`. `*One` returns the entity, `*Many` the number of affected records and `*ManyReturning` the updated records. |
 | Aggregations              | `sum`, `average`, `min`, `max`                                                                          | Return `number \| null` — `null` when no record matches the filter.                                                                                                                                                  |
 | Optional (not `abstract`) | `getPkName?()`                                                                                          | Declares the entity's primary-key field so `pkName` can be omitted from the repository config.                                                                                                                       |
-| Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`).                                                                                 |
-| Optional static           | `setGlobalConfig?(config)`                                                                              | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
+| Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`) and soft-delete can be applied to loaded relations.                              |
+| Optional (not `abstract`) | `getContextName?()`                                                                                     | Returns the context the adapter was configured with, used by the repositories that don't set a `contextName`.                                                                                                        |
+| Optional static           | `setGlobalConfig?(config, contextName?)`                                                                | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
 | Optional static           | `execInTransaction?(db, fn, options?)`                                                                  | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                                                                  |
 | Optional static           | `detachDbClient?(db)`                                                                                   | Returns a client outside of any active transaction, for ORMs with an implicit transaction context. See below.                                                                                                        |
 
-`AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
+`AdapterMethodOptions.relationsOptions` tells the adapter how to load the relations requested through `select`/`relations`: an object keyed by relation field, where each relation may carry `where` (on to-many relations and on to-one relations that can be `null`/`undefined`), `order` and `pagination` (only on to-many relations) and a nested `relationsOptions` for its own relations. Translate it to your ORM's nested read arguments (for instance, Prisma's `include: { posts: { where, orderBy, skip, take } }`) in both the `select` and the `relations` paths. The `see` of a relation never reaches the adapter: the core resolves it into the `where` of that relation, so there is nothing to do about soft-delete here. If your ORM doesn't support, throw a clear `VSRepoError`, and document it. See [Filtering, ordering and paginating relations with `relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions).
 
 ### Supporting `adapterOptions`
 
@@ -68,10 +69,11 @@ export type MyOrmTypes = {
 
 The optional `getPkName()` lets the adapter declare the entity's primary-key field to the repository. When instantiating a `VSRepository`, you can omit `pkName` from the constructor config and it will be read from `adapter.getPkName()`. If you omit it and the adapter doesn't implement `getPkName()`, the constructor throws a `VSRepoError`.
 
-The optional `getEntityFields()` returns the structure of the entity at runtime, which the core doesn't know (it only knows the entity's types). `VSRepository` calls it once, when it resolves the dynamic methods, to check that the fields in their names exist (see [Validating field names](./dynamic-methods.md#validating-field-names)). Because `validateDynamicMethods` is enabled by default, an adapter that doesn't implement it makes the repositories that have dynamic methods throw a `VSRepoError` that explains how to fix it. It returns a `VSRepoEntityFields`:
+The optional `getEntityFields()` returns the structure of the entity at runtime, which the core doesn't know (it only knows the entity's types). `VSRepository` calls it once, in its constructor, to check that the fields in the names of the dynamic methods exist (see [Validating field names](./dynamic-methods.md#validating-field-names)) and to find the entity of each relation (see [`getEntityReference()`](#identifying-the-entity-with-getentityreference)). Because `validateDynamicMethods` is enabled by default, an adapter that doesn't implement it makes the repositories that have dynamic methods throw a `VSRepoError` that explains how to fix it. It returns a `VSRepoEntityFields`:
 
 ```typescript
 type VSRepoRelationField = {
+    entityReference?: unknown; // the related entity, as its own adapter returns from getEntityReference()
     kind?: "to-one" | "to-many";
     scalarFields?: () => readonly string[]; // lazy: avoids infinite recursion on circular relations
 };
@@ -82,15 +84,44 @@ type VSRepoEntityFields = {
 };
 ```
 
-Only `scalarFields` is required. A validation never reports something it can't prove, so anything the adapter doesn't know can be left out: without `relations` ("unknown", which is different from `{}`) the relation checks are skipped, without `kind` the cardinality check (`Some`/`Every`/`None` need to-many, `With`/`Without` need to-one) is skipped, and without `scalarFields` the field after the modifier (`findByAddressWithCity`) isn't checked. Embedded objects are described as `"to-one"` relations.
+Only `scalarFields` is required. A validation never reports something it can't prove, so anything the adapter doesn't know can be left out: without `relations` ("unknown", which is different from `{}`) the relation checks are skipped, without `kind` the cardinality check (`Some`/`Every`/`None` need to-many, `With`/`Without` need to-one) is skipped, and without `scalarFields` the field after the modifier (`findByAddressWithCity`) isn't checked. Without `entityReference`, `see` can't be applied to the relation. Embedded objects are described as `"to-one"` relations.
 
-The optional static `setGlobalConfig(config)` hook is for defaults owned by the adapter implementation, such as a database client, schema or logging configuration. The core does not call this method automatically and does not interpret `config`; the adapter defines its shape and behavior. Call it on the adapter class before creating adapter instances:
+### Identifying the entity with `getEntityReference()`
+
+`getEntityReference()` is **required**: it returns a value that identifies the entity of the adapter, such as its class or the model name. The repository registers itself under that value, and the `entityReference` of each relation reported by `getEntityFields()` is looked up in that registry to find the repository of the related entity, which knows its soft-delete field (see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations)).
+
+The values are compared by identity (as a `Map` key), so both must be the same for the same entity, whatever the adapter instance: return a string or the class itself, never an object created on each call.
+
+```typescript
+class MyOrmAdapter<T> extends VSRepoAdapter<T> {
+    getEntityReference() {
+        return this.config.model; // "user"
+    }
+
+    getEntityFields() {
+        return {
+            scalarFields: ["id", "name"],
+            relations: { posts: { kind: "to-many" as const, entityReference: "post" } },
+        };
+    }
+}
+```
+
+An adapter that doesn't implement it makes the constructor of its repositories throw a `VSRepoError`, unless they set `registerEntity: false`.
+
+### Global configuration and contexts
+
+The optional static `setGlobalConfig(config, contextName?)` hook is for defaults owned by the adapter implementation, such as a database client, schema or logging configuration. The core does not call this method automatically and does not interpret `config`; the adapter defines its shape and behavior. Call it on the adapter class before creating adapter instances:
 
 ```typescript
 MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 ```
 
 This hook is separate from `VSRepository.setGlobalConfig()`, which configures repository behavior such as logging, soft-delete and merge defaults.
+
+`contextName` is the context the configuration applies to; without it, it applies to the default one. An adapter that supports contexts should also implement the optional `getContextName()`, which returns the context the instance was configured with: `VSRepository` uses it when its own config doesn't have a `contextName` (see [Contexts](./base-methods.md#contexts)).
+
+It must also accept the context as a `contextName` field in the config of its [constructor](#the-adapters-constructor), with exactly that name: `forFeature()` of `@vsrepo/nestjs` creates the adapters with `new Adapter(dbClient, { ...config, contextName })`. The constructor uses it to pick the global configuration of the context, and `getContextName()` returns it. `contextName` is `undefined` in the default context.
 
 ### The adapter's constructor
 

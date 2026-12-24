@@ -136,6 +136,8 @@ describe("VSRepository", () => {
                 relations: {},
             }),
             getPlaceholder: vi.fn(getSqlitePlaceholder),
+            // a new entity on each test, so the repositories of the previous ones don't conflict with it
+            getEntityReference: vi.fn().mockReturnValue({}),
         };
 
         for (const method of ADAPTER_METHODS) {

@@ -26,7 +26,7 @@ export type MethodOptions<T, K extends VSRepoOrmTypes = VSRepoOrmTypes> = {
      * Only configures relations that are already being loaded; it doesn't load them by itself.
      */
     relationsOptions?: VSRepoRelationsOptions<T>;
-    /** Visibility mode for records with soft-delete. Defaults to `"active"`. */
+    /** Visibility mode for records with soft-delete. Defaults to `"active"`. It doesn't affect the loaded relations. */
     see?: SeeMode;
     /** Database client or transaction to run this operation in, instead of the repository's default client. */
     db?: ClientOrTransaction<K>;

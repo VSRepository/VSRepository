@@ -35,9 +35,9 @@ type RelatedOf<F> = FieldType<F>;
 
 /**
  * Checks that a `relationsOptions` object only names relation fields of `E`, and that each one only
- * has the keys its kind allows (`order`/`pagination` are exclusive to to-many relations and `where`
+ * has the keys its kind allows (`order`/`pagination` are exclusive to to-many relations and `where`/`see`
  * to to-many and optional to-one relations), recursing into the nested `relationsOptions`. The
- * values of `where`, `order` and `pagination` are validated by the `Options` constraint, so they
+ * values of `where`, `see`, `order` and `pagination` are validated by the `Options` constraint, so they
  * pass through.
  */
 type ExactRelationsOptions<S, E> = S extends object
@@ -49,7 +49,7 @@ type ExactRelationsOptions<S, E> = S extends object
 /** `F` is the type of the relation field, which tells to-many from to-one and optional from required. */
 type ExactRelationOptions<S, F> = S extends object
     ? {
-          [K in keyof S]: K extends "where"
+          [K in keyof S]: K extends "where" | "see"
               ? FieldKind<F> extends "to-many"
                   ? S[K]
                   : null extends UnwrapReference<F>

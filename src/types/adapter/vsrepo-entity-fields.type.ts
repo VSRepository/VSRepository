@@ -11,6 +11,11 @@
  */
 export type VSRepoRelationField = {
     /**
+     * Identifies the related entity: the same value the adapter of that entity returns from
+     * `getEntityReference()`. When omitted, `see` can't be applied to the relation.
+     */
+    entityReference?: unknown;
+    /**
      * Cardinality of the relation. When omitted, the checks that depend on it are skipped
      * (e.g. using `Some`/`Every`/`None` on a to-one relation).
      */

@@ -8,6 +8,7 @@ import { VSRepository } from "../../VSRepository.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { VSLogger } from "../utils/vs-logger.util.js";
 import { DynamicMethodsResolver } from "./dynamic-methods.resolver.js";
+import { RelationsOptionsResolver } from "./relations-options.resolver.js";
 import { MergeWheresResolver } from "./merge-wheres.resolver.js";
 import "reflect-metadata";
 
@@ -60,12 +61,18 @@ describe("DynamicMethodsResolver - fields validation", () => {
             logger,
             adapter,
             new MergeWheresResolver(),
+            new RelationsOptionsResolver(
+                { repositoryName: "Repository", mergeWheresResolver: new MergeWheresResolver() },
+                new Map(),
+                logger,
+            ),
             undefined,
             true,
             mode,
         );
 
-        return () => resolver.resolve(new Repository() as unknown as VSRepository<any, any>);
+        return () =>
+            resolver.resolve(new Repository() as unknown as VSRepository<any, any>, adapter.getEntityFields?.());
     };
 
     const catchError = (fn: () => unknown): any => {
@@ -220,7 +227,6 @@ describe("DynamicMethodsResolver - fields validation", () => {
             const resolve = build({ findByNmae: undefined }, false);
 
             expect(resolve()).toBe(1);
-            expect(getEntityFields).not.toHaveBeenCalled();
         });
 
         it("should be disabled by default in the resolver itself", () => {
@@ -262,12 +268,6 @@ describe("DynamicMethodsResolver - fields validation", () => {
             expect(error.message).toContain("agee");
             expect(error.message).not.toContain("nmae");
             expect(logger.logWarn).toHaveBeenCalledWith(expect.stringContaining("nmae"));
-        });
-
-        it("should call getEntityFields only once", () => {
-            build({ findByName: undefined, findByAge: undefined, findByNameAndAge: undefined }, true)();
-
-            expect(getEntityFields).toHaveBeenCalledTimes(1);
         });
     });
 

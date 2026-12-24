@@ -33,6 +33,9 @@ import { PaginatedResult } from "./types/utils/paginated-result.type.js";
 import { MergeConfig, MergeOptions } from "./types/utils/merge-config.type.js";
 import { MergeEntitiesResolver } from "./internal/resolvers/merge-entities.resolver.js";
 import merge from "deepmerge";
+import { RelationsOptionsResolver } from "./internal/resolvers/relations-options.resolver.js";
+import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
+import { VSRepoContext, VSRepoRegisteredEntity } from "./types/vsrepo/vsrepo-context.type.js";
 
 /**
  * ORM-agnostic base repository. Extend it and provide an adapter to get the base methods
@@ -68,12 +71,16 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     private readonly vsPlaceholders: boolean;
     private readonly validateDynamicMethods: VSRepoValidateDynamicMethods;
     private readonly mergeConfig?: MergeConfig<Entity>;
-    private readonly lazyDynamicMethods?: boolean;
+    protected readonly lazyDynamicMethods?: boolean;
+    private readonly context: VSRepoContext;
+    private readonly entityFields?: VSRepoEntityFields;
+    private readonly relationsOptionsResolver: RelationsOptionsResolver<Entity>;
 
     private dynamicMethodsResolved = false;
     private alreadyWarnedResolveDynamicMethods = false;
 
-    private static globalConfig: VSRepoGlobalConfig = {};
+    /** Contexts by name. The default one has no name (`undefined`). */
+    private static readonly contexts = new Map<string | undefined, VSRepoContext>();
 
     /**
      * Creates the repository and, unless `lazyDynamicMethods` is `true`, resolves its
@@ -93,23 +100,41 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             );
         }
 
-        this.defaultOrdering = config.defaultOrdering;
-        this.vsPlaceholders = config.vsPlaceholders ?? VSRepository.globalConfig.vsPlaceholders ?? true;
-        this.validateDynamicMethods =
-            config.validateDynamicMethods ?? VSRepository.globalConfig.validateDynamicMethods ?? true;
-
-        this.mergeConfig =
-            config.mergeConfig && VSRepository.globalConfig.mergeConfig
-                ? merge(VSRepository.globalConfig.mergeConfig, config.mergeConfig)
-                : (config.mergeConfig ?? VSRepository.globalConfig.mergeConfig);
+        this.context = VSRepository.resolveContext(config.contextName ?? this.adapter.getContextName?.());
 
         this.resolveSoftDelete();
 
         this.mergeWheresResolver = new MergeWheresResolver<Entity>(this.softDeleteField);
         this.logger = new VSLogger(
-            config.logLevel ?? VSRepository.globalConfig.logLevel ?? VSLogLevel.WARN,
+            config.logLevel ?? this.context.globalConfig.logLevel ?? VSLogLevel.WARN,
             this.constructor.name + "Logger",
         );
+
+        this.entityFields = this.adapter.getEntityFields?.();
+
+        const registeredEntity: VSRepoRegisteredEntity = {
+            repositoryName: this.constructor.name,
+            softDeleteField: this.softDeleteField,
+            mergeWheresResolver: this.mergeWheresResolver,
+            relations: this.entityFields?.relations,
+            relationsConfig: config.relationsConfig,
+        };
+
+        this.relationsOptionsResolver = new RelationsOptionsResolver<Entity>(
+            registeredEntity,
+            this.context.entities,
+            this.logger,
+        );
+
+        this.defaultOrdering = config.defaultOrdering;
+        this.vsPlaceholders = config.vsPlaceholders ?? this.context.globalConfig.vsPlaceholders ?? true;
+        this.validateDynamicMethods =
+            config.validateDynamicMethods ?? this.context.globalConfig.validateDynamicMethods ?? true;
+
+        this.mergeConfig =
+            config.mergeConfig && this.context.globalConfig.mergeConfig
+                ? merge(this.context.globalConfig.mergeConfig, config.mergeConfig)
+                : (config.mergeConfig ?? this.context.globalConfig.mergeConfig);
 
         this.logger.logInfo(
             `Initializing ${this.constructor.name} (pk: '${String(this.pkName)}'` +
@@ -122,17 +147,53 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         let dynamicMethodsCount: number | undefined;
         let queryMethodsCount: number | undefined;
 
-        this.lazyDynamicMethods = config.lazyDynamicMethods ??= VSRepository.globalConfig.lazyDynamicMethods;
+        this.lazyDynamicMethods = config.lazyDynamicMethods ?? this.context.globalConfig.lazyDynamicMethods;
 
-        if (!config.lazyDynamicMethods) {
+        if (!this.lazyDynamicMethods) {
             const result = this.resolveDynamicMethods();
             dynamicMethodsCount = result.dynamicMethodsCount;
             queryMethodsCount = result.queryMethodsCount;
         }
 
+        if (config.registerEntity ?? true) this.registerEntity(registeredEntity);
+
         this.logger.logInfo(
-            `${this.constructor.name} ready (${config.lazyDynamicMethods ? "Resolution of dynamic methods postponed" : `${dynamicMethodsCount} dynamic method(s), ${queryMethodsCount} query method(s) resolved`})`,
+            `${this.constructor.name} ready (${this.lazyDynamicMethods ? "Resolution of dynamic methods postponed" : `${dynamicMethodsCount} dynamic method(s), ${queryMethodsCount} query method(s) resolved`})`,
         );
+    }
+
+    private static resolveContext(contextName?: string): VSRepoContext {
+        let context = this.contexts.get(contextName);
+
+        if (!context) {
+            context = { globalConfig: {}, entities: new Map() };
+            this.contexts.set(contextName, context);
+        }
+
+        return context;
+    }
+
+    private registerEntity(entity: VSRepoRegisteredEntity) {
+        if (!this.adapter.getEntityReference) {
+            this.fail(
+                `The adapter ${this.adapter.constructor.name} did not implement the 'getEntityReference' method; try updating your adapter to a newer version or set 'registerEntity: false' in the constructor's 'options'`,
+                VSRepoErrorType.BASE,
+            );
+        }
+
+        const { entities } = this.context;
+        const entityReference = this.adapter.getEntityReference();
+        const registered = entities.get(entityReference);
+
+        // compared by name, and not by class, so a hot reload (which recreates the class) replaces the previous one
+        if (registered && registered.repositoryName !== entity.repositoryName) {
+            this.fail(
+                `The entity of ${entity.repositoryName} is already registered by ${registered.repositoryName} in the same context; set 'registerEntity: false' in one of them, or use a different 'contextName' if they aren't the same entity`,
+                VSRepoErrorType.BASE,
+            );
+        }
+
+        entities.set(entityReference, entity);
     }
 
     private resolveSoftDelete() {
@@ -142,7 +203,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         );
 
         if (softDeleteMetadata?.active) {
-            this.softDeleteField = softDeleteMetadata.field ?? VSRepository.globalConfig.softDeleteField;
+            this.softDeleteField = softDeleteMetadata.field ?? this.context.globalConfig.softDeleteField;
 
             if (!this.softDeleteField) {
                 throw new VSRepoError(
@@ -180,6 +241,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             this.logger,
             this.adapter,
             this.mergeWheresResolver,
+            this.relationsOptionsResolver,
             this.defaultOrdering,
             this.vsPlaceholders,
             this.validateDynamicMethods,
@@ -189,7 +251,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         let queryMethodsCount = 0;
 
         try {
-            dynamicMethodsCount = dynamicMethodsResolver.resolve(this);
+            dynamicMethodsCount = dynamicMethodsResolver.resolve(this, this.entityFields);
             queryMethodsCount = dynamicMethodsResolver.resolveQueries(this);
         } catch (err) {
             this.logger.logError(`Failed to initialize ${this.constructor.name}`, err);
@@ -221,9 +283,12 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         fn: (options: MethodOptions<Entity, OrmTypes>) => Promise<R>,
         methodName: string,
         options: MethodOptions<Entity, OrmTypes> = {},
+        merging = false,
     ): Promise<R> {
         const resolvedOptions = { ...options };
         resolvedOptions.db ??= this.getDbClient();
+
+        resolvedOptions.relationsOptions = this.relationsOptionsResolver.resolve(options, merging);
 
         this.logger.logDebug(`Running BaseMethod '${methodName}'`);
 
@@ -269,9 +334,12 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /**
      * Replaces the defaults shared by every repository. Per-repository config take precedence.
      * Only repositories created after the call are affected.
+     *
+     * @param contextName Context the defaults apply to. Without it, they apply only to the repositories
+     * that don't have a `contextName`.
      */
-    static setGlobalConfig(globalConfig: VSRepoGlobalConfig): void {
-        this.globalConfig = globalConfig;
+    static setGlobalConfig(globalConfig: VSRepoGlobalConfig, contextName?: string): void {
+        this.resolveContext(contextName).globalConfig = globalConfig;
     }
 
     /**
@@ -296,6 +364,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             this.adapter,
             this.mergeWheresResolver,
             this.logger,
+            this.relationsOptionsResolver,
         );
     }
 
@@ -648,6 +717,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             },
             "merge",
             options,
+            true,
         );
     }
 
@@ -678,6 +748,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             },
             "combine",
             options,
+            true,
         );
     }
 

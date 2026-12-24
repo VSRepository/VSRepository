@@ -15,6 +15,7 @@ import { VSRepoSelect } from "../../types/vsrepo/vsrepo-select.type.js";
 import { VSRepoWhere } from "../../types/vsrepo/vsrepo-where.type.js";
 import { VSRepoAdapter } from "../../VSRepoAdapter.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
+import { RelationsOptionsResolver } from "../resolvers/relations-options.resolver.js";
 import { MergeWheresResolver } from "../resolvers/merge-wheres.resolver.js";
 import {
     buildKeysetWhere,
@@ -63,6 +64,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
         private readonly adapter: VSRepoAdapter<Entity>,
         private readonly mergeWheresResolver: MergeWheresResolver<Entity>,
         private readonly logger: VSLogger,
+        private readonly relationsOptionsResolver: RelationsOptionsResolver<Entity>,
     ) {}
 
     private static validateNonNegativeInt(value: number, name: "limit" | "offset"): void {
@@ -76,6 +78,10 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
     private resolveWhere(): VSRepoWhere<Entity> {
         return this.mergeWheresResolver.resolve(this.seeMode, this.whereFilter);
+    }
+
+    private resolveOptions(): Omit<AdapterMethodOptions<Entity>, "db" | "pagination"> {
+        return { ...this.options, relationsOptions: this.relationsOptionsResolver.resolve(this.options) };
     }
 
     private async execute<R>(operation: string, params: Record<string, unknown>, run: () => Promise<R>): Promise<R> {
@@ -104,7 +110,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
     /** Returns every matching record. */
     async getResult(): Promise<Entity[]> {
         const where = this.resolveWhere();
-        const options = { ...this.options, pagination: this.pagination };
+        const options = { ...this.resolveOptions(), pagination: this.pagination };
 
         return this.execute("getResult", { where, options }, () =>
             this.adapter.findMany(where, { ...options, db: this.db }),
@@ -114,7 +120,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
     /** Returns the first matching record, or `null` if there is none. */
     async getOneResult(): Promise<Entity | null> {
         const where = this.resolveWhere();
-        const options = { ...this.options, pagination: this.pagination };
+        const options = { ...this.resolveOptions(), pagination: this.pagination };
 
         return this.execute("getOneResult", { where, options }, () =>
             this.adapter.findOne(where, { ...options, db: this.db }),
@@ -124,7 +130,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
     /** Returns the first matching record or throws an error when nothing matches. */
     async getOneResultOrThrow(): Promise<Entity> {
         const where = this.resolveWhere();
-        const options = { ...this.options, pagination: this.pagination };
+        const options = { ...this.resolveOptions(), pagination: this.pagination };
 
         return this.execute("getOneResultOrThrow", { where, options }, () =>
             this.adapter.findOneOrThrow(where, { ...options, db: this.db }),
@@ -168,7 +174,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
      */
     async getResultAndCount(): Promise<PaginatedResult<Entity[]>> {
         const where = this.resolveWhere();
-        const options = { ...this.options, pagination: this.pagination };
+        const options = { ...this.resolveOptions(), pagination: this.pagination };
 
         return this.execute("getResultAndCount", { where, options }, async () => {
             const result = await this.adapter.findMany(where, { ...options, db: this.db });
@@ -236,7 +242,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
             : thisWhere;
 
         const pageOptions = {
-            ...this.options,
+            ...this.resolveOptions(),
             order: backward ? invertCursorOrder<Entity>(fields) : this.options.order,
             // one more than the page size, only to know whether there are more records
             pagination: { limit: pageSize + 1 },
@@ -285,6 +291,7 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
             this.adapter,
             this.mergeWheresResolver,
             this.logger,
+            this.relationsOptionsResolver,
         );
 
         qbClone.options = { ...this.options };
@@ -411,7 +418,8 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
     /**
      * Sets which records the query sees when the repository has soft delete enabled. Applies to every
-     * terminal method and defaults to `"active"`.
+     * terminal method and defaults to `"active"`. It doesn't affect the loaded relations, which have their own `see`
+     * in `relationsOptions()`.
      */
     see(seeMode: SeeMode): this {
         this.seeMode = seeMode;

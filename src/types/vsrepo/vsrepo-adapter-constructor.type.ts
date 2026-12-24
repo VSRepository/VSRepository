@@ -9,7 +9,7 @@ import { VSRepoTransactionOptions } from "./vsrepo-transaction-options.type.js";
  */
 export interface VSRepoAdapterConstructor extends Class<VSRepoAdapter> {
     /** Configures adapter-specific defaults shared by adapter instances. */
-    setGlobalConfig?(config: unknown): void;
+    setGlobalConfig?(config: unknown, contextName?: string): void;
 
     /**
      * Opens a transaction directly from a database client when the underlying ORM supports it.
