@@ -363,6 +363,20 @@ With `"active"` or `"removed"`, the repository of the related entity must be [re
 >
 > `merge()` and `combine()` ignore the `see` of `relationsConfig` by default, because their result is meant to be saved: the related records hidden by `see` would be missing from it, and an adapter that replaces the whole list on write could disconnect or delete them. Only set `applyOnMerge: true` if that isn't a problem for the relation. A `see` passed in the `relationsOptions` of the call always applies.
 
+> [!WARNING]
+>
+> Be careful when saving a record that was loaded with hidden relations. A hidden to-one relation comes as `null` and a hidden item is missing from its list, and `save()` can't tell that apart from a relation you removed on purpose. Depending on the adapter and its configuration, the hidden records can be disconnected or **permanently deleted**. The same goes for relations filtered with `where`.
+
+To edit a record safely, save only what changed, or load the relation with `see: "all"`:
+
+```typescript
+// only the changed fields, without the relation
+await userRepository.patch(id, { name: "Maria" });
+
+// or load every related record before editing
+await userRepository.get(id, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
+```
+
 #### Registered entities
 
 When a repository is instantiated, it registers its entity in its [context](#contexts). This is how the other repositories find the soft-delete field and the `relationsConfig` of the entities they load as relations, so the repository of the related entity must be instantiated before the query runs (the order between the repositories doesn't matter).

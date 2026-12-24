@@ -363,6 +363,20 @@ Com `"active"` ou `"removed"`, o repository da entidade relacionada precisa esta
 >
 > O `merge()` e o `combine()` ignoram o `see` do `relationsConfig` por padrão, porque o resultado deles é feito para ser salvo: os registros relacionados escondidos pelo `see` estariam faltando nele, e um adapter que substitui a lista inteira na escrita poderia desconectá-los ou removê-los. Só defina `applyOnMerge: true` se isso não for um problema para a relation. Um `see` passado no `relationsOptions` da chamada sempre prevalece.
 
+> [!WARNING]
+>
+> Cuidado ao salvar um registro que foi carregado com relations escondidas. Uma relation to-one escondida vem como `null` e um item escondido fica faltando na lista, e o `save()` não consegue diferenciar isso de uma relation que você removeu de propósito. Dependendo do adapter e da configuração dele, os registros escondidos podem ser desconectados ou **removidos permanentemente**. O mesmo vale para relations filtradas com `where`.
+
+Para editar um registro com segurança, salve só o que mudou, ou carregue a relation com `see: "all"`:
+
+```typescript
+// só os campos alterados, sem a relation
+await userRepository.patch(id, { name: "Maria" });
+
+// ou carregue todos os registros relacionados antes de editar
+await userRepository.get(id, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
+```
+
 #### Entidades registradas
 
 Quando um repository é instanciado, ele registra a sua entidade no seu [contexto](#contextos). É assim que os outros repositories encontram o campo de soft-delete e o `relationsConfig` das entidades que carregam como relations, então o repository da entidade relacionada precisa ser instanciado antes de a query rodar (a ordem entre os repositories não importa).
