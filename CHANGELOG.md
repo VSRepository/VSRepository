@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - `whereSee` in `relationsConfig` and in the `relationsOptions` of a call: the soft-delete visibility of the related records in the relation filters (`_some`, `_every`, `_none`, `_with` and `_without`). It defaults to the `see` of the relation, applies to every operation that receives a `where`, writes included, and doesn't need the relation to be loaded. Required to-one relations accept it too
 - `relationsOptions` in `RestrictMethodOptions` (`count`, `exists`, `updateMany`, `deleteMany`, ...), to set the `whereSee` of the call
 - `VSRepoRequiredRelationConfig` type
+- `softDeleteManyReturning()` and `restoreManyReturning()` base methods: same as `softDeleteMany()` and `restoreMany()`, but return the updated records. Adapters don't have to change, since they use `updateManyReturning()`
 
 ### Changed
 
@@ -37,6 +38,7 @@ All notable changes to this project will be documented in this file.
 - `whereSee` no `relationsConfig` e no `relationsOptions` de uma chamada: a visibilidade de soft-delete dos registros relacionados nos filtros de relação (`_some`, `_every`, `_none`, `_with` e `_without`). Por padrão é igual ao `see` da relação, vale para toda operação que recebe um `where`, inclusive escritas, e não exige que a relação seja carregada. Relações to-one obrigatórias também o aceitam
 - `relationsOptions` no `RestrictMethodOptions` (`count`, `exists`, `updateMany`, `deleteMany`, ...), para definir o `whereSee` da chamada
 - Tipo `VSRepoRequiredRelationConfig`
+- Métodos base `softDeleteManyReturning()` e `restoreManyReturning()`: iguais ao `softDeleteMany()` e ao `restoreMany()`, mas retornam os registros atualizados. Os adapters não precisam mudar, já que eles usam o `updateManyReturning()`
 
 ### Alterado
 

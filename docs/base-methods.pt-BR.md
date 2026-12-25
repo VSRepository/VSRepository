@@ -290,20 +290,22 @@ class UserRepository extends VSRepository<User, string> {
 
 Se o campo é o mesmo em todos os seus repositories, defina-o uma vez com `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` e use `@EnableSoftDelete()` sem argumento. Habilitar o soft-delete sem um campo — no decorator ou globalmente — faz o construtor lançar um `VSRepoError`.
 
-Isso libera seis métodos extras:
+Isso libera oito métodos extras:
 
-| Método                            | Efeito                                                       |
-| --------------------------------- | ------------------------------------------------------------ |
-| `softDelete(where, options?)`     | Define `deletedAt` para a data atual no registro que bater.  |
-| `softRemove(id, options?)`        | O mesmo que `softDelete`, pela chave primária.               |
-| `softDeleteMany(where, options?)` | O mesmo, em lote — retorna quantos registros foram afetados. |
-| `restore(where, options?)`        | Volta `deletedAt` para `null` no registro que bater.         |
-| `recover(id, options?)`           | O mesmo que `restore`, pela chave primária.                  |
-| `restoreMany(where, options?)`    | O mesmo, em lote — retorna quantos registros foram afetados. |
+| Método                                     | Efeito                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| `softDelete(where, options?)`              | Define `deletedAt` para a data atual no registro que bater.         |
+| `softRemove(id, options?)`                 | O mesmo que `softDelete`, pela chave primária.                      |
+| `softDeleteMany(where, options?)`          | O mesmo, em lote — retorna quantos registros foram afetados.        |
+| `softDeleteManyReturning(where, options?)` | O mesmo que `softDeleteMany`, mas retorna os registros atualizados. |
+| `restore(where, options?)`                 | Volta `deletedAt` para `null` no registro que bater.                |
+| `recover(id, options?)`                    | O mesmo que `restore`, pela chave primária.                         |
+| `restoreMany(where, options?)`             | O mesmo, em lote — retorna quantos registros foram afetados.        |
+| `restoreManyReturning(where, options?)`    | O mesmo que `restoreMany`, mas retorna os registros atualizados.    |
 
 Chamar qualquer um deles num repository sem `@EnableSoftDelete` lança um `VSRepoError`. `delete`, `remove` e os outros métodos de remoção continuam **permanentes**, mesmo com o soft-delete habilitado.
 
-Todos os métodos aceitam uma option `see` que controla a visibilidade de registros com soft-delete — inclusive os seis métodos acima:
+Todos os métodos aceitam uma option `see` que controla a visibilidade de registros com soft-delete — inclusive os oito métodos acima:
 
 ```typescript
 await userRepository.find({}, { see: "active" }); // padrão — apenas registros não removidos
@@ -311,13 +313,15 @@ await userRepository.find({}, { see: "removed" }); // apenas registros com soft-
 await userRepository.find({}, { see: "all" }); // todos, ignorando o soft-delete
 ```
 
-O padrão de `see` é `"active"` em todos os métodos, **exceto** nos seis métodos de soft-delete, cujo padrão é `"all"` — assim, por padrão, eles conseguem encontrar o registro independentemente de ele estar ou não já removido (por exemplo, o `restore` precisa encontrar um registro que já está com soft-delete):
+O padrão de `see` é `"active"` em todos os métodos, **exceto** nos oito métodos de soft-delete, cujo padrão é `"all"` — assim, por padrão, eles conseguem encontrar o registro independentemente de ele estar ou não já removido (por exemplo, o `restore` precisa encontrar um registro que já está com soft-delete):
 
 ```typescript
 await userRepository.recover(id); // equivale a { see: "all" } — acha o registro mesmo removido
 await userRepository.recover(id, { see: "removed" }); // só restaura se ele estiver com soft-delete
 await userRepository.softRemove(id, { see: "active" }); // só remove se ele ainda estiver ativo
 ```
+
+Isso importa mais nos métodos `*ManyReturning`: por padrão, o `softDeleteManyReturning` também retorna os registros que já estavam removidos, com uma data nova. Passe o `see` para receber só os que a chamada alterou.
 
 ### Soft-delete nas relations carregadas
 

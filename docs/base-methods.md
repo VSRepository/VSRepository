@@ -290,20 +290,22 @@ class UserRepository extends VSRepository<User, string> {
 
 If the field is the same across your repositories, set it once with `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` and use `@EnableSoftDelete()` with no argument. Enabling soft-delete without a field — in the decorator or globally — makes the constructor throw a `VSRepoError`.
 
-This unlocks six extra methods:
+This unlocks eight extra methods:
 
-| Method                            | Effect                                                       |
-| --------------------------------- | ------------------------------------------------------------ |
-| `softDelete(where, options?)`     | Sets `deletedAt` to the current date on the matching record. |
-| `softRemove(id, options?)`        | Same as `softDelete`, by primary key.                        |
-| `softDeleteMany(where, options?)` | Same, in batch — returns how many records were affected.     |
-| `restore(where, options?)`        | Sets `deletedAt` back to `null` on the matching record.      |
-| `recover(id, options?)`           | Same as `restore`, by primary key.                           |
-| `restoreMany(where, options?)`    | Same, in batch — returns how many records were affected.     |
+| Method                                     | Effect                                                       |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `softDelete(where, options?)`              | Sets `deletedAt` to the current date on the matching record. |
+| `softRemove(id, options?)`                 | Same as `softDelete`, by primary key.                        |
+| `softDeleteMany(where, options?)`          | Same, in batch — returns how many records were affected.     |
+| `softDeleteManyReturning(where, options?)` | Same as `softDeleteMany`, but returns the updated records.   |
+| `restore(where, options?)`                 | Sets `deletedAt` back to `null` on the matching record.      |
+| `recover(id, options?)`                    | Same as `restore`, by primary key.                           |
+| `restoreMany(where, options?)`             | Same, in batch — returns how many records were affected.     |
+| `restoreManyReturning(where, options?)`    | Same as `restoreMany`, but returns the updated records.      |
 
 Calling any of them on a repository without `@EnableSoftDelete` throws a `VSRepoError`. `delete`, `remove` and the other delete methods stay **permanent**, even with soft-delete enabled.
 
-Every method accepts a `see` option controlling visibility of soft-deleted rows — including the six methods above:
+Every method accepts a `see` option controlling visibility of soft-deleted rows — including the eight methods above:
 
 ```typescript
 await userRepository.find({}, { see: "active" }); // default — only non-deleted records
@@ -311,13 +313,15 @@ await userRepository.find({}, { see: "removed" }); // only soft-deleted records
 await userRepository.find({}, { see: "all" }); // everything, ignoring soft-delete
 ```
 
-The default for `see` is `"active"` on every method, **except** the six soft-delete methods, whose default is `"all"` — so by default they find the record whether or not it is already removed (for example, `restore` has to find a record that is already soft-deleted):
+The default for `see` is `"active"` on every method, **except** the eight soft-delete methods, whose default is `"all"` — so by default they find the record whether or not it is already removed (for example, `restore` has to find a record that is already soft-deleted):
 
 ```typescript
 await userRepository.recover(id); // same as { see: "all" } — finds the record even if removed
 await userRepository.recover(id, { see: "removed" }); // only restores it if it is soft-deleted
 await userRepository.softRemove(id, { see: "active" }); // only removes it if it is still active
 ```
+
+This matters most in the `*ManyReturning` methods: by default, `softDeleteManyReturning` also returns the records that were already removed, with a new date. Pass `see` to get only the ones changed by the call.
 
 ### Soft-delete in loaded relations
 

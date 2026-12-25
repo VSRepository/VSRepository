@@ -826,6 +826,23 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         );
     }
 
+    /**
+     * Same as `softDeleteMany`, but returns the updated records. By default it also updates and returns the records that were already deleted, so pass
+     * `see: "active"` to get only the ones that are deleted by this call.
+     */
+    async softDeleteManyReturning(
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        const payload = this.getSoftDeletePayload();
+
+        return this.execBaseMethod(
+            (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where, "all"), payload, opt),
+            "softDeleteManyReturning",
+            options,
+        );
+    }
+
     /** Reverts a soft delete on the record matching `where`, clearing the soft-delete field. Throws if soft delete isn't enabled. */
     async restore(where: VSRepoWhere<Entity>, options?: SimpleMethodOptions<Entity, OrmTypes>): Promise<Entity> {
         const payload = this.getRestorePayload();
@@ -855,6 +872,23 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         return this.execBaseMethod(
             (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where, "all"), payload, opt),
             "restoreMany",
+            options,
+        );
+    }
+
+    /**
+     * Same as `restoreMany`, but returns the updated records. By default it also updates and returns the records that weren't deleted, so pass
+     * `see: "removed"` to get only the ones that are restored by this call.
+     */
+    async restoreManyReturning(
+        where: VSRepoWhere<Entity>,
+        options?: SimpleMethodOptions<Entity, OrmTypes>,
+    ): Promise<Entity[]> {
+        const payload = this.getRestorePayload();
+
+        return this.execBaseMethod(
+            (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where, "all"), payload, opt),
+            "restoreManyReturning",
             options,
         );
     }

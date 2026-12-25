@@ -22,7 +22,7 @@ export type VSRepoRelationConfig = {
     see?: SeeMode;
     /**
      * Soft-delete visibility of the related records in the relation filters (`_some`, `_every`, `_none`, `_with`
-     * and `_without`) of every operation that receives a `where`, writes included. The `whereSee` and the `see`
+     * and `_without`) of every operation that receives a `where`. The `whereSee` and the `see`
      * given in the `relationsOptions` of a call take precedence.
      *
      * It has the same requirements as `see` when it is `"active"` or `"removed"`.

@@ -1111,9 +1111,16 @@ describe("VSRepository", () => {
             ["softDelete", r => r.softDelete(W), "update", [W, deletePayload, DB]],
             ["softRemove", r => r.softRemove("1"), "update", [{ id: "1" }, deletePayload, DB]],
             ["softDeleteMany", r => r.softDeleteMany(W), "updateMany", [W, deletePayload, DB]],
+            [
+                "softDeleteManyReturning",
+                r => r.softDeleteManyReturning(W),
+                "updateManyReturning",
+                [W, deletePayload, DB],
+            ],
             ["restore", r => r.restore(W), "update", [W, restorePayload, DB]],
             ["recover", r => r.recover("1"), "update", [{ id: "1" }, restorePayload, DB]],
             ["restoreMany", r => r.restoreMany(W), "updateMany", [W, restorePayload, DB]],
+            ["restoreManyReturning", r => r.restoreManyReturning(W), "updateManyReturning", [W, restorePayload, DB]],
         ])("%s should update the soft delete field and see every record", async (_name, run, method, args) => {
             const sentinel = { returned: true };
             mocks[method]!.mockResolvedValue(sentinel);
@@ -1166,9 +1173,11 @@ describe("VSRepository", () => {
                 ["softDelete", r => r.softDelete(W)],
                 ["softRemove", r => r.softRemove("1")],
                 ["softDeleteMany", r => r.softDeleteMany(W)],
+                ["softDeleteManyReturning", r => r.softDeleteManyReturning(W)],
                 ["restore", r => r.restore(W)],
                 ["recover", r => r.recover("1")],
                 ["restoreMany", r => r.restoreMany(W)],
+                ["restoreManyReturning", r => r.restoreManyReturning(W)],
             ])("%s should reject with a BASE error", async (_name, run) => {
                 const error = await catchAsyncError(() => run(make()));
 
@@ -1177,6 +1186,7 @@ describe("VSRepository", () => {
                 expect(error.message).toContain("can only be used if you have enabled soft delete");
                 expect(mocks.update).not.toHaveBeenCalled();
                 expect(mocks.updateMany).not.toHaveBeenCalled();
+                expect(mocks.updateManyReturning).not.toHaveBeenCalled();
             });
 
             it("should log the failure as an error", async () => {
