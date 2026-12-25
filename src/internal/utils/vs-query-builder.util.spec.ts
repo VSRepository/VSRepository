@@ -1009,8 +1009,10 @@ describe("VSRawQueryBuilder", () => {
 
             await qbSoft.limit(1).after(cursorFor(1)).getCursorResult({ count: true });
 
-            expect(vi.mocked(itemAdapter.findMany).mock.calls[0]![0]).toMatchObject({ deletedAt: null });
-            expect(itemAdapter.count).toHaveBeenCalledWith({ deletedAt: null }, expect.anything());
+            expect(vi.mocked(itemAdapter.findMany).mock.calls[0]![0]).toMatchObject({
+                AND: expect.arrayContaining([{ deletedAt: null }]),
+            });
+            expect(itemAdapter.count).toHaveBeenCalledWith({ AND: [{ deletedAt: null }] }, expect.anything());
         });
 
         it("should throw without an orderBy", async () => {

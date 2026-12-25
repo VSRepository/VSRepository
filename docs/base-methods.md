@@ -20,7 +20,7 @@
 | `vsPlaceholders`         | `boolean`                       | Optional. Defaults to `true`. Raw SQL strings passed to `query()` and `@QueryMethod` use VSRepository's own placeholders (`?1`, `?2`, ...) instead of your adapter's native syntax. Pass `false` to write the native syntax instead. See [Agnostic placeholders with `vsPlaceholders`](./query-methods.md#agnostic-placeholders-with-vsplaceholders).                                                                |
 | `validateDynamicMethods` | `boolean \| "warn"`             | Optional. Defaults to `true`. Validates the field names of dynamic methods against the entity (via the adapter's `getEntityFields()`) when they are resolved: `true` throws listing every problem, `"warn"` only logs them (but, like `true`, still throws if the adapter doesn't implement `getEntityFields()`) and `false` disables it. See [Validating field names](./dynamic-methods.md#validating-field-names). |
 | `mergeConfig`            | `MergeConfig<Entity>`           | Optional. Default configuration used by `merge()`/`combine()`, merged over the global one; a call can override parts of it with `options.mergeConfig`. See [Merging records with `merge`](#merging-records-with-merge).                                                                                                                                                                                              |
-| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Optional. Default behavior of the relations of the entity when they are loaded, such as hiding soft-deleted related records. See [Soft-delete in loaded relations](#soft-delete-in-loaded-relations).                                                                                                                                                                                                                |
+| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Optional. Default behavior of the relations of the entity when they are loaded or used as a filter, such as hiding soft-deleted related records. See [Soft-delete in loaded relations](#soft-delete-in-loaded-relations).                                                                                                                                                                                            |
 | `registerEntity`         | `boolean`                       | Optional. Defaults to `true`. Whether this repository represents its entity in the context, so that other repositories can apply soft-delete to it when they load it as a relation. See [Registered entities](#registered-entities).                                                                                                                                                                                 |
 | `contextName`            | `string`                        | Optional. Name of the context the repository belongs to. Defaults to the context of the adapter, or to the default context if it doesn't have one. See [Contexts](#contexts).                                                                                                                                                                                                                                        |
 
@@ -258,7 +258,7 @@ Most methods accept an options object as their last argument, with a shape that 
 | `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — the read methods, which also apply `defaultOrdering` unless `order` is passed.                                                        |
 | `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Methods that return an `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., the `*Returning` methods and the soft-delete single-record methods.                       |
 | `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`, `mergeConfig` | `merge`, `combine` — the same fetch options as `MethodOptions`, plus `mergeConfig`.                                                                                                                              |
-| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`, `adapterOptions`                                                                                  | Methods that don't return a shaped `Entity` — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, the `*Many` numeric methods and the soft-delete batch methods. |
+| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `relationsOptions`, `db`, `adapterOptions`                                                              | Methods that don't return a shaped `Entity` — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, the `*Many` numeric methods and the soft-delete batch methods. |
 
 `createMany` and `createManyReturning` also accept `ignoreConflicts`. `transaction`, `query` and `getDbClient` accept their own options or none at all (`transaction` and `query` also accept `adapterOptions`).
 
@@ -356,6 +356,7 @@ await userRepository.find({}, { relations: { posts: true }, relationsOptions: { 
 - Nested relations follow the `relationsConfig` of the repository of the entity that owns them: in `{ posts: { comments: true } }`, `comments` follows the `relationsConfig` of `PostRepository`.
 - It works on base methods, [dynamic methods](./dynamic-methods.md) and the [query builder](./query-builder.md).
 - Only to-many relations and to-one relations that can be `null`/`undefined` accept it.
+- It is also the default visibility of the [relation filters](#soft-delete-in-relation-filters) of the `where`.
 
 With `"active"` or `"removed"`, the repository of the related entity must be [registered](#registered-entities) in the same context and have `@EnableSoftDelete`. Otherwise, the call that loads the relation throws a `VSRepoError` of type `VSRepoErrorType.RELATIONS`.
 
@@ -393,6 +394,36 @@ class UserReportRepository extends VSRepository<User, string> {
 
 ---
 
+### Soft-delete in relation filters
+
+The `see` of a relation also applies when it is used as a filter, through `_some`, `_every`, `_none`, `_with` and `_without`. With `relationsConfig: { posts: { see: "active" } }`:
+
+```typescript
+await userRepository.find({ posts: { _some: { published: true } } }); // at least one non-deleted post is published
+await userRepository.find({ posts: { _every: { published: true } } }); // every non-deleted post is published
+await userRepository.find({ posts: { _none: {} } }); // no post, or only soft-deleted ones
+```
+
+To give the filters a visibility of their own, use `whereSee`, in `relationsConfig` or in the `relationsOptions` of a call:
+
+```typescript
+super({ adapter, relationsConfig: { posts: { see: "active", whereSee: "all" } } });
+
+await userRepository.find(
+    { posts: { _some: { published: true } } },
+    { relationsOptions: { posts: { whereSee: "all" } } },
+);
+```
+
+- The precedence is: `whereSee` of the call, `see` of the call, `whereSee` of `relationsConfig`, `see` of `relationsConfig`, then `"all"`.
+- It applies to every operation that receives a `where`: reads, writes, aggregations, `softDelete`/`restore`, dynamic methods and the query builder. Raw SQL isn't affected.
+- The relation doesn't have to be loaded.
+- Required to-one relations accept `whereSee`, but not `see`: `relationsConfig: { author: { whereSee: "active" } }`.
+- It is added to the filter, even if the filter already uses the soft-delete field: with `"active"`, `{ posts: { _some: { deletedAt: { not: null } } } }` matches nothing. Use `whereSee: "all"` in that call.
+- Nested filters follow the `relationsConfig` of the repository of the entity that owns each relation.
+- It has the same requirements, and throws the same error, as the `see` of a loaded relation.
+- `merge()` applies it regardless of `applyOnMerge`, since it only affects which record is found.
+
 ## Atomic and aggregate methods
 
 Every `VSRepository` subclass gets methods for working with numeric fields, split into two groups:
@@ -408,7 +439,7 @@ await userRepository.divide("balance", 4, { id: "user-1" }); // balance = balanc
 
 All four return the updated `Entity` and accept `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`) as their last argument.
 
-Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns how many records were affected, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
+Each one has a `*Many` variant that applies the operation to **every** record matching `where` and returns how many records were affected, accepting `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `relationsOptions`, `db`, `adapterOptions`):
 
 ```typescript
 await productRepository.incrementMany("stock", 10, { category: "books" });
@@ -432,7 +463,7 @@ await userRepository.min("balance");
 await userRepository.max("balance");
 ```
 
-All four return `number | null` — `null` when no record matches, mirroring SQL's `SUM()`/`AVG()`/`MIN()`/`MAX()`, which return `NULL` (not `0`) over an empty set. They accept `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db` and `adapterOptions` only — no `select`/`relations`, since the result is a plain number, not a shaped `Entity`).
+All four return `number | null` — `null` when no record matches, mirroring SQL's `SUM()`/`AVG()`/`MIN()`/`MAX()`, which return `NULL` (not `0`) over an empty set. They accept `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `relationsOptions`, `db` and `adapterOptions` only — no `select`/`relations`, since the result is a plain number, not a shaped `Entity`).
 
 Both groups respect soft-delete/`see` the same way every other base method does — `sum("balance")` only totals non-deleted records by default, pass `{ see: "all" }` or `{ see: "removed" }` to change that.
 

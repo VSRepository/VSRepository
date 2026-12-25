@@ -50,7 +50,11 @@ export type {
     VSRepoOptionalRelationOptions,
     VSRepoToManyRelationOptions,
 } from "./types/vsrepo/vsrepo-relations-options.type.js";
-export type { VSRepoRelationsConfig, VSRepoRelationConfig } from "./types/vsrepo/vsrepo-relations-config.type.js";
+export type {
+    VSRepoRelationsConfig,
+    VSRepoRelationConfig,
+    VSRepoRequiredRelationConfig,
+} from "./types/vsrepo/vsrepo-relations-config.type.js";
 export type { VSRepoSelect } from "./types/vsrepo/vsrepo-select.type.js";
 export type { VSRepoTransactionOptions } from "./types/vsrepo/vsrepo-transaction-options.type.js";
 export type { AdapterMethodOptions } from "./types/adapter/adapter-method-options.type.js";

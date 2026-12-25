@@ -104,6 +104,23 @@ describe("VSRepoRelationsOptions (types)", () => {
         expectTypeOf<InferMethodReturn<User[], typeof onlyRelationsOptions>[number]>().not.toHaveProperty("posts");
     });
 
+    it("should accept whereSee on every kind of relation, also on InferMethodType", () => {
+        const options = {
+            author: { whereSee: "active" },
+            comments: { whereSee: "all", relationsOptions: { reviewer: { whereSee: "removed" } } },
+        } satisfies VSRepoRelationsOptions<Post>;
+
+        expectTypeOf(options).toExtend<VSRepoRelationsOptions<Post>>();
+
+        const method = null as unknown as InferMethodType<[title: string], Post[]>;
+
+        void (() => {
+            void method("a", { relationsOptions: { author: { whereSee: "active" }, comments: { whereSee: "all" } } });
+            // @ts-expect-error `see` isn't accepted on a required to-one relation
+            void method("a", { relationsOptions: { author: { see: "active" } } });
+        });
+    });
+
     it("should be validated on InferMethodType, including the cardinality of nested relations", () => {
         type Method = InferMethodType<[name: string], User[]>;
         const method = null as unknown as Method;

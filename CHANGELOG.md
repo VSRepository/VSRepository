@@ -11,20 +11,46 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - `AND`, `OR` and `NOT` inside the relation filters (`_some`, `_every`, `_none`, `_with` and `_without`) of `VSRepoWhere`, at any depth. **For adapters:** the filter of a relation operator is now a whole `VSRepoWhere`, so it has to be translated recursively, like the top level
+- `whereSee` in `relationsConfig` and in the `relationsOptions` of a call: the soft-delete visibility of the related records in the relation filters (`_some`, `_every`, `_none`, `_with` and `_without`). It defaults to the `see` of the relation, applies to every operation that receives a `where`, writes included, and doesn't need the relation to be loaded. Required to-one relations accept it too
+- `relationsOptions` in `RestrictMethodOptions` (`count`, `exists`, `updateMany`, `deleteMany`, ...), to set the `whereSee` of the call
+- `VSRepoRequiredRelationConfig` type
+
+### Changed
+
+- **Breaking:** the `see` of `relationsConfig` and `relationsOptions` now also applies to the relation filters of the `where`, in reads and writes. With `see: "active"`, `deleteMany({ posts: { _none: {} } })` includes the users that only have soft-deleted posts. Set `whereSee: "all"` to keep the previous behavior
+
+### Fixed
+
+- The soft-delete filter of `see` no longer replaces a filter on the same field: it now goes in the `AND` of the `where`. Before, `deleteMany({ deletedAt: { lt: date } })` without `see: "all"` ran as `{ deletedAt: null }` and **deleted every active record**; now it matches nothing. The same goes for the `where` of loaded relations
+- Class instances in a `where` or in the arguments of a dynamic method, such as `Decimal` and `Uint8Array`, are no longer turned into plain objects
 
 ### Documentation
 
-- Logical operators inside relation filters in the "Writing your own adapter" guide
+- Logical operators inside relation filters, and the `_with` of records without the relation, in the "Writing your own adapter" guide
+- "Soft-delete in relation filters" section in the "Base methods" guide
 
 ## [Unreleased] (Português)
 
 ### Adicionado
 
 - `AND`, `OR` e `NOT` dentro dos filtros de relação (`_some`, `_every`, `_none`, `_with` e `_without`) do `VSRepoWhere`, em qualquer profundidade. **Para adapters:** o filtro de um operador de relação agora é um `VSRepoWhere` completo, então precisa ser traduzido recursivamente, como o nível principal
+- `whereSee` no `relationsConfig` e no `relationsOptions` de uma chamada: a visibilidade de soft-delete dos registros relacionados nos filtros de relação (`_some`, `_every`, `_none`, `_with` e `_without`). Por padrão é igual ao `see` da relação, vale para toda operação que recebe um `where`, inclusive escritas, e não exige que a relação seja carregada. Relações to-one obrigatórias também o aceitam
+- `relationsOptions` no `RestrictMethodOptions` (`count`, `exists`, `updateMany`, `deleteMany`, ...), para definir o `whereSee` da chamada
+- Tipo `VSRepoRequiredRelationConfig`
+
+### Alterado
+
+- **Breaking:** o `see` do `relationsConfig` e do `relationsOptions` agora também vale para os filtros de relação do `where`, em leituras e escritas. Com `see: "active"`, `deleteMany({ posts: { _none: {} } })` inclui os usuários que só têm posts com soft-delete. Defina `whereSee: "all"` para manter o comportamento anterior
+
+### Corrigido
+
+- O filtro de soft-delete do `see` não substitui mais um filtro no mesmo campo: agora ele vai no `AND` do `where`. Antes, `deleteMany({ deletedAt: { lt: data } })` sem `see: "all"` rodava como `{ deletedAt: null }` e **removia todos os registros ativos**; agora não encontra nada. O mesmo vale para o `where` das relações carregadas
+- Instâncias de classe em um `where` ou nos argumentos de um método dinâmico, como `Decimal` e `Uint8Array`, não são mais transformadas em objetos comuns
 
 ### Documentação
 
-- Operadores lógicos dentro dos filtros de relação no guia "Escrevendo seu próprio adapter"
+- Operadores lógicos dentro dos filtros de relação, e o `_with` de registros sem a relação, no guia "Escrevendo seu próprio adapter"
+- Seção "Soft-delete nos filtros de relation" no guia "Métodos base"
 
 ---
 

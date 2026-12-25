@@ -31,6 +31,7 @@ import merge from "deepmerge";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { DEBUG_ARG_SYMBOL } from "../constants/debug-arg-symbol.constant.js";
 import { DbArg } from "../utils/db-arg.util.js";
+import { isMergeableObject } from "../utils/is-mergeable-object.util.js";
 import { VSPlaceholdersParser } from "../utils/vs-placeholder-parser.util.js";
 
 export class DynamicMethodsResolver<T, K> {
@@ -726,7 +727,10 @@ export class DynamicMethodsResolver<T, K> {
                 // * Validação necessária para o DEBUG MODE
                 typeof specificWhere === "string"
                     ? specificWhere
-                    : this.mergeWheresResolver.resolve(options.see, specificWhere);
+                    : this.mergeWheresResolver.resolve(
+                          options.see,
+                          this.relationsOptionsResolver.resolveWhere(specificWhere, options.relationsOptions),
+                      );
         }
 
         if (options.adapterOptions !== undefined) {
@@ -824,15 +828,15 @@ export class DynamicMethodsResolver<T, K> {
             if (ormode) {
                 if (!OR) OR = [];
                 if (!OR[modeIdx!]) OR[modeIdx!] = {};
-                OR[modeIdx!] = merge(OR[modeIdx!], path);
+                OR[modeIdx!] = merge(OR[modeIdx!], path, { isMergeableObject });
                 // Object.assign(OR[modeIdx!], path);
             } else if (andmode) {
                 if (!AND) AND = [];
                 if (!AND[modeIdx!]) AND[modeIdx!] = {};
-                AND[modeIdx!] = merge(AND[modeIdx!], path);
+                AND[modeIdx!] = merge(AND[modeIdx!], path, { isMergeableObject });
                 // Object.assign(AND[modeIdx!], path);
             } else {
-                specificWhere = merge(specificWhere, path);
+                specificWhere = merge(specificWhere, path, { isMergeableObject });
                 // Object.assign(specificWhere, path);
             }
         }

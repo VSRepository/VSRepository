@@ -166,7 +166,7 @@ await userRepository.createQueryBuilder().see("all").getResult(); // todos, igno
 
 Repositories sem `@EnableSoftDelete` ignoram o `see()`.
 
-O `see()` não afeta os registros relacionados carregados por `select`/`relations`: para eles, use o `relationsConfig` ou o `see` do `relationsOptions()` (veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas)).
+O `see()` não afeta os registros relacionados carregados por `select`/`relations`: para eles, use o `relationsConfig` ou o `see` do `relationsOptions()` (veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas)). O mesmo vale para os filtros de relação do `where()`, que também têm o `whereSee` (veja [Soft-delete nos filtros de relation](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relation)).
 
 ## Transações e `setDb()`
 

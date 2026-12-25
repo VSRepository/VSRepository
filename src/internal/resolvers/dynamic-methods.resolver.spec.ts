@@ -917,6 +917,22 @@ describe("DynamicMethodsResolver", () => {
                 await expect(repo.findByName!("Ana", options)).resolves.not.toThrow();
             });
 
+            it("should keep the class instances received as arguments", async () => {
+                class Money {}
+
+                const [a, b, c] = [new Money(), new Money(), new Money()];
+                const receivedWhere = () => vi.mocked(adapter.findMany).mock.lastCall![0] as any;
+
+                await buildRepo("findByNameAndAgeGreaterThan").findByNameAndAgeGreaterThan!(a, b);
+                expect(receivedWhere().name).toBe(a);
+                expect(receivedWhere().age.gt).toBe(b);
+
+                await buildRepo("findByNameOrAgeANDId").findByNameOrAgeANDId!(a, b, c);
+                expect(receivedWhere().OR[0].name).toBe(a);
+                expect(receivedWhere().OR[1].age).toBe(b);
+                expect(receivedWhere().AND[0].id).toBe(c);
+            });
+
             it("should merge the where with the soft delete field when using a real MergeWheresResolver", async () => {
                 resolver = new DynamicMethodsResolver(
                     logger,
@@ -928,13 +944,13 @@ describe("DynamicMethodsResolver", () => {
 
                 await repo.findByName!("Ana");
                 expect(adapter.findMany).toHaveBeenLastCalledWith(
-                    { name: "Ana", removedAt: null },
+                    { name: "Ana", AND: [{ removedAt: null }] },
                     { db: "default-db" },
                 );
 
                 await repo.findByName!("Ana", { see: "removed" });
                 expect(adapter.findMany).toHaveBeenLastCalledWith(
-                    { name: "Ana", removedAt: { not: null } },
+                    { name: "Ana", AND: [{ removedAt: { not: null } }] },
                     { db: "default-db" },
                 );
 

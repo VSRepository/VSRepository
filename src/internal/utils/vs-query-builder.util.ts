@@ -77,7 +77,10 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
     }
 
     private resolveWhere(): VSRepoWhere<Entity> {
-        return this.mergeWheresResolver.resolve(this.seeMode, this.whereFilter);
+        return this.mergeWheresResolver.resolve(
+            this.seeMode,
+            this.relationsOptionsResolver.resolveWhere(this.whereFilter, this.options.relationsOptions),
+        );
     }
 
     private resolveOptions(): Omit<AdapterMethodOptions<Entity>, "db" | "pagination"> {
@@ -323,7 +326,8 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
     /**
      * Sets the filter, order and pagination of the related records loaded by `select` or `relations`,
-     * replacing any previous `relationsOptions`. It doesn't load the relations by itself.
+     * replacing any previous `relationsOptions`. It doesn't load the relations by itself, but its `whereSee`
+     * (or `see`) also applies to the relation filters of `where()` when they aren't loaded.
      */
     relationsOptions(relationsOptions: VSRepoRelationsOptions<Entity>): this {
         this.options.relationsOptions = relationsOptions;

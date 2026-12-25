@@ -6,8 +6,7 @@ import { SeeMode } from "../utils/see-mode.type.js";
 import { VSRepoWhere } from "./vsrepo-where.type.js";
 
 /**
- * Options applied to a relation when it is loaded, through `select` or `relations`, that can only
- * configure its own relations: the base of every kind of relation options.
+ * Options accepted by every kind of relation.
  *
  * @template U Entity type of the related record(s).
  *
@@ -16,6 +15,16 @@ import { VSRepoWhere } from "./vsrepo-where.type.js";
 export type VSRepoRelationOptions<U> = {
     /** Options for the relations of this relation. */
     relationsOptions?: VSRepoRelationsOptions<U>;
+    /**
+     * Soft-delete visibility of the related records in the relation filters (`_some`, `_every`, `_none`, `_with`
+     * and `_without`) of the `where`. Unlike the other options, it doesn't need the relation to be loaded.
+     *
+     * With `"active"` or `"removed"`, it throws if the repository of the related entity isn't registered or
+     * doesn't have soft delete enabled.
+     *
+     * default: The `see` given along with it, then the `whereSee` and the `see` of the `relationsConfig`, or `"all"`
+     */
+    whereSee?: SeeMode;
 };
 
 /**
@@ -65,7 +74,8 @@ export type VSRepoToManyRelationOptions<U> = VSRepoOptionalRelationOptions<U> & 
  * order and paginate the related records loaded by `select` or `relations`.
  *
  * It only configures how a relation is loaded: it does not load it by itself, so the relation still
- * has to be present in `select` or `relations`.
+ * has to be present in `select` or `relations`. The exception is the visibility of the relation filters of the
+ * `where` (`whereSee`, or `see` when it's omitted), which applies even if the relation isn't loaded.
  *
  * @example
  * ```typescript

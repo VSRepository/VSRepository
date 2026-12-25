@@ -20,6 +20,6 @@ export enum VSRepoErrorType {
     QUERY_BUILDER = "QUERY_BUILDER",
     /** Invalid usage of the `VSql` class. */
     VSQL = "VSQL",
-    /** Invalid soft-delete visibility (`see`) of a loaded relation, in `relationsConfig` or `relationsOptions`. */
+    /** Invalid soft-delete visibility (`see` or `whereSee`) of a relation, in `relationsConfig` or `relationsOptions`. */
     RELATIONS = "RELATIONS",
 }

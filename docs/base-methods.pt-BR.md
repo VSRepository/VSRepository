@@ -20,7 +20,7 @@
 | `vsPlaceholders`         | `boolean`                       | Opcional. O padrão é `true`. Strings SQL cruas passadas para `query()` e `@QueryMethod` usam os placeholders próprios do VSRepository (`?1`, `?2`, ...) em vez da sintaxe nativa do seu adapter. Passe `false` para escrever a sintaxe nativa. Veja [Placeholders agnósticos com `vsPlaceholders`](./query-methods.pt-BR.md#placeholders-agnósticos-com-vsplaceholders).                                                             |
 | `validateDynamicMethods` | `boolean \| "warn"`             | Opcional. O padrão é `true`. Valida os nomes de campos dos métodos dinâmicos com a entidade (via `getEntityFields()` do adapter) quando eles são resolvidos: `true` lança listando todos os problemas, `"warn"` apenas loga (mas, como o `true`, ainda lança se o adapter não implementar `getEntityFields()`) e `false` desabilita. Veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos). |
 | `mergeConfig`            | `MergeConfig<Entity>`           | Opcional. Configuração padrão usada pelo `merge()`/`combine()`, mesclada sobre a global; uma chamada pode sobrescrever partes dela com `options.mergeConfig`. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).                                                                                                                                                                                                |
-| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Opcional. Comportamento padrão das relations da entidade quando são carregadas, como esconder registros relacionados com soft-delete. Veja [Soft-delete nas relations carregadas](#soft-delete-nas-relations-carregadas).                                                                                                                                                                                                            |
+| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Opcional. Comportamento padrão das relations da entidade quando são carregadas ou usadas como filtro, como esconder registros relacionados com soft-delete. Veja [Soft-delete nas relations carregadas](#soft-delete-nas-relations-carregadas).                                                                                                                                                                                      |
 | `registerEntity`         | `boolean`                       | Opcional. O padrão é `true`. Se este repository representa a sua entidade no contexto, para que outros repositories consigam aplicar o soft-delete a ela quando a carregam como relation. Veja [Entidades registradas](#entidades-registradas).                                                                                                                                                                                      |
 | `contextName`            | `string`                        | Opcional. Nome do contexto ao qual o repository pertence. O padrão é o contexto do adapter, ou o contexto padrão se ele não tiver um. Veja [Contextos](#contextos).                                                                                                                                                                                                                                                                  |
 
@@ -258,7 +258,7 @@ A maioria dos métodos aceita um objeto de options como último argumento, com u
 | `MethodOptions<Entity, OrmTypes>`         | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`                | `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow` — os métodos de leitura, que também aplicam o `defaultOrdering` a menos que `order` seja passado.                                            |
 | `SimpleMethodOptions<Entity, OrmTypes>`   | `select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`                                       | Métodos que retornam uma `Entity` — `save`, `create`, `update`, `patch`, `upsert`, `delete`, `remove`, `increment`, ..., os métodos `*Returning` e os métodos de soft-delete de um registro.                          |
 | `MergeOptions<Entity, OrmTypes>`          | `select`, `relations`, `relationsOptions`, `see`, `db`, `pagination`, `order`, `adapterOptions`, `mergeConfig` | `merge`, `combine` — as mesmas options de busca do `MethodOptions`, mais `mergeConfig`.                                                                                                                               |
-| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `db`, `adapterOptions`                                                                                  | Métodos que não retornam uma `Entity` moldada — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, os métodos numéricos `*Many` e os métodos de soft-delete em lote. |
+| `RestrictMethodOptions<Entity, OrmTypes>` | `see`, `relationsOptions`, `db`, `adapterOptions`                                                              | Métodos que não retornam uma `Entity` moldada — `count`, `exists`, `has`, `createMany`, `updateMany`, `deleteMany`, `sum`, `average`, `min`, `max`, os métodos numéricos `*Many` e os métodos de soft-delete em lote. |
 
 `createMany` e `createManyReturning` também aceitam `ignoreConflicts`. `transaction`, `query` e `getDbClient` aceitam suas próprias options ou nenhuma (`transaction` e `query` também aceitam `adapterOptions`).
 
@@ -356,6 +356,7 @@ await userRepository.find({}, { relations: { posts: true }, relationsOptions: { 
 - Relations aninhadas seguem o `relationsConfig` do repository da entidade dona delas: em `{ posts: { comments: true } }`, `comments` segue o `relationsConfig` do `PostRepository`.
 - Funciona nos métodos base, nos [métodos dinâmicos](./dynamic-methods.pt-BR.md) e no [query builder](./query-builder.pt-BR.md).
 - Só relations to-many e relations to-one que podem ser `null`/`undefined` o aceitam.
+- Ele também é a visibilidade padrão dos [filtros de relation](#soft-delete-nos-filtros-de-relation) do `where`.
 
 Com `"active"` ou `"removed"`, o repository da entidade relacionada precisa estar [registrado](#entidades-registradas) no mesmo contexto e ter o `@EnableSoftDelete`. Caso contrário, a chamada que carrega a relation lança um `VSRepoError` do tipo `VSRepoErrorType.RELATIONS`.
 
@@ -393,6 +394,36 @@ class UserReportRepository extends VSRepository<User, string> {
 
 ---
 
+### Soft-delete nos filtros de relation
+
+O `see` de uma relation também vale quando ela é usada como filtro, com `_some`, `_every`, `_none`, `_with` e `_without`. Com `relationsConfig: { posts: { see: "active" } }`:
+
+```typescript
+await userRepository.find({ posts: { _some: { published: true } } }); // pelo menos um post não removido está publicado
+await userRepository.find({ posts: { _every: { published: true } } }); // todo post não removido está publicado
+await userRepository.find({ posts: { _none: {} } }); // nenhum post, ou só posts com soft-delete
+```
+
+Para dar aos filtros uma visibilidade própria, use o `whereSee`, no `relationsConfig` ou no `relationsOptions` de uma chamada:
+
+```typescript
+super({ adapter, relationsConfig: { posts: { see: "active", whereSee: "all" } } });
+
+await userRepository.find(
+    { posts: { _some: { published: true } } },
+    { relationsOptions: { posts: { whereSee: "all" } } },
+);
+```
+
+- A precedência é: `whereSee` da chamada, `see` da chamada, `whereSee` do `relationsConfig`, `see` do `relationsConfig` e, por fim, `"all"`.
+- Vale para toda operação que recebe um `where`: leituras, escritas, agregações, `softDelete`/`restore`, métodos dinâmicos e query builder. SQL puro não é afetado.
+- A relation não precisa ser carregada.
+- Relations to-one obrigatórias aceitam `whereSee`, mas não `see`: `relationsConfig: { author: { whereSee: "active" } }`.
+- Ele é somado ao filtro, mesmo que o filtro já use o campo de soft-delete: com `"active"`, `{ posts: { _some: { deletedAt: { not: null } } } }` não encontra nada. Use `whereSee: "all"` nessa chamada.
+- Filtros aninhados seguem o `relationsConfig` do repository da entidade dona de cada relation.
+- Tem as mesmas exigências, e lança o mesmo erro, que o `see` de uma relation carregada.
+- O `merge()` o aplica independentemente do `applyOnMerge`, já que ele só afeta qual registro é encontrado.
+
 ## Métodos atômicos e de agregação
 
 Toda subclasse de `VSRepository` ganha métodos para trabalhar com campos numéricos, divididos em dois grupos:
@@ -408,7 +439,7 @@ await userRepository.divide("balance", 4, { id: "user-1" }); // balance = balanc
 
 Os quatro retornam a `Entity` atualizada e aceitam `SimpleMethodOptions<Entity, OrmTypes>` (`select`, `relations`, `relationsOptions`, `see`, `db`, `adapterOptions`) como último argumento.
 
-Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna quantos registros foram afetados, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `db`, `adapterOptions`):
+Cada um tem uma variante `*Many` que aplica a operação a **todos** os registros que baterem em `where` e retorna quantos registros foram afetados, aceitando `RestrictMethodOptions<Entity, OrmTypes>` (`see`, `relationsOptions`, `db`, `adapterOptions`):
 
 ```typescript
 await productRepository.incrementMany("stock", 10, { category: "books" });
@@ -432,7 +463,7 @@ await userRepository.min("balance");
 await userRepository.max("balance");
 ```
 
-Os quatro retornam `number | null` — `null` quando nenhum registro bate no filtro, espelhando o comportamento de `SUM()`/`AVG()`/`MIN()`/`MAX()` do SQL, que retornam `NULL` (não `0`) sobre um conjunto vazio. Eles aceitam `RestrictMethodOptions<Entity, OrmTypes>` (apenas `see`, `db` e `adapterOptions` — sem `select`/`relations`, já que o resultado é um número simples, não uma `Entity` moldada).
+Os quatro retornam `number | null` — `null` quando nenhum registro bate no filtro, espelhando o comportamento de `SUM()`/`AVG()`/`MIN()`/`MAX()` do SQL, que retornam `NULL` (não `0`) sobre um conjunto vazio. Eles aceitam `RestrictMethodOptions<Entity, OrmTypes>` (apenas `see`, `relationsOptions`, `db` e `adapterOptions` — sem `select`/`relations`, já que o resultado é um número simples, não uma `Entity` moldada).
 
 Os dois grupos respeitam o soft-delete/`see` do mesmo jeito que todo outro método base — `sum("balance")` só soma registros não removidos por padrão; passe `{ see: "all" }` ou `{ see: "removed" }` para mudar isso.
 

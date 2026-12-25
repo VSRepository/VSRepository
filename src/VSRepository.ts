@@ -27,6 +27,7 @@ import { ClientOrTransaction } from "./types/utils/client-or-transaction.type.js
 import { SoftDeleteMetadata } from "./types/decorators/soft-delete-metadata.type.js";
 import { ENABLE_SOFT_DELETE_KEY } from "./internal/constants/enable-soft-delete-key.constant.js";
 import { VSRepoGlobalConfig } from "./types/vsrepo/vsrepo-global-config.type.js";
+import { SeeMode } from "./types/utils/see-mode.type.js";
 import { SimpleMethodOptions } from "./types/utils/simple-method-options.type.js";
 import { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js";
 import { PaginatedResult } from "./types/utils/paginated-result.type.js";
@@ -280,7 +281,10 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     private async execBaseMethod<R>(
-        fn: (options: MethodOptions<Entity, OrmTypes>) => Promise<R>,
+        fn: (
+            options: MethodOptions<Entity, OrmTypes>,
+            resolveWhere: (where?: VSRepoWhere<Entity>, defaultSee?: SeeMode) => VSRepoWhere<Entity>,
+        ) => Promise<R>,
         methodName: string,
         options: MethodOptions<Entity, OrmTypes> = {},
         merging = false,
@@ -292,7 +296,12 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
 
         this.logger.logDebug(`Running BaseMethod '${methodName}'`);
 
-        return await fn(resolvedOptions);
+        return await fn(resolvedOptions, (where, defaultSee) =>
+            this.mergeWheresResolver.resolve(
+                options.see ?? defaultSee,
+                this.relationsOptionsResolver.resolveWhere(where, options.relationsOptions),
+            ),
+        );
     }
 
     /**
@@ -459,11 +468,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Returns every record matching `where` (all records if omitted). Applies `defaultOrdering` unless `options.order` is set. */
     async find(where?: VSRepoWhere<Entity>, options?: MethodOptions<Entity, OrmTypes>): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.findMany(
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    this.resolveDefaultOrdering(opt),
-                ),
+            (opt, resolveWhere) => this.adapter.findMany(resolveWhere(where), this.resolveDefaultOrdering(opt)),
             "find",
             options,
         );
@@ -478,8 +483,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: MethodOptions<Entity, OrmTypes>,
     ): Promise<PaginatedResult<Entity[]>> {
         return this.execBaseMethod(
-            async opt => {
-                const whereResolved = this.mergeWheresResolver.resolve(opt.see, where);
+            async (opt, resolveWhere) => {
+                const whereResolved = resolveWhere(where);
 
                 const result = await this.adapter.findMany(whereResolved, this.resolveDefaultOrdering(opt));
                 const count = await this.adapter.count(whereResolved, {
@@ -497,11 +502,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Returns the first record matching `where`, or `null` if there is none. */
     async findOne(where?: VSRepoWhere<Entity>, options?: MethodOptions<Entity, OrmTypes>): Promise<Entity | null> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.findOne(
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    this.resolveDefaultOrdering(opt),
-                ),
+            (opt, resolveWhere) => this.adapter.findOne(resolveWhere(where), this.resolveDefaultOrdering(opt)),
             "findOne",
             options,
         );
@@ -510,11 +511,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Same as `findOne`, but throws (error raised by the adapter) when nothing matches. */
     async findOneOrThrow(where?: VSRepoWhere<Entity>, options?: MethodOptions<Entity, OrmTypes>): Promise<Entity> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.findOneOrThrow(
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    this.resolveDefaultOrdering(opt),
-                ),
+            (opt, resolveWhere) => this.adapter.findOneOrThrow(resolveWhere(where), this.resolveDefaultOrdering(opt)),
             "findOneOrThrow",
             options,
         );
@@ -523,11 +520,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Returns the record with the given primary key, or `null` if there is none. */
     async get(id: PKType, options?: MethodOptions<Entity, OrmTypes>): Promise<Entity | null> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.findOne(
-                    this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)),
-                    this.resolveDefaultOrdering(opt),
-                ),
+            (opt, resolveWhere) =>
+                this.adapter.findOne(resolveWhere(this.wherePk(id)), this.resolveDefaultOrdering(opt)),
             "get",
             options,
         );
@@ -536,11 +530,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Same as `get`, but throws (error raised by the adapter) when nothing matches. */
     async getOrThrow(id: PKType, options?: MethodOptions<Entity, OrmTypes>): Promise<Entity> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.findOneOrThrow(
-                    this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)),
-                    this.resolveDefaultOrdering(opt),
-                ),
+            (opt, resolveWhere) =>
+                this.adapter.findOneOrThrow(resolveWhere(this.wherePk(id)), this.resolveDefaultOrdering(opt)),
             "getOrThrow",
             options,
         );
@@ -588,7 +579,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Permanently deletes the record matching `where` and returns it. */
     async delete(where: VSRepoWhere<Entity>, options?: SimpleMethodOptions<Entity, OrmTypes>): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.delete(this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.delete(resolveWhere(where), opt),
             "delete",
             options,
         );
@@ -597,7 +588,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Permanently deletes the record matching the primary key. */
     async remove(id: PKType, options?: SimpleMethodOptions<Entity, OrmTypes>): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.delete(this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)), opt),
+            (opt, resolveWhere) => this.adapter.delete(resolveWhere(this.wherePk(id)), opt),
             "remove",
             options,
         );
@@ -606,7 +597,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Permanently deletes every record matching `where` and returns how many were deleted. */
     async deleteMany(where: VSRepoWhere<Entity>, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.deleteMany(this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.deleteMany(resolveWhere(where), opt),
             "deleteMany",
             options,
         );
@@ -618,7 +609,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt => this.adapter.deleteManyReturning(this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.deleteManyReturning(resolveWhere(where), opt),
             "deleteManyReturning",
             options,
         );
@@ -632,7 +623,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.upsert(this.mergeWheresResolver.resolve(opt.see, where), create, update, opt),
+            (opt, resolveWhere) => this.adapter.upsert(resolveWhere(where), create, update, opt),
             "upsert",
             options,
         );
@@ -645,7 +636,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.update(this.mergeWheresResolver.resolve(opt.see, where), obj, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(where), obj, opt),
             "update",
             options,
         );
@@ -658,7 +649,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.update(this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)), obj, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(this.wherePk(id)), obj, opt),
             "patch",
             options,
         );
@@ -671,7 +662,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.updateMany(this.mergeWheresResolver.resolve(opt.see, where), obj, opt),
+            (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where), obj, opt),
             "updateMany",
             options,
         );
@@ -684,7 +675,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt => this.adapter.updateManyReturning(this.mergeWheresResolver.resolve(opt.see, where), obj, opt),
+            (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where), obj, opt),
             "updateManyReturning",
             options,
         );
@@ -700,11 +691,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: MergeOptions<Entity, OrmTypes>,
     ): Promise<(Entity & U) | null> {
         return this.execBaseMethod(
-            async ({ mergeConfig, ...opt }: MergeOptions<Entity, OrmTypes>) => {
-                const entity = await this.adapter.findOne(
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    this.resolveDefaultOrdering(opt),
-                );
+            async ({ mergeConfig, ...opt }: MergeOptions<Entity, OrmTypes>, resolveWhere) => {
+                const entity = await this.adapter.findOne(resolveWhere(where), this.resolveDefaultOrdering(opt));
                 if (!entity) return null;
 
                 return MergeEntitiesResolver.resolve(
@@ -731,9 +719,9 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: MergeOptions<Entity, OrmTypes>,
     ): Promise<(Entity & U) | null> {
         return this.execBaseMethod(
-            async ({ mergeConfig, ...opt }: MergeOptions<Entity, OrmTypes>) => {
+            async ({ mergeConfig, ...opt }: MergeOptions<Entity, OrmTypes>, resolveWhere) => {
                 const entity = await this.adapter.findOne(
-                    this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)),
+                    resolveWhere(this.wherePk(id)),
                     this.resolveDefaultOrdering(opt),
                 );
                 if (!entity) return null;
@@ -755,7 +743,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Counts the records matching `where` (all records if omitted). */
     async count(where?: VSRepoWhere<Entity>, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.count(this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.count(resolveWhere(where), opt),
             "count",
             options,
         );
@@ -764,7 +752,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Checks whether at least one record matches `where`. */
     async exists(where?: VSRepoWhere<Entity>, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<boolean> {
         return this.execBaseMethod(
-            opt => this.adapter.exists(this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.exists(resolveWhere(where), opt),
             "exists",
             options,
         );
@@ -773,7 +761,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Checks whether a record with the provided primary key exists. */
     async has(id: PKType, options?: RestrictMethodOptions<Entity, OrmTypes>): Promise<boolean> {
         return this.execBaseMethod(
-            opt => this.adapter.exists(this.mergeWheresResolver.resolve(opt.see, this.wherePk(id)), opt),
+            (opt, resolveWhere) => this.adapter.exists(resolveWhere(this.wherePk(id)), opt),
             "has",
             options,
         );
@@ -807,7 +795,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getSoftDeletePayload();
 
         return this.execBaseMethod(
-            opt => this.adapter.update(this.mergeWheresResolver.resolve(opt.see ?? "all", where), payload, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(where, "all"), payload, opt),
             "softDelete",
             options,
         );
@@ -818,8 +806,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getSoftDeletePayload();
 
         return this.execBaseMethod(
-            opt =>
-                this.adapter.update(this.mergeWheresResolver.resolve(opt.see ?? "all", this.wherePk(id)), payload, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(this.wherePk(id), "all"), payload, opt),
             "softRemove",
             options,
         );
@@ -833,7 +820,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getSoftDeletePayload();
 
         return this.execBaseMethod(
-            opt => this.adapter.updateMany(this.mergeWheresResolver.resolve(opt.see ?? "all", where), payload, opt),
+            (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where, "all"), payload, opt),
             "softDeleteMany",
             options,
         );
@@ -844,7 +831,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getRestorePayload();
 
         return this.execBaseMethod(
-            opt => this.adapter.update(this.mergeWheresResolver.resolve(opt.see ?? "all", where), payload, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(where, "all"), payload, opt),
             "restore",
             options,
         );
@@ -855,8 +842,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getRestorePayload();
 
         return this.execBaseMethod(
-            opt =>
-                this.adapter.update(this.mergeWheresResolver.resolve(opt.see ?? "all", this.wherePk(id)), payload, opt),
+            (opt, resolveWhere) => this.adapter.update(resolveWhere(this.wherePk(id), "all"), payload, opt),
             "recover",
             options,
         );
@@ -867,7 +853,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         const payload = this.getRestorePayload();
 
         return this.execBaseMethod(
-            opt => this.adapter.updateMany(this.mergeWheresResolver.resolve(opt.see ?? "all", where), payload, opt),
+            (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where, "all"), payload, opt),
             "restoreMany",
             options,
         );
@@ -888,7 +874,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.incrementOne(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.incrementOne(field, value, resolveWhere(where), opt),
             "increment",
             options,
         );
@@ -902,7 +888,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.decrementOne(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.decrementOne(field, value, resolveWhere(where), opt),
             "decrement",
             options,
         );
@@ -916,7 +902,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.multiplyOne(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.multiplyOne(field, value, resolveWhere(where), opt),
             "multiply",
             options,
         );
@@ -930,7 +916,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity> {
         return this.execBaseMethod(
-            opt => this.adapter.divideOne(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.divideOne(field, value, resolveWhere(where), opt),
             "divide",
             options,
         );
@@ -944,7 +930,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.incrementMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.incrementMany(field, value, resolveWhere(where), opt),
             "incrementMany",
             options,
         );
@@ -958,13 +944,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.incrementManyReturning(
-                    field,
-                    value,
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    opt,
-                ),
+            (opt, resolveWhere) => this.adapter.incrementManyReturning(field, value, resolveWhere(where), opt),
             "incrementManyReturning",
             options,
         );
@@ -978,7 +958,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.decrementMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.decrementMany(field, value, resolveWhere(where), opt),
             "decrementMany",
             options,
         );
@@ -992,13 +972,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.decrementManyReturning(
-                    field,
-                    value,
-                    this.mergeWheresResolver.resolve(opt.see, where),
-                    opt,
-                ),
+            (opt, resolveWhere) => this.adapter.decrementManyReturning(field, value, resolveWhere(where), opt),
             "decrementManyReturning",
             options,
         );
@@ -1012,7 +986,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.multiplyMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.multiplyMany(field, value, resolveWhere(where), opt),
             "multiplyMany",
             options,
         );
@@ -1026,8 +1000,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.multiplyManyReturning(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.multiplyManyReturning(field, value, resolveWhere(where), opt),
             "multiplyManyReturning",
             options,
         );
@@ -1041,7 +1014,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number> {
         return this.execBaseMethod(
-            opt => this.adapter.divideMany(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.divideMany(field, value, resolveWhere(where), opt),
             "divideMany",
             options,
         );
@@ -1055,8 +1028,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: SimpleMethodOptions<Entity, OrmTypes>,
     ): Promise<Entity[]> {
         return this.execBaseMethod(
-            opt =>
-                this.adapter.divideManyReturning(field, value, this.mergeWheresResolver.resolve(opt.see, where), opt),
+            (opt, resolveWhere) => this.adapter.divideManyReturning(field, value, resolveWhere(where), opt),
             "divideManyReturning",
             options,
         );
@@ -1071,7 +1043,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number | null> {
         return this.execBaseMethod(
-            opt => this.adapter.sum(field, this.mergeWheresResolver.resolve(opt.see, where ?? {}), opt),
+            (opt, resolveWhere) => this.adapter.sum(field, resolveWhere(where ?? {}), opt),
             "sum",
             options,
         );
@@ -1086,7 +1058,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number | null> {
         return this.execBaseMethod(
-            opt => this.adapter.average(field, this.mergeWheresResolver.resolve(opt.see, where ?? {}), opt),
+            (opt, resolveWhere) => this.adapter.average(field, resolveWhere(where ?? {}), opt),
             "average",
             options,
         );
@@ -1101,7 +1073,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number | null> {
         return this.execBaseMethod(
-            opt => this.adapter.min(field, this.mergeWheresResolver.resolve(opt.see, where ?? {}), opt),
+            (opt, resolveWhere) => this.adapter.min(field, resolveWhere(where ?? {}), opt),
             "min",
             options,
         );
@@ -1116,7 +1088,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         options?: RestrictMethodOptions<Entity, OrmTypes>,
     ): Promise<number | null> {
         return this.execBaseMethod(
-            opt => this.adapter.max(field, this.mergeWheresResolver.resolve(opt.see, where ?? {}), opt),
+            (opt, resolveWhere) => this.adapter.max(field, resolveWhere(where ?? {}), opt),
             "max",
             options,
         );
