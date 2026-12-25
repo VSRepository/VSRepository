@@ -372,15 +372,52 @@ Com `"active"` ou `"removed"`, o repository da entidade relacionada precisa esta
 >
 > Cuidado ao salvar um registro que foi carregado com relations escondidas. Uma relation to-one escondida vem como `null` e um item escondido fica faltando na lista, e o `save()` não consegue diferenciar isso de uma relation que você removeu de propósito. Dependendo do adapter e da configuração dele, os registros escondidos podem ser desconectados ou **removidos permanentemente**. O mesmo vale para relations filtradas com `where`.
 
-Para editar um registro com segurança, salve só o que mudou, ou carregue a relation com `see: "all"`:
+Se você não vai alterar a relation, deixe-a fora do que salvar, por exemplo com `patch(id, { name: "Maria" })`. Se vai, veja a próxima seção.
+
+#### Salvando registros com relations escondidas
+
+O `see` só afeta o que é lido: na escrita, o adapter recebe exatamente a relation que você passar. Há três formas de alterar uma relation sem perder os registros escondidos dela. Os exemplos usam `relationsConfig: { posts: { see: "active" } }`.
+
+**1. Faça o merge das alterações antes de salvar.** Use quando os dados vêm de fora, como a requisição de um cliente que só viu os registros ativos. Como o `applyOnMerge` é `false` por padrão, o `merge()` e o `combine()` carregam todos os registros relacionados, e a estratégia `to-many` mantém os que faltam na lista recebida:
 
 ```typescript
-// só os campos alterados, sem a relation
-await userRepository.patch(id, { name: "Maria" });
+const merged = await userRepository.combine(
+    id,
+    { name: "Maria", posts: [{ id: postId, title: "Título novo" }] },
+    {
+        relations: { posts: true }, // sem isso, os posts armazenados não são carregados
+        mergeConfig: { fields: { posts: { strategy: "to-many", pk: "id" } } },
+    },
+);
 
-// ou carregue todos os registros relacionados antes de editar
-await userRepository.get(id, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
+if (merged) await userRepository.save(merged);
 ```
+
+- Sem uma estratégia para o campo, a lista recebida **substitui** a carregada, e os registros escondidos se perdem do mesmo jeito. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).
+- O `to-many` só atualiza e adiciona: um item que falta na lista recebida não é removido. Para remover um, use uma das outras duas formas.
+- Uma relation to-one escondida chega como `null`, o que sobrescreve a armazenada. Deixe o campo de fora, ou passe `nullBehavior: "ignore"`, que ignora todo `null` dos dados recebidos.
+
+**2. Carregue todos os registros relacionados antes de alterar a lista.** Use quando o próprio código edita a lista:
+
+```typescript
+const user = await userRepository.getOrThrow(id, {
+    relations: { posts: true },
+    relationsOptions: { posts: { see: "all" } },
+});
+
+user.posts = user.posts.map(post => {...});
+await userRepository.save(user);
+```
+
+**3. Altere a relation no repository dela.** É a forma mais simples e segura quando você só precisa adicionar, editar ou remover registros relacionados, já que a lista do pai não é gravada:
+
+```typescript
+await postRepository.create({ title: "Post novo", authorId: id });
+await postRepository.patch(postId, { title: "Título novo" });
+await postRepository.softRemove(postId);
+```
+
+Para alterar o pai também, faça as duas escritas na mesma [transação](./transactions.pt-BR.md).
 
 #### Entidades registradas
 

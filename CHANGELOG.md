@@ -29,6 +29,7 @@ All notable changes to this project will be documented in this file.
 
 - Logical operators inside relation filters, and the `_with` of records without the relation, in the "Writing your own adapter" guide
 - "Soft-delete in relation filters" section in the "Base methods" guide
+- "Saving records with hidden relations" section in the "Base methods" guide: how to change a relation without losing its soft-deleted records
 
 ## [Unreleased] (Português)
 
@@ -53,6 +54,7 @@ All notable changes to this project will be documented in this file.
 
 - Operadores lógicos dentro dos filtros de relação, e o `_with` de registros sem a relação, no guia "Escrevendo seu próprio adapter"
 - Seção "Soft-delete nos filtros de relation" no guia "Métodos base"
+- Seção "Salvando registros com relations escondidas" no guia "Métodos base": como alterar uma relation sem perder os registros dela com soft-delete
 
 ---
 

@@ -372,15 +372,52 @@ With `"active"` or `"removed"`, the repository of the related entity must be [re
 >
 > Be careful when saving a record that was loaded with hidden relations. A hidden to-one relation comes as `null` and a hidden item is missing from its list, and `save()` can't tell that apart from a relation you removed on purpose. Depending on the adapter and its configuration, the hidden records can be disconnected or **permanently deleted**. The same goes for relations filtered with `where`.
 
-To edit a record safely, save only what changed, or load the relation with `see: "all"`:
+If you aren't changing the relation, leave it out of what you save, for example with `patch(id, { name: "Maria" })`. If you are, see the next section.
+
+#### Saving records with hidden relations
+
+`see` only affects what is read: on write, the adapter receives exactly the relation you pass. There are three ways to change a relation without losing its hidden records. The examples use `relationsConfig: { posts: { see: "active" } }`.
+
+**1. Merge the changes before saving.** Use it when the data comes from outside, such as a request from a client that only saw the active records. Since `applyOnMerge` is `false` by default, `merge()` and `combine()` load every related record, and the `to-many` strategy keeps the ones missing from the received list:
 
 ```typescript
-// only the changed fields, without the relation
-await userRepository.patch(id, { name: "Maria" });
+const merged = await userRepository.combine(
+    id,
+    { name: "Maria", posts: [{ id: postId, title: "New title" }] },
+    {
+        relations: { posts: true }, // without it, the stored posts aren't loaded
+        mergeConfig: { fields: { posts: { strategy: "to-many", pk: "id" } } },
+    },
+);
 
-// or load every related record before editing
-await userRepository.get(id, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
+if (merged) await userRepository.save(merged);
 ```
+
+- Without a strategy for the field, the received list **replaces** the loaded one, and the hidden records are lost again. See [Merging records with `merge`](#merging-records-with-merge).
+- `to-many` only updates and adds: an item missing from the received list isn't removed. To remove one, use one of the other two ways.
+- A hidden to-one relation arrives as `null`, which overwrites the stored one. Leave the field out, or pass `nullBehavior: "ignore"`, which ignores every `null` of the received data.
+
+**2. Load every related record before changing the list.** Use it when the code itself edits the list:
+
+```typescript
+const user = await userRepository.getOrThrow(id, {
+    relations: { posts: true },
+    relationsOptions: { posts: { see: "all" } },
+});
+
+user.posts = user.posts.map(post => {...});
+await userRepository.save(user);
+```
+
+**3. Change the relation in its own repository.** It is the simplest and safest way when you only need to add, edit or remove related records, since the list of the parent isn't written:
+
+```typescript
+await postRepository.create({ title: "New post", authorId: id });
+await postRepository.patch(postId, { title: "New title" });
+await postRepository.softRemove(postId);
+```
+
+To change the parent too, run both writes in the same [transaction](./transactions.md).
 
 #### Registered entities
 
