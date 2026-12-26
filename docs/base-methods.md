@@ -290,6 +290,10 @@ class UserRepository extends VSRepository<User, string> {
 
 If the field is the same across your repositories, set it once with `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` and use `@EnableSoftDelete()` with no argument. Enabling soft-delete without a field — in the decorator or globally — makes the constructor throw a `VSRepoError`.
 
+> [!WARNING]
+>
+> If your ORM has a native soft-delete, choose a single one for each entity: the native one or the one of VSRepository. Mixing both can lead to unexpected behavior: a filter that the ORM adds by itself (such as the one of TypeORM's `@DeleteDateColumn`) would hide the removed records even with `see: "all"`, and break `restore`.
+
 This unlocks eight extra methods:
 
 | Method                                     | Effect                                                       |

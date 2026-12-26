@@ -28,6 +28,7 @@ All notable changes to this project will be documented in this file.
 ### Documentation
 
 - Logical operators inside relation filters, and the `_with` of records without the relation, in the "Writing your own adapter" guide
+- Rules every adapter must follow for empty filters, `null` values, the native soft-delete of the ORM, `ignoreCase` and unsupported options, in the "Writing your own adapter" guide
 - "Soft-delete in relation filters" section in the "Base methods" guide
 - "Saving records with hidden relations" section in the "Base methods" guide: how to change a relation without losing its soft-deleted records
 
@@ -53,6 +54,7 @@ All notable changes to this project will be documented in this file.
 ### Documentação
 
 - Operadores lógicos dentro dos filtros de relação, e o `_with` de registros sem a relação, no guia "Escrevendo seu próprio adapter"
+- Regras que todo adapter precisa seguir para filtros vazios, valores `null`, o soft-delete nativo do ORM, o `ignoreCase` e options sem suporte, no guia "Escrevendo seu próprio adapter"
 - Seção "Soft-delete nos filtros de relation" no guia "Métodos base"
 - Seção "Salvando registros com relations escondidas" no guia "Métodos base": como alterar uma relation sem perder os registros dela com soft-delete
 

@@ -28,7 +28,7 @@ export type VSRepoFieldOperators<V> = {
                     startsWith?: string;
                     /** Matches records where the field ends with the given substring. */
                     endsWith?: string;
-                    /** Applies the string filters (`contains`, `startsWith`, `endsWith`, `like`) case-insensitively. */
+                    /** Applies all the filters of the field case-insensitively, including the ones inside its `not`. */
                     ignoreCase?: boolean;
                     /** Matches records where the field matches the given SQL `LIKE` pattern (e.g. `"na%"`). */
                     like?: string;
