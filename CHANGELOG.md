@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.14] - 2026-12-26
 
 ### Added
 
@@ -32,7 +32,7 @@ All notable changes to this project will be documented in this file.
 - "Soft-delete in relation filters" section in the "Base methods" guide
 - "Saving records with hidden relations" section in the "Base methods" guide: how to change a relation without losing its soft-deleted records
 
-## [Unreleased] (Português)
+## [3.0.0-dev.14] - 2026-12-26 (Português)
 
 ### Adicionado
 

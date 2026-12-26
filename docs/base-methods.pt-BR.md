@@ -360,7 +360,6 @@ await userRepository.find({}, { relations: { posts: true }, relationsOptions: { 
 | `applyOnMerge` | `false` | Se o `see` também vale para as relations carregadas pelo `merge()` e pelo `combine()`. Veja o aviso abaixo. |
 
 - A precedência é: `see` do `relationsOptions` da chamada, depois `see` do `relationsConfig`, depois `"all"`.
-- Ele é combinado com o `where` da relation no `relationsOptions`, se houver um.
 - Relations aninhadas seguem o `relationsConfig` do repository da entidade dona delas: em `{ posts: { comments: true } }`, `comments` segue o `relationsConfig` do `PostRepository`.
 - Funciona nos métodos base, nos [métodos dinâmicos](./dynamic-methods.pt-BR.md) e no [query builder](./query-builder.pt-BR.md).
 - Só relations to-many e relations to-one que podem ser `null`/`undefined` o aceitam.
