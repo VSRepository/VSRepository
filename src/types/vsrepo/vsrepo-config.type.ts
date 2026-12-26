@@ -62,7 +62,7 @@ export type VSRepoConfig<T, K> = {
     mergeConfig?: MergeConfig<T>;
     /**
      * Default behavior of the relations of the entity when they are loaded, such as hiding soft-deleted related
-     * records. Only to-many and optional to-one relations can be configured.
+     * records, and when they are used as a filter in a `where`. Required to-one relations only accept `whereSee`.
      *
      * @example
      * ```typescript

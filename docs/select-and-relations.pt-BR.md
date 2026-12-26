@@ -82,9 +82,10 @@ Cada chave de `relationsOptions` é um campo de relação da entidade, e as chav
 - O `relationsOptions` aninhado tem o mesmo formato um nível abaixo, para as relações da relação (`posts.comments` no exemplo acima).
 - `where` filtra os registros **carregados**, não os pais: `{ posts: { where: { published: true } } }` ainda retorna todos os usuários, cada um apenas com seus posts publicados. Para filtrar os usuários pelos seus posts, use os operadores `_some`/`_every`/`_none` no `where` principal (veja os [filtros por relações](./dynamic-methods.pt-BR.md#filtros-de-relação)). Os dois podem ser combinados.
 - `see` é a visibilidade de soft-delete dos registros relacionados (`"active"`, `"removed"` ou `"all"`), somada ao `where`. Quando omitido, vem do `relationsConfig` do repository, ou é `"all"`. O `see` da própria chamada não afeta as relações. Veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas).
+- `whereSee` é a visibilidade de soft-delete da relação nos filtros do `where` (`_some`, `_with`, ...), e por padrão é igual ao `see`. Veja [Soft-delete nos filtros de relation](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relation).
 - `pagination` vale **por registro pai**: `limit: 10` traz até 10 posts de cada usuário, não 10 posts no total.
 - Funciona igual para relações carregadas via `relations` e via `select`.
-- Ele só configura uma relação, não a carrega: uma entrada para uma relação que não está em `select`/`relations` não tem efeito.
+- Ele só configura uma relação, não a carrega: uma entrada para uma relação que não está em `select`/`relations` não tem efeito, a não ser pelo `whereSee` (ou `see`) dos filtros.
 - Ele não altera o tipo de retorno, já que só muda quais registros são carregados — `InferMethodReturn` e `InferMethodType` continuam olhando apenas para `select` e `relations`.
 - É aceito por todo método que aceita `select`/`relations` (`MethodOptions` e `SimpleMethodOptions`), incluindo os [métodos dinâmicos](./dynamic-methods.pt-BR.md) e o [query builder](./query-builder.pt-BR.md) (`relationsOptions()`):
 

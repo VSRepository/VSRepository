@@ -221,12 +221,43 @@ Pegue `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwe
 // Prisma 7 — `equals` sobrevive, `between` se expande, `ignoreCase` vira um mode
 { name: { equals: "Ana", contains: "an", mode: "insensitive" }, age: { gte: 18, lte: 65 } }
 
-// MikroORM — operadores ganham o prefixo `$`, `between` se expande, e `ignoreCase` vira uma condição extra
-// `lower(coluna) like lower('%an%')`, porque não existe um `contains` case-insensitive nativo
-{ name: { $eq: "Ana" }, age: { $gte: 18, $lte: 65 } }
+// MikroORM — operadores ganham o prefixo `$`, `between` se expande, e `ignoreCase` transforma os filtros de `name` em
+// condições extras, `lower(name) = lower('Ana')` e `lower(name) like lower('%an%')`, porque não há um equivalente nativo
+{ age: { $gte: 18, $lte: 65 } }
 ```
 
 Mesma entrada, duas saídas diferentes, e nenhuma das duas é pass-through: `between: [min, max]` precisa virar `gte: min, lte: max` (`$gte`/`$lte` no MikroORM) nos dois, `equals` só mantém o nome no Prisma, e `ignoreCase` é um `mode` nativo no Prisma mas precisa ser emulado com `lower()` no MikroORM. Operadores que já batem com as chaves do seu ORM (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _podem_ ser repassados intactos — os que não batem precisam ser reescritos.
+
+O `ignoreCase` vale para todos os operadores de texto do campo, não só para `contains` e `like`: `equals`, `not` (inclusive os operadores dentro dele), `in`, `notIn`, `gt`, `gte`, `lt` e `lte`. Um método dinâmico `findByNameIgnoreCase`, por exemplo, chega ao adapter como `{ name: { equals: "ana", ignoreCase: true } }`.
+
+Os operadores lógicos (`AND`/`OR`/`NOT`) e os de relação (`_some`/`_every`/`_none`/`_with`/`_without`) podem ser aninhados uns nos outros em qualquer profundidade, como em `{ posts: { _every: { OR: [{ published: true }, { author: { _with: { name: "Ana" } } }] } } }`. O filtro de um operador de relação é um `VSRepoWhere` completo, então traduza-o com a mesma função recursiva usada no nível principal.
+
+### Filtros vazios, `null` e soft-delete nativo
+
+Todo adapter precisa dar o mesmo resultado nos casos abaixo, em que os ORMs nem sempre concordam:
+
+| Filtro                          | Resultado                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `{}`, ou um campo `undefined`   | Nenhuma restrição.                                                                                        |
+| `AND: []`, `NOT: []`, `NOT: {}` | Nenhuma restrição.                                                                                        |
+| `OR: []`, `in: []`              | Não bate com nada.                                                                                        |
+| `OR: [{}, { age: 10 }]`         | Os itens vazios são ignorados: é o mesmo que `OR: [{ age: 10 }]`. Só com itens vazios, não bate com nada. |
+| `_some: {}`, `_with: {}`        | Existe ao menos um registro relacionado.                                                                  |
+| `_none: {}`, `_without: {}`     | Não existe nenhum registro relacionado.                                                                   |
+| `_every: {}`                    | Nenhuma restrição.                                                                                        |
+| `_without: { ... }`             | Também bate com os registros sem a relação.                                                               |
+
+Um operador de relação com `{}` tem um significado próprio, então nunca conta como item vazio: `OR: [{ posts: { _every: {} } }]` bate com todos os registros. Um `OR: []` não bate com nada em qualquer nível, também ao lado de outros filtros, e o `not` nega todos os operadores dele juntos (`not: { gt: 1, lt: 5 }` é `NOT (> 1 AND < 5)`).
+
+As comparações seguem o SQL com `null`: nem `{ age: { not: 10 } }` nem `{ NOT: { age: 10 } }` batem com um registro cujo `age` é `null`. Pelo mesmo motivo, o `_every` não conta como falha um registro relacionado com `null` no campo: `{ posts: { _every: { likes: { gte: 5 } } } }` bate com um usuário que tem um post com `likes: null`. Para exigir um valor, o usuário escreve `{ likes: { gte: 5, not: null } }`.
+
+O mesmo vale para o campo de um registro relacionado to-one: `{ author: { _without: { name: "Bob" } } }` e `{ NOT: { author: { _with: { name: "Bob" } } } }` não batem com um post cujo autor tem `name: null`. A leitura e a escrita precisam dar o mesmo resultado, senão um `deleteMany` apagaria registros que o `findMany` não mostra. Cuidado com o `NOT EXISTS (... name = 'Bob')`, que bate com esse post: coloque a negação dentro da relação (o autor não existe, ou existe e `NOT name = 'Bob'`).
+
+**Escolha um único soft-delete para cada entidade**: o nativo do seu ORM, se ele tiver um, ou o do VSRepository (`@EnableSoftDelete`). Misturar os dois pode resultar em um comportamento inesperado: um filtro que o ORM adicione por conta própria (como o do `@DeleteDateColumn` do TypeORM) esconderia os registros removidos mesmo com `see: "all"`, e quebraria o `restore`. Isso vale também para as relações carregadas e para os filtros de relação.
+
+### Options que o seu ORM não suporta
+
+Quando uma option não puder ser atendida, lance um `VSRepoAdapterError` com `AdapterErrorCode.NOT_SUPPORTED` antes de gravar qualquer coisa, em vez de ignorá-la: quem chamou acharia que ela foi aplicada. São exemplos o `ignoreConflicts` em um banco que não o tem, um `isolationLevel` que o banco não oferece, ou o `timeoutMs` quando o ORM não consegue abortar a transação com segurança. A exceção é o `isolationLevel` de uma transação aninhada, que pode ser ignorado, já que um save point sempre usa o nível da transação externa. Documente toda limitação.
 
 ## Logging a partir do seu adapter
 

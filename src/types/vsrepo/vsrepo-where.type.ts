@@ -28,7 +28,7 @@ export type VSRepoFieldOperators<V> = {
                     startsWith?: string;
                     /** Matches records where the field ends with the given substring. */
                     endsWith?: string;
-                    /** Applies the string filters (`contains`, `startsWith`, `endsWith`, `like`) case-insensitively. */
+                    /** Applies all the filters of the field case-insensitively, including the ones inside its `not`. */
                     ignoreCase?: boolean;
                     /** Matches records where the field matches the given SQL `LIKE` pattern (e.g. `"na%"`). */
                     like?: string;
@@ -72,17 +72,17 @@ export type VSRepoWherePlain<T> = {
         : FieldKind<T[P]> extends "to-many"
           ? {
                 /** Matches records where at least one related record matches the given filter. */
-                _some?: VSRepoWherePlain<FieldType<T[P]>>;
+                _some?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records where every related record matches the given filter. */
-                _every?: VSRepoWherePlain<FieldType<T[P]>>;
+                _every?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records where no related record matches the given filter. */
-                _none?: VSRepoWherePlain<FieldType<T[P]>>;
+                _none?: VSRepoWhere<FieldType<T[P]>>;
             }
           : {
                 /** Matches records whose related record matches the given filter. */
-                _with?: VSRepoWherePlain<FieldType<T[P]>>;
+                _with?: VSRepoWhere<FieldType<T[P]>>;
                 /** Matches records whose related record does not match the given filter. */
-                _without?: VSRepoWherePlain<FieldType<T[P]>>;
+                _without?: VSRepoWhere<FieldType<T[P]>>;
             };
 };
 

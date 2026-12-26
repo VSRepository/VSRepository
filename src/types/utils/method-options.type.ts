@@ -24,6 +24,7 @@ export type MethodOptions<T, K extends VSRepoOrmTypes = VSRepoOrmTypes> = {
     /**
      * Filter, order and pagination of the related records loaded by `select` or `relations`.
      * Only configures relations that are already being loaded; it doesn't load them by itself.
+     * Its `whereSee` (or `see`) also sets the soft-delete visibility of the relation filters of the `where`.
      */
     relationsOptions?: VSRepoRelationsOptions<T>;
     /** Visibility mode for records with soft-delete. Defaults to `"active"`. It doesn't affect the loaded relations. */

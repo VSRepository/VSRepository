@@ -221,12 +221,43 @@ Take `{ name: { equals: "Ana", contains: "an", ignoreCase: true }, age: { betwee
 // Prisma 7 — `equals` survives, `between` expands, `ignoreCase` becomes a mode
 { name: { equals: "Ana", contains: "an", mode: "insensitive" }, age: { gte: 18, lte: 65 } }
 
-// MikroORM — operators get a `$` prefix, `between` expands, and `ignoreCase` becomes an extra
-// `lower(column) like lower('%an%')` condition, because there is no native case-insensitive `contains`
-{ name: { $eq: "Ana" }, age: { $gte: 18, $lte: 65 } }
+// MikroORM — operators get a `$` prefix, `between` expands, and `ignoreCase` turns the filters of `name` into extra
+// conditions, `lower(name) = lower('Ana')` and `lower(name) like lower('%an%')`, because there is no native equivalent
+{ age: { $gte: 18, $lte: 65 } }
 ```
 
 Same input, two different outputs, and neither is a pass-through: `between: [min, max]` has to become `gte: min, lte: max` (`$gte`/`$lte` in MikroORM) in both, `equals` only keeps its name in Prisma, and `ignoreCase` is a built-in `mode` in Prisma but has to be emulated with `lower()` in MikroORM. Operators that already match your ORM's keys (`gt`, `gte`, `lt`, `lte`, `in`, `notIn`) _can_ be forwarded untouched — the ones that don't, must be rewritten.
+
+`ignoreCase` applies to every text operator of the field, not only to `contains` and `like`: `equals`, `not` (including the operators inside it), `in`, `notIn`, `gt`, `gte`, `lt` and `lte`. A `findByNameIgnoreCase` dynamic method, for example, reaches the adapter as `{ name: { equals: "ana", ignoreCase: true } }`.
+
+The logical operators (`AND`/`OR`/`NOT`) and the relation operators (`_some`/`_every`/`_none`/`_with`/`_without`) can be nested in each other at any depth, as in `{ posts: { _every: { OR: [{ published: true }, { author: { _with: { name: "Ana" } } }] } } }`. The filter of a relation operator is a whole `VSRepoWhere`, so translate it with the same recursive function you use for the top level.
+
+### Empty filters, `null` and native soft-delete
+
+Every adapter must give the same result for the cases below, which the ORMs don't always agree on:
+
+| Filter                          | Result                                                                                                         |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `{}`, or a field `undefined`    | No restriction.                                                                                                |
+| `AND: []`, `NOT: []`, `NOT: {}` | No restriction.                                                                                                |
+| `OR: []`, `in: []`              | Matches nothing.                                                                                               |
+| `OR: [{}, { age: 10 }]`         | The empty items are ignored: it is the same as `OR: [{ age: 10 }]`. With only empty items, it matches nothing. |
+| `_some: {}`, `_with: {}`        | There is at least one related record.                                                                          |
+| `_none: {}`, `_without: {}`     | There is no related record.                                                                                    |
+| `_every: {}`                    | No restriction.                                                                                                |
+| `_without: { ... }`             | Also matches the records without the relation.                                                                 |
+
+A relation operator with `{}` has a meaning of its own, so it never counts as an empty item: `OR: [{ posts: { _every: {} } }]` matches every record. An `OR: []` matches nothing at any level, also next to other filters, and `not` negates all of its operators together (`not: { gt: 1, lt: 5 }` is `NOT (> 1 AND < 5)`).
+
+Comparisons follow SQL with `null`: neither `{ age: { not: 10 } }` nor `{ NOT: { age: 10 } }` matches a record whose `age` is `null`. For the same reason, `_every` doesn't count a related record with `null` in the field as a failure: `{ posts: { _every: { likes: { gte: 5 } } } }` matches a user that has a post with `likes: null`. To require a value, the user writes `{ likes: { gte: 5, not: null } }`.
+
+The same goes for the field of a to-one related record: `{ author: { _without: { name: "Bob" } } }` and `{ NOT: { author: { _with: { name: "Bob" } } } }` don't match a post whose author has `name: null`. Reads and writes must give the same result, otherwise a `deleteMany` would delete records that `findMany` doesn't show. Be careful with `NOT EXISTS (... name = 'Bob')`, which matches that post: put the negation inside the relation (the author doesn't exist, or exists and `NOT name = 'Bob'`).
+
+**Choose a single soft-delete for each entity**: the native one of your ORM, if it has one, or the one of VSRepository (`@EnableSoftDelete`). Mixing both can lead to unexpected behavior: a filter that the ORM adds by itself (such as the one of TypeORM's `@DeleteDateColumn`) would hide the removed records even with `see: "all"`, and break `restore`. This goes for the loaded relations and the relation filters too.
+
+### Options your ORM doesn't support
+
+When an option can't be honored, throw a `VSRepoAdapterError` with `AdapterErrorCode.NOT_SUPPORTED` before writing anything, instead of ignoring it: the caller would think it was applied. Examples are `ignoreConflicts` in a database without it, an `isolationLevel` that the database doesn't have, or `timeoutMs` when the ORM can't abort the transaction safely. The exception is the `isolationLevel` of a nested transaction, which can be ignored, since a save point always uses the level of the outer one. Document every limitation.
 
 ## Logging from your adapter
 

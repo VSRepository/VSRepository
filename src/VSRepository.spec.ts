@@ -197,7 +197,10 @@ describe("VSRepository", () => {
             it("should use the field from the decorator", async () => {
                 await makeSoft().find(W);
 
-                expect(mocks.findMany).toHaveBeenCalledWith({ name: "Ana", deletedAt: null }, expect.anything());
+                expect(mocks.findMany).toHaveBeenCalledWith(
+                    { name: "Ana", AND: [{ deletedAt: null }] },
+                    expect.anything(),
+                );
             });
 
             it("should use the global soft delete field when the decorator has none", async () => {
@@ -205,7 +208,10 @@ describe("VSRepository", () => {
 
                 await new SoftNoFieldUserRepository({ adapter }).find(W);
 
-                expect(mocks.findMany).toHaveBeenCalledWith({ name: "Ana", removedAt: null }, expect.anything());
+                expect(mocks.findMany).toHaveBeenCalledWith(
+                    { name: "Ana", AND: [{ removedAt: null }] },
+                    expect.anything(),
+                );
             });
 
             it("should prefer the decorator field over the global one", async () => {
@@ -213,7 +219,10 @@ describe("VSRepository", () => {
 
                 await makeSoft().find(W);
 
-                expect(mocks.findMany).toHaveBeenCalledWith({ name: "Ana", deletedAt: null }, expect.anything());
+                expect(mocks.findMany).toHaveBeenCalledWith(
+                    { name: "Ana", AND: [{ deletedAt: null }] },
+                    expect.anything(),
+                );
             });
 
             it("should throw a BASE error when soft delete is enabled without any field", () => {
@@ -255,7 +264,7 @@ describe("VSRepository", () => {
                 await repo.findByName("Ana");
 
                 expect(mocks.findMany).toHaveBeenCalledWith(
-                    { name: "Ana", deletedAt: null },
+                    { name: "Ana", AND: [{ deletedAt: null }] },
                     { db: "default-db", order },
                 );
             });
@@ -1065,14 +1074,17 @@ describe("VSRepository", () => {
             ])("%s should only see the active records by default", async (_name, run, adapterMethod, where) => {
                 await run(makeSoft());
 
-                expect(vi.mocked(mocks[adapterMethod]!).mock.calls[0]![0]).toEqual({ ...where, deletedAt: null });
+                expect(vi.mocked(mocks[adapterMethod]!).mock.calls[0]![0]).toEqual({
+                    ...where,
+                    AND: [{ deletedAt: null }],
+                });
             });
 
             it("should see only the removed records", async () => {
                 await makeSoft().find(W, { see: "removed" });
 
                 expect(mocks.findMany).toHaveBeenCalledWith(
-                    { name: "Ana", deletedAt: { not: null } },
+                    { name: "Ana", AND: [{ deletedAt: { not: null } }] },
                     expect.anything(),
                 );
             });
@@ -1099,9 +1111,16 @@ describe("VSRepository", () => {
             ["softDelete", r => r.softDelete(W), "update", [W, deletePayload, DB]],
             ["softRemove", r => r.softRemove("1"), "update", [{ id: "1" }, deletePayload, DB]],
             ["softDeleteMany", r => r.softDeleteMany(W), "updateMany", [W, deletePayload, DB]],
+            [
+                "softDeleteManyReturning",
+                r => r.softDeleteManyReturning(W),
+                "updateManyReturning",
+                [W, deletePayload, DB],
+            ],
             ["restore", r => r.restore(W), "update", [W, restorePayload, DB]],
             ["recover", r => r.recover("1"), "update", [{ id: "1" }, restorePayload, DB]],
             ["restoreMany", r => r.restoreMany(W), "updateMany", [W, restorePayload, DB]],
+            ["restoreManyReturning", r => r.restoreManyReturning(W), "updateManyReturning", [W, restorePayload, DB]],
         ])("%s should update the soft delete field and see every record", async (_name, run, method, args) => {
             const sentinel = { returned: true };
             mocks[method]!.mockResolvedValue(sentinel);
@@ -1125,7 +1144,7 @@ describe("VSRepository", () => {
             await makeSoft().softDelete(W, { see: "active" });
 
             expect(mocks.update).toHaveBeenCalledWith(
-                { name: "Ana", deletedAt: null },
+                { name: "Ana", AND: [{ deletedAt: null }] },
                 deletePayload,
                 expect.anything(),
             );
@@ -1135,7 +1154,7 @@ describe("VSRepository", () => {
             await makeSoft().restore(W, { see: "removed" });
 
             expect(mocks.update).toHaveBeenCalledWith(
-                { name: "Ana", deletedAt: { not: null } },
+                { name: "Ana", AND: [{ deletedAt: { not: null } }] },
                 restorePayload,
                 expect.anything(),
             );
@@ -1154,9 +1173,11 @@ describe("VSRepository", () => {
                 ["softDelete", r => r.softDelete(W)],
                 ["softRemove", r => r.softRemove("1")],
                 ["softDeleteMany", r => r.softDeleteMany(W)],
+                ["softDeleteManyReturning", r => r.softDeleteManyReturning(W)],
                 ["restore", r => r.restore(W)],
                 ["recover", r => r.recover("1")],
                 ["restoreMany", r => r.restoreMany(W)],
+                ["restoreManyReturning", r => r.restoreManyReturning(W)],
             ])("%s should reject with a BASE error", async (_name, run) => {
                 const error = await catchAsyncError(() => run(make()));
 
@@ -1165,6 +1186,7 @@ describe("VSRepository", () => {
                 expect(error.message).toContain("can only be used if you have enabled soft delete");
                 expect(mocks.update).not.toHaveBeenCalled();
                 expect(mocks.updateMany).not.toHaveBeenCalled();
+                expect(mocks.updateManyReturning).not.toHaveBeenCalled();
             });
 
             it("should log the failure as an error", async () => {
@@ -1547,7 +1569,7 @@ describe("VSRepository", () => {
             await makeSoft().createQueryBuilder().getResult();
 
             expect(mocks.findMany).toHaveBeenCalledWith(
-                expect.objectContaining({ deletedAt: null }),
+                expect.objectContaining({ AND: [{ deletedAt: null }] }),
                 expect.anything(),
             );
         });

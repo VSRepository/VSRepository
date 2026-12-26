@@ -11,15 +11,43 @@ type LoadTree = Record<string, unknown>;
 
 type RelationOptions = {
     see?: SeeMode;
+    whereSee?: SeeMode;
     where?: VSRepoWhere<any>;
     relationsOptions?: RelationsOptions;
 };
 
 type RelationsOptions = Record<string, RelationOptions | undefined>;
 
+type Where = Record<string, unknown>;
+
+const LOGICAL_OPERATORS = new Set(["AND", "OR", "NOT"]);
+const RELATION_OPERATORS = new Set(["_some", "_every", "_none", "_with", "_without"]);
+
+const isObject = (value: unknown): value is Where => typeof value === "object" && value !== null;
+
+const isRelationFilter = (value: unknown): value is Where =>
+    isObject(value) && Object.keys(value).some(key => RELATION_OPERATORS.has(key));
+
+const isEmptyWhere = (where: Where): boolean => Object.values(where).every(value => value === undefined);
+
+/** Options of relations that aren't loaded, without the `see` and the `whereSee` that adapters don't know. */
+function withoutVisibility(relationsOptions: RelationsOptions | undefined): RelationsOptions | undefined {
+    const resolved: RelationsOptions = {};
+
+    for (const [relation, relationOptions] of Object.entries(relationsOptions ?? {})) {
+        const { see: _see, whereSee: _whereSee, ...options }: RelationOptions = relationOptions ?? {};
+
+        if (options.relationsOptions) options.relationsOptions = withoutVisibility(options.relationsOptions);
+        if (Object.values(options).some(value => value !== undefined)) resolved[relation] = options;
+    }
+
+    return Object.keys(resolved).length > 0 ? resolved : undefined;
+}
+
 /**
- * Turns the soft-delete visibility (`see`) of the loaded relations into the `where` of their
- * `relationsOptions`, so adapters don't have to know about soft delete.
+ * Turns the soft-delete visibility of the relations into filters, so adapters don't have to know about soft
+ * delete: `see` into the `where` of the `relationsOptions` of the loaded relations, and `whereSee` into the
+ * relation filters of the `where`.
  */
 export class RelationsOptionsResolver<T> {
     constructor(
@@ -40,9 +68,92 @@ export class RelationsOptionsResolver<T> {
         const tree = options.select ?? options.relations;
         const relationsOptions = options.relationsOptions;
 
-        if (!tree) return options.relationsOptions;
+        if (!tree) return withoutVisibility(relationsOptions);
 
         return this.resolveLevel(this.entity, tree, relationsOptions, merging);
+    }
+
+    /** Applies the `whereSee` of the relations to the relation filters of `where`. */
+    resolveWhere(
+        where: VSRepoWhere<T> | undefined,
+        relationsOptions?: VSRepoRelationsOptions<T>,
+    ): VSRepoWhere<T> | undefined {
+        return where && (this.resolveWhereLevel(this.entity, where, relationsOptions, "") as VSRepoWhere<T>);
+    }
+
+    private resolveWhereLevel(
+        entity: VSRepoRegisteredEntity | undefined,
+        where: Where,
+        relationsOptions: RelationsOptions | undefined,
+        parentPath: string,
+    ): Where {
+        const resolveNested = (nested: unknown) =>
+            isObject(nested) ? this.resolveWhereLevel(entity, nested, relationsOptions, parentPath) : nested;
+
+        const resolved: Where = {};
+
+        for (const [key, value] of Object.entries(where)) {
+            if (LOGICAL_OPERATORS.has(key)) {
+                resolved[key] = Array.isArray(value) ? value.map(resolveNested) : resolveNested(value);
+            } else if (isRelationFilter(value)) {
+                resolved[key] = this.resolveRelationFilter(entity, key, value, relationsOptions?.[key], parentPath);
+            } else {
+                resolved[key] = value;
+            }
+        }
+
+        return resolved;
+    }
+
+    private resolveRelationFilter(
+        entity: VSRepoRegisteredEntity | undefined,
+        relation: string,
+        filter: Where,
+        options: RelationOptions | undefined,
+        parentPath: string,
+    ): Where {
+        const path = parentPath + relation;
+        const { target, knownReference } = this.findTarget(entity, relation);
+        const config = entity?.relationsConfig?.[relation];
+        const see = options?.whereSee ?? options?.see ?? config?.whereSee ?? config?.see ?? "all";
+        const resolved: Where = {};
+
+        for (const [operator, value] of Object.entries(filter)) {
+            if (!RELATION_OPERATORS.has(operator) || !isObject(value)) {
+                resolved[operator] = value;
+                continue;
+            }
+
+            const nested = this.resolveWhereLevel(target, value, options?.relationsOptions, `${path}.`);
+
+            if (see === "all") {
+                resolved[operator] = nested;
+                continue;
+            }
+
+            this.assertSoftDelete(target, path, "whereSee", see, knownReference);
+
+            const isActive = { [target.softDeleteField]: null };
+            const isRemoved = { [target.softDeleteField]: { not: null } };
+            const [visible, hidden] = see === "active" ? [isActive, isRemoved] : [isRemoved, isActive];
+
+            if (operator === "_every") {
+                // Hidden records can't make it fail, and an empty one doesn't restrict anything
+                resolved[operator] = isEmptyWhere(nested) ? nested : { OR: [nested, hidden] };
+            } else {
+                resolved[operator] = isEmptyWhere(nested) ? visible : { AND: [nested, visible] };
+            }
+        }
+
+        return resolved;
+    }
+
+    /** Finds the registered entity of a relation. */
+    private findTarget(entity: VSRepoRegisteredEntity | undefined, relation: string) {
+        const entityReference = entity?.relations?.[relation]?.entityReference;
+        const knownReference = entityReference !== undefined;
+
+        return { target: knownReference ? this.entities.get(entityReference) : undefined, knownReference };
     }
 
     /** `entity` is `undefined` when no repository of it is registered. */
@@ -53,20 +164,28 @@ export class RelationsOptionsResolver<T> {
         merging: boolean,
         parentPath = "",
     ): RelationsOptions | undefined {
-        const resolved: RelationsOptions = { ...relationsOptions };
+        const resolved: RelationsOptions = { ...withoutVisibility(relationsOptions) };
 
         for (const [relation, children] of Object.entries(tree)) {
             if (!children) continue;
 
             const path = parentPath + relation;
-            const entityReference = entity?.relations?.[relation]?.entityReference;
-            const target = entityReference === undefined ? undefined : this.entities.get(entityReference);
-            const { see: callSee, ...options }: RelationOptions = relationsOptions?.[relation] ?? {};
+            const { target, knownReference } = this.findTarget(entity, relation);
+            const { see: callSee, whereSee: _, ...options }: RelationOptions = relationsOptions?.[relation] ?? {};
             const config = entity?.relationsConfig?.[relation];
             const see = callSee ?? (merging && !config?.applyOnMerge ? undefined : config?.see) ?? "all";
 
+            if (options.where) {
+                options.where = this.resolveWhereLevel(
+                    target,
+                    options.where,
+                    options.relationsOptions,
+                    `${path}.`,
+                ) as VSRepoWhere<any>;
+            }
+
             if (see !== "all") {
-                this.assertSoftDelete(target, path, see, entityReference !== undefined);
+                this.assertSoftDelete(target, path, "see", see, knownReference);
 
                 options.where = target.mergeWheresResolver.resolve(see, options.where);
             }
@@ -81,6 +200,9 @@ export class RelationsOptionsResolver<T> {
                 );
 
                 if (nested) options.relationsOptions = nested;
+                else delete options.relationsOptions;
+            } else if (options.relationsOptions) {
+                options.relationsOptions = withoutVisibility(options.relationsOptions);
             }
 
             if (Object.keys(options).length > 0) resolved[relation] = options;
@@ -93,9 +215,10 @@ export class RelationsOptionsResolver<T> {
     private assertSoftDelete(
         target: VSRepoRegisteredEntity | undefined,
         path: string,
+        option: "see" | "whereSee",
         see: SeeMode,
         knownReference: boolean,
-    ): asserts target is VSRepoRegisteredEntity {
+    ): asserts target is VSRepoRegisteredEntity & { softDeleteField: string } {
         if (target?.softDeleteField) return;
 
         let reason: string;
@@ -112,7 +235,7 @@ export class RelationsOptionsResolver<T> {
                 `getEntityFields() (try updating it) and that the repository of the entity that owns the relation is registered`;
         }
 
-        const message = `Cannot apply see: "${see}" to the relation '${path}' of ${this.entity.repositoryName}: ${reason}`;
+        const message = `Cannot apply ${option}: "${see}" to the relation '${path}' of ${this.entity.repositoryName}: ${reason}`;
 
         this.logger.logError(message);
         throw new VSRepoError(message, VSRepoErrorType.RELATIONS);
