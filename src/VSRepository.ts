@@ -284,6 +284,10 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     private wherePk(pk: PKType): VSRepoWhere<Entity> {
+        if (pk == undefined) {
+            this.fail(`The primary key '${String(this.pkName)}' must be provided`, VSRepoErrorType.BASE);
+        }
+
         return { [this.pkName]: pk } as VSRepoWhere<Entity>;
     }
 
