@@ -6,6 +6,28 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `skipIfResolved` option in `resolveDynamicMethods()`, to prevent the dynamic methods from being resolved again: when `true` and they were already resolved, it returns the result of the last resolution, without logging a `WARN`
+
+### Changed
+
+- **Breaking:** `lazyDynamicMethods` of `VSRepository` is `private` again instead of `protected`. Subclasses that read it to tell whether they have to call `resolveDynamicMethods()` can call `resolveDynamicMethods({ skipIfResolved: true })` instead
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Option `skipIfResolved` no `resolveDynamicMethods()`, para evitar que os métodos dinâmicos sejam resolvidos de novo: quando `true` e eles já foram resolvidos, retorna o resultado da última resolução, sem logar um `WARN`
+
+### Alterado
+
+- **Breaking:** o `lazyDynamicMethods` do `VSRepository` voltou a ser `private` em vez de `protected`. Subclasses que o liam para saber se precisavam chamar o `resolveDynamicMethods()` podem chamar `resolveDynamicMethods({ skipIfResolved: true })` no lugar
+
+---
+
 ## [3.0.0-dev.14] - 2026-12-26
 
 ### Added
