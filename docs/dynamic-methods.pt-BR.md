@@ -429,20 +429,6 @@ class UserRepository extends VSRepository<User, string> {
 
 > [!NOTE]
 >
-> Chamar `resolveDynamicMethods()` de novo depois que os métodos dinâmicos já foram resolvidos (seja porque você chamou manualmente mais de uma vez, seja por engano em cima de uma resolução eager) não lança erro — ela só reexecuta a resolução, sobrescrevendo os métodos com closures equivalentes. Como isso normalmente é redundante e indica um engano, o repository registra um `WARN` no logger interno nesse caso.
-
-### Pulando quando já foi resolvido
-
-Se a chamada pode rodar mais de uma vez de forma legítima (ex.: uma classe base que não sabe se a subclasse já resolveu os métodos), passe `skipIfResolved: true`. Quando os métodos já foram resolvidos, nada roda de novo: a chamada retorna o resultado da última resolução, sem o `WARN`. Quando ainda não foram, eles são resolvidos normalmente:
-
-```typescript
-init() {
-    this.resolveDynamicMethods({ skipIfResolved: true });
-}
-```
-
-> [!NOTE]
->
-> O `skipIfResolved` só verifica se a resolução já rodou, e não se os métodos continuam lá. Na resolução eager, um campo sem `declare` é sobrescrito com `undefined` depois do `super()`, e uma chamada com `skipIfResolved: true` não o restaura. Use o `declare` ou `lazyDynamicMethods: true` nesse caso.
+> Chamar `resolveDynamicMethods()` de novo depois que os métodos dinâmicos já foram resolvidos (seja porque você chamou manualmente mais de uma vez, seja por engano em cima de uma resolução eager) não lança erro — ela só reexecuta a resolução, sobrescrevendo os métodos com closures equivalentes. Como isso normalmente é redundante e indica um engano, o repository registra um `WARN` no logger interno nesse caso. Se a chamada repetida for intencional, passe `resolveDynamicMethods({ skipIfResolved: true })`: quando os métodos já foram resolvidos, ela só retorna o resultado da última resolução, sem o `WARN`.
 
 [⬆️ Voltar ao topo](#top)
