@@ -27,11 +27,10 @@ import { VSLogger } from "../utils/vs-logger.util.js";
 import { MergeWheresResolver } from "./merge-wheres.resolver.js";
 import { RelationsOptionsResolver } from "./relations-options.resolver.js";
 import { VSRepoEntityFields } from "../../types/adapter/vsrepo-entity-fields.type.js";
-import merge from "deepmerge";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { DEBUG_ARG_SYMBOL } from "../constants/debug-arg-symbol.constant.js";
 import { DbArg } from "../utils/db-arg.util.js";
-import { isMergeableObject } from "../utils/is-mergeable-object.util.js";
+import { addCondition } from "../utils/add-condition.util.js";
 import { VSPlaceholdersParser } from "../utils/vs-placeholder-parser.util.js";
 
 export class DynamicMethodsResolver<T, K> {
@@ -430,12 +429,10 @@ export class DynamicMethodsResolver<T, K> {
             }
 
             if (DynamicMethodsResolver.fieldModifiers.NotBetween.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not";
-                uglyWhere.betweenMode = true;
+                uglyWhere.pushProperty = "not.between";
                 keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotBetween);
             } else if (DynamicMethodsResolver.fieldModifiers.Between.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "$$$";
-                uglyWhere.betweenMode = true;
+                uglyWhere.pushProperty = "between";
                 keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Between);
             } else if (DynamicMethodsResolver.fieldModifiers.NotStartsWith.test(keySplitedAnd)) {
                 uglyWhere.pushProperty = "not.startsWith";
@@ -693,7 +690,6 @@ export class DynamicMethodsResolver<T, K> {
                 otherProps,
                 argName,
                 autoVal: arg.autoInjectVal,
-                betweenMode: arg.betweenMode,
             };
         });
 
@@ -810,14 +806,7 @@ export class DynamicMethodsResolver<T, K> {
 
                     const arg = args[j - adjust] === DEBUG_ARG_SYMBOL ? `<args>[${j - adjust}]` : args[j - adjust];
 
-                    // ? Avaliar necessidade dessa validação; era usada por compatibilidade direta com o prisma
-                    if (currentWhereRslvd.betweenMode && arg !== undefined) {
-                        current[context[i]!] = { between: arg };
-                        // current[context[i]!]["gte"] = arg[0];
-                        // current[context[i]!]["lte"] = arg[1];
-                    } else {
-                        current[context[i]!] = arg;
-                    }
+                    current[context[i]!] = arg;
                 }
             }
 
@@ -827,22 +816,18 @@ export class DynamicMethodsResolver<T, K> {
 
             if (ormode) {
                 if (!OR) OR = [];
-                if (!OR[modeIdx!]) OR[modeIdx!] = {};
-                OR[modeIdx!] = merge(OR[modeIdx!], path, { isMergeableObject });
-                // Object.assign(OR[modeIdx!], path);
+                OR[modeIdx!] = addCondition(OR[modeIdx!] ?? {}, path);
             } else if (andmode) {
                 if (!AND) AND = [];
-                if (!AND[modeIdx!]) AND[modeIdx!] = {};
-                AND[modeIdx!] = merge(AND[modeIdx!], path, { isMergeableObject });
-                // Object.assign(AND[modeIdx!], path);
+                AND[modeIdx!] = addCondition(AND[modeIdx!] ?? {}, path);
             } else {
-                specificWhere = merge(specificWhere, path, { isMergeableObject });
-                // Object.assign(specificWhere, path);
+                specificWhere = addCondition(specificWhere, path);
             }
         }
 
         if (OR) specificWhere.OR = OR.filter(x => x !== undefined);
-        if (AND) specificWhere.AND = AND.filter(x => x !== undefined);
+        // `addCondition` may have already put conditions on repeated fields there
+        if (AND) specificWhere.AND = [...AND.filter(x => x !== undefined), ...(specificWhere.AND ?? [])];
 
         return specificWhere;
     }

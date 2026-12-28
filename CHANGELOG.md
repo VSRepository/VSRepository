@@ -16,6 +16,11 @@ All notable changes to this project will be documented in this file.
 
 - **Breaking:** `lazyDynamicMethods` of `VSRepository` is `private` again instead of `protected`. Subclasses that read it to tell whether they have to call `resolveDynamicMethods()` can call `resolveDynamicMethods({ skipIfResolved: true })` instead
 
+### Fixed
+
+- Conditions on the same field of a dynamic method no longer overwrite each other: from the second one on, they go in the `AND` of the `where`. Before, `deleteManyByStatusNotAndStatusNot("admin", "owner")` ran as `{ status: { not: "owner" } }` and **deleted the admins**; `findByStatusInAndStatusIn` joined the lists, `findByNameNotStartsWithAndNameNotEndsWith` only excluded the names that matched both, and an `IgnoreCase` applied to the other conditions of the field
+- `get()`, `getOrThrow()`, `has()`, `patch()`, `combine()`, `remove()`, `softRemove()` and `recover()` now throw a `VSRepoError` of type `BASE` when the primary key is `undefined` or `null`. Before, the `where` reached the adapter as `{ [pk]: undefined }`, which would be treated as **no filter** and would affect a different record than intended
+
 ## [Unreleased] (Português)
 
 ### Adicionado
@@ -25,6 +30,11 @@ All notable changes to this project will be documented in this file.
 ### Alterado
 
 - **Breaking:** o `lazyDynamicMethods` do `VSRepository` voltou a ser `private` em vez de `protected`. Subclasses que o liam para saber se precisavam chamar o `resolveDynamicMethods()` podem chamar `resolveDynamicMethods({ skipIfResolved: true })` no lugar
+
+### Corrigido
+
+- Condições no mesmo campo de um método dinâmico não se sobrescrevem mais: a partir da segunda, elas vão no `AND` do `where`. Antes, `deleteManyByStatusNotAndStatusNot("admin", "owner")` rodava como `{ status: { not: "owner" } }` e **removia os admins**; `findByStatusInAndStatusIn` juntava as listas, `findByNameNotStartsWithAndNameNotEndsWith` só excluía os nomes que atendiam às duas, e um `IgnoreCase` valia para as outras condições do campo
+- `get()`, `getOrThrow()`, `has()`, `patch()`, `combine()`, `remove()`, `softRemove()` e `recover()` agora lançam um `VSRepoError` do tipo `BASE` quando a chave primária é `undefined` ou `null`. Antes, o `where` chegava ao adapter como `{ [pk]: undefined }`, o que seria tratado como **nenhum filtro** e afetaria um registro diferente do pretendido
 
 ---
 

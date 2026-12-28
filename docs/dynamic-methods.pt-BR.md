@@ -162,6 +162,8 @@ declare findByDeletedAtIsNull: () => Promise<User[]>;
 
 Regras do `AND` (em capslock): só é permitido **um** `AND` por nome de método; todo campo conectado por `And` depois dele é aninhado dentro de `AND: []`; `Or` não pode aparecer depois de um `AND` — usar dessa forma lança um `VSRepoError` (`RESOLVER`) ao construir o repository. Veja [Tratamento de erros](./error-handling.pt-BR.md#tratamento-de-erros).
 
+Um campo pode aparecer mais de uma vez: todas as condições precisam ser atendidas, então `findByNameNotStartsWithAndNameNotEndsWith` exclui os nomes que atendem a qualquer uma delas. Em relations, as condições com a mesma palavra-chave valem para o mesmo registro relacionado: `findByPostsSomeTitleAndPostsSomeDraftIsTrue` exige um único post com aquele título que também seja rascunho, e `findByPostsNoneTitleAndPostsNoneDraftIsTrue` só exclui quem tem um post assim.
+
 ## Filtros de relação
 
 Filtram por campos de entidades relacionadas. Internamente, mapeiam para os operadores `_some`/`_every`/`_none`/`_with`/`_without` de `VSRepoWhere` (veja [`select` e `relations`](./select-and-relations.pt-BR.md#select-e-relations) para o equivalente de eager loading).

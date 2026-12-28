@@ -528,6 +528,108 @@ describe("DynamicMethodsResolver", () => {
                 expect(adapter.findMany).toHaveBeenCalledWith({ age: { gte: 18 } }, { db: "default-db" });
             });
 
+            describe("repeated fields", () => {
+                it.each<[string, any[], object]>([
+                    ["findByNameNotAndNameNot", ["a", "b"], { name: { not: "a" }, AND: [{ name: { not: "b" } }] }],
+                    [
+                        "findByNameNotAndNameNotAndNameNot",
+                        ["a", "b", "c"],
+                        { name: { not: "a" }, AND: [{ name: { not: "b" } }, { name: { not: "c" } }] },
+                    ],
+                    [
+                        "findByNameContainsAndNameContains",
+                        ["a", "b"],
+                        { name: { contains: "a" }, AND: [{ name: { contains: "b" } }] },
+                    ],
+                    [
+                        "findByIdInAndIdIn",
+                        [
+                            ["1", "2"],
+                            ["2", "3"],
+                        ],
+                        { id: { in: ["1", "2"] }, AND: [{ id: { in: ["2", "3"] } }] },
+                    ],
+                    [
+                        "findByNameNotStartsWithAndNameNotEndsWith",
+                        ["a", "b"],
+                        { name: { not: { startsWith: "a" } }, AND: [{ name: { not: { endsWith: "b" } } }] },
+                    ],
+                    ["findByAgeGreaterThanAndAgeLessThan", [18, 30], { age: { gt: 18 }, AND: [{ age: { lt: 30 } }] }],
+                    [
+                        "findByNameContainsIgnoreCaseAndNameStartsWith",
+                        ["a", "b"],
+                        { name: { contains: "a", ignoreCase: true }, AND: [{ name: { startsWith: "b" } }] },
+                    ],
+                    ["findByNameIsNotNullAndNameNot", ["a"], { name: { not: null }, AND: [{ name: { not: "a" } }] }],
+                    // * Uma condição undefined não pode apagar a outra
+                    ["findByNameAndName", ["a", undefined], { name: "a", AND: [{ name: undefined }] }],
+                    // * Cada grupo do OR tem o próprio AND
+                    [
+                        "findByNameNotAndNameNotOrAge",
+                        ["a", "b", 20],
+                        { OR: [{ name: { not: "a" }, AND: [{ name: { not: "b" } }] }, { age: 20 }] },
+                    ],
+                    // * Com AND (maiúsculo)
+                    [
+                        "findByNameNotAndNameNotANDAge",
+                        ["a", "b", 20],
+                        { name: { not: "a" }, AND: [{ age: 20 }, { name: { not: "b" } }] },
+                    ],
+                    [
+                        "findByAgeANDNameNotAndNameNot",
+                        [20, "a", "b"],
+                        { age: 20, AND: [{ name: { not: "a" }, AND: [{ name: { not: "b" } }] }] },
+                    ],
+                    // * Relations: o mesmo operador continua valendo para o mesmo registro
+                    [
+                        "findByPostsSomeTitleAndPostsSomeDraftIsTrue",
+                        ["a"],
+                        { posts: { _some: { title: "a", draft: true } } },
+                    ],
+                    [
+                        "findByPostsSomeTitleAndPostsNoneDraftIsTrue",
+                        ["a"],
+                        { posts: { _some: { title: "a" }, _none: { draft: true } } },
+                    ],
+                    [
+                        "findByPostsSomeTitleContainsAndPostsSomeTitleContains",
+                        ["a", "b"],
+                        { posts: { _some: { title: { contains: "a" }, AND: [{ title: { contains: "b" } }] } } },
+                    ],
+                    [
+                        "findByPostsNoneAndPostsNoneTitle",
+                        ["a"],
+                        { posts: { _none: {} }, AND: [{ posts: { _none: { title: "a" } } }] },
+                    ],
+                ])("%s", async (method, args, expectedWhere) => {
+                    const repo = buildRepo(method);
+
+                    await repo[method]!(...args);
+
+                    expect(adapter.findMany).toHaveBeenCalledWith(expectedWhere, { db: "default-db" });
+                });
+
+                it("should keep every condition on deleteMany", async () => {
+                    const repo = buildRepo("deleteManyByNameNotAndNameNot");
+
+                    await repo.deleteManyByNameNotAndNameNot!("admin", "owner");
+
+                    expect(adapter.deleteMany).toHaveBeenCalledWith(
+                        { name: { not: "admin" }, AND: [{ name: { not: "owner" } }] },
+                        { db: "default-db" },
+                    );
+                });
+
+                it("should not modify the arguments", async () => {
+                    const repo = buildRepo("findByPostsAndPostsSomeTitle");
+                    const posts = { _some: { draft: true } };
+
+                    await repo.findByPostsAndPostsSomeTitle!(posts, "a");
+
+                    expect(posts).toEqual({ _some: { draft: true } });
+                });
+            });
+
             describe("relations", () => {
                 it.each<[string, any[], object]>([
                     ["findByPostsSome", [], { posts: { _some: {} } }],

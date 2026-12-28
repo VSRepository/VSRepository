@@ -4,6 +4,7 @@ import { SeeMode } from "../../types/utils/see-mode.type.js";
 import { VSRepoEntitiesRegistry, VSRepoRegisteredEntity } from "../../types/vsrepo/vsrepo-context.type.js";
 import { VSRepoRelationsOptions } from "../../types/vsrepo/vsrepo-relations-options.type.js";
 import { VSRepoWhere } from "../../types/vsrepo/vsrepo-where.type.js";
+import { RELATION_OPERATORS } from "../constants/relation-operators.constant.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { VSLogger } from "../utils/vs-logger.util.js";
 
@@ -21,7 +22,6 @@ type RelationsOptions = Record<string, RelationOptions | undefined>;
 type Where = Record<string, unknown>;
 
 const LOGICAL_OPERATORS = new Set(["AND", "OR", "NOT"]);
-const RELATION_OPERATORS = new Set(["_some", "_every", "_none", "_with", "_without"]);
 
 const isObject = (value: unknown): value is Where => typeof value === "object" && value !== null;
 
