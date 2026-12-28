@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `skipIfResolved` option in `resolveDynamicMethods()`: when `true` and the dynamic methods were already resolved, the call returns the result of the last resolution instead of resolving them again and logging a `WARN`
+
+## [Unreleased] (Português)
+
+### Adicionado
+
+- Option `skipIfResolved` no `resolveDynamicMethods()`: quando `true` e os métodos dinâmicos já foram resolvidos, a chamada retorna o resultado da última resolução em vez de resolvê-los de novo e logar um `WARN`
+
+---
+
 ## [3.0.0-dev.14] - 2026-12-26
 
 ### Added

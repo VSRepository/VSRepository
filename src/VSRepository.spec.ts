@@ -32,8 +32,8 @@ class UserRepository extends VSRepository<User, string> {
         super({ logLevel: VSLogLevel.NONE, ...config });
     }
 
-    callResolveDynamicMethods() {
-        return this.resolveDynamicMethods();
+    callResolveDynamicMethods(options?: { skipIfResolved?: boolean }) {
+        return this.resolveDynamicMethods(options);
     }
 }
 
@@ -340,6 +340,40 @@ describe("VSRepository", () => {
                     repo.callResolveDynamicMethods();
 
                     expect(consoleWarn).not.toHaveBeenCalled();
+                });
+
+                it("should skip the resolution when skipIfResolved is true and it was already resolved", () => {
+                    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+                    const repo = new DynamicUserRepository({ adapter, logLevel: VSLogLevel.WARN });
+                    const { findByName, findOlderThan } = repo;
+
+                    const result = repo.callResolveDynamicMethods({ skipIfResolved: true });
+
+                    expect(result).toEqual({ dynamicMethodsCount: 1, queryMethodsCount: 1 });
+                    expect(repo.findByName).toBe(findByName);
+                    expect(repo.findOlderThan).toBe(findOlderThan);
+                    expect(consoleWarn).not.toHaveBeenCalled();
+                });
+
+                it("should resolve when skipIfResolved is true and it wasn't resolved yet", () => {
+                    const repo = new DynamicUserRepository({ adapter, lazyDynamicMethods: true });
+
+                    const result = repo.callResolveDynamicMethods({ skipIfResolved: true });
+
+                    expect(result).toEqual({ dynamicMethodsCount: 1, queryMethodsCount: 1 });
+                    expect(repo.findByName).toBeTypeOf("function");
+                    expect(repo.findOlderThan).toBeTypeOf("function");
+                });
+
+                it("should resolve again when skipIfResolved is false", () => {
+                    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+                    const repo = new DynamicUserRepository({ adapter, logLevel: VSLogLevel.WARN });
+                    const { findByName } = repo;
+
+                    repo.callResolveDynamicMethods({ skipIfResolved: false });
+
+                    expect(repo.findByName).not.toBe(findByName);
+                    expect(consoleWarn).toHaveBeenCalledTimes(1);
                 });
             });
         });
