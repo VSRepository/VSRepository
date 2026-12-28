@@ -429,6 +429,6 @@ class UserRepository extends VSRepository<User, string> {
 
 > [!NOTE]
 >
-> Calling `resolveDynamicMethods()` again after dynamic methods have already been resolved (whether you called it manually more than once, or by mistake on top of an eager resolution) doesn't throw — it just re-runs the resolution, overwriting the methods with equivalent closures. Since this is normally redundant and signals a mistake, the repository logs a `WARN` on the internal logger in that case.
+> Calling `resolveDynamicMethods()` again after dynamic methods have already been resolved (whether you called it manually more than once, or by mistake on top of an eager resolution) doesn't throw — it just re-runs the resolution, overwriting the methods with equivalent closures. Since this is normally redundant and signals a mistake, the repository logs a `WARN` on the internal logger in that case. To prevent the methods from being resolved again, pass `resolveDynamicMethods({ skipIfResolved: true })`: it only resolves them if they weren't resolved yet; otherwise, it returns the result of the last resolution, without the `WARN`.
 
 [⬆️ Back to top](#top)

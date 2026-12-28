@@ -72,13 +72,13 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     private readonly vsPlaceholders: boolean;
     private readonly validateDynamicMethods: VSRepoValidateDynamicMethods;
     private readonly mergeConfig?: MergeConfig<Entity>;
-    protected readonly lazyDynamicMethods?: boolean;
+    private readonly lazyDynamicMethods?: boolean;
     private readonly context: VSRepoContext;
     private readonly entityFields?: VSRepoEntityFields;
     private readonly relationsOptionsResolver: RelationsOptionsResolver<Entity>;
 
-    private dynamicMethodsResolved = false;
     private alreadyWarnedResolveDynamicMethods = false;
+    private resolvedMethods?: ResolvedMethodsResult;
 
     /** Contexts by name. The default one has no name (`undefined`). */
     private static readonly contexts = new Map<string | undefined, VSRepoContext>();
@@ -219,12 +219,17 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
      * Resolves every `@DynamicMethod`/`@QueryMethod` field declared on the subclass.
      *
      * Runs automatically in the constructor; when `lazyDynamicMethods: true` is set, the subclass
-     * must call it itself. Calling it again re-resolves everything and logs a `WARN`.
+     * must call it itself. Calling it again re-resolves everything and logs a `WARN`,
+     * unless `skipIfResolved` is `true`.
      *
+     * @param options.skipIfResolved When `true`, prevents the methods from being resolved again: if
+     * they already were, returns the result of the last resolution, without the `WARN`. Defaults to `false`.
      * @returns How many dynamic and query methods were resolved.
      */
-    protected resolveDynamicMethods(): ResolvedMethodsResult {
-        if (this.dynamicMethodsResolved && !this.alreadyWarnedResolveDynamicMethods) {
+    protected resolveDynamicMethods(options?: { skipIfResolved?: boolean }): ResolvedMethodsResult {
+        if (options?.skipIfResolved && this.resolvedMethods) return this.resolvedMethods;
+
+        if (this.resolvedMethods && !this.alreadyWarnedResolveDynamicMethods) {
             this.logger.logWarn(
                 `resolveDynamicMethods() was called more than once on ${this.constructor.name}. ` +
                     `If you are calling it manually, make sure lazyDynamicMethods is set to true ` +
@@ -266,9 +271,11 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             );
         }
 
-        this.dynamicMethodsResolved = true;
+        const resolvedMethods = { dynamicMethodsCount, queryMethodsCount };
 
-        return { dynamicMethodsCount, queryMethodsCount };
+        this.resolvedMethods = resolvedMethods;
+
+        return resolvedMethods;
     }
 
     private fail(message: string, type: VSRepoErrorType): never {
