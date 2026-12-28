@@ -349,10 +349,15 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
         for (let i = 0; i < orders.length; i++) {
             const order = orders[i]!;
+            const direction = order[1]?.toLowerCase();
+
+            if (direction !== undefined && direction !== "asc" && direction !== "desc") {
+                throw new VSRepoError(`Invalid 'orderBy' direction`, VSRepoErrorType.QUERY_BUILDER);
+            }
 
             const base = VSRawQueryBuilder.toFragment(order[0], "orderBy");
 
-            this.orderByClauses.push(order[1] ? VSql.sql`${base} ${VSql.raw(order[1].toUpperCase())}` : base);
+            this.orderByClauses.push(direction ? VSql.sql`${base} ${VSql.raw(direction)}` : base);
         }
 
         return this;

@@ -20,6 +20,8 @@ All notable changes to this project will be documented in this file.
 
 - Conditions on the same field of a dynamic method no longer overwrite each other: from the second one on, they go in the `AND` of the `where`. Before, `deleteManyByStatusNotAndStatusNot("admin", "owner")` ran as `{ status: { not: "owner" } }` and **deleted the admins**; `findByStatusInAndStatusIn` joined the lists, `findByNameNotStartsWithAndNameNotEndsWith` only excluded the names that matched both, and an `IgnoreCase` applied to the other conditions of the field
 - `get()`, `getOrThrow()`, `has()`, `patch()`, `combine()`, `remove()`, `softRemove()` and `recover()` now throw a `VSRepoError` of type `BASE` when the primary key is `undefined` or `null`. Before, the `where` reached the adapter as `{ [pk]: undefined }`, which would be treated as **no filter** and would affect a different record than intended
+- `VSRawQueryBuilder.orderBy()` now throws a `VSRepoError` of type `QUERY_BUILDER` when the direction isn't `asc` or `desc` (in any casing). Before, any string was inserted into the query as-is, which allowed **SQL injection** when the direction came from user input. The direction is also generated in lowercase now, like the other keywords
+- `VSql.sql` now throws a `VSRepoError` of type `VSQL` when the template has an invalid escape sequence, such as `\u` or `\x` without the hex digits. Before, the whole text chunk with the sequence was silently replaced by an empty string, and the query could run without part of its conditions
 
 ## [Unreleased] (Português)
 
@@ -35,6 +37,8 @@ All notable changes to this project will be documented in this file.
 
 - Condições no mesmo campo de um método dinâmico não se sobrescrevem mais: a partir da segunda, elas vão no `AND` do `where`. Antes, `deleteManyByStatusNotAndStatusNot("admin", "owner")` rodava como `{ status: { not: "owner" } }` e **removia os admins**; `findByStatusInAndStatusIn` juntava as listas, `findByNameNotStartsWithAndNameNotEndsWith` só excluía os nomes que atendiam às duas, e um `IgnoreCase` valia para as outras condições do campo
 - `get()`, `getOrThrow()`, `has()`, `patch()`, `combine()`, `remove()`, `softRemove()` e `recover()` agora lançam um `VSRepoError` do tipo `BASE` quando a chave primária é `undefined` ou `null`. Antes, o `where` chegava ao adapter como `{ [pk]: undefined }`, o que seria tratado como **nenhum filtro** e afetaria um registro diferente do pretendido
+- O `VSRawQueryBuilder.orderBy()` agora lança um `VSRepoError` do tipo `QUERY_BUILDER` quando a direção não é `asc` nem `desc` (em maiúsculas ou minúsculas). Antes, qualquer string era inserida na query como estava, o que permitia **SQL injection** quando a direção vinha da entrada do usuário. A direção também passa a ser gerada em minúsculas, como as outras palavras-chave
+- O `VSql.sql` agora lança um `VSRepoError` do tipo `VSQL` quando o template tem uma sequência de escape inválida, como `\u` ou `\x` sem os dígitos hexadecimais. Antes, todo o trecho de texto com a sequência era trocado silenciosamente por uma string vazia, e a query podia rodar sem parte das condições
 
 ---
 

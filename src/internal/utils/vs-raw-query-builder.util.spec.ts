@@ -505,7 +505,7 @@ describe("VSRawQueryBuilder", () => {
         it("should return a sql with de provided order", () => {
             const result = qb.from("user").orderBy("id", "ASC").toSql();
 
-            expect(result).toBe("select * from user order by id ASC");
+            expect(result).toBe("select * from user order by id asc");
         });
 
         it("should work with no direction provided", () => {
@@ -520,19 +520,19 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy(VSql.sql`id`, "DESC")
                 .toSql();
 
-            expect(result).toBe("select * from user order by id DESC");
+            expect(result).toBe("select * from user order by id desc");
         });
 
         it.each([
-            { direction: "asc", uppercased: "ASC" },
-            { direction: "desc", uppercased: "DESC" },
-        ] as const)("should convert $direction to $uppercased", ({ direction, uppercased }) => {
+            { direction: "ASC", lowercased: "asc" },
+            { direction: "DESC", lowercased: "desc" },
+        ] as const)("should convert $direction to $lowercased", ({ direction, lowercased }) => {
             const result = qb
                 .from("user")
                 .orderBy(VSql.sql`id`, direction)
                 .toSql();
 
-            expect(result).toBe(`select * from user order by id ${uppercased}`);
+            expect(result).toBe(`select * from user order by id ${lowercased}`);
         });
 
         it("should throw VSRepoError with type VSRepoErrorType.QUERY_BUILDER", () => {
@@ -557,7 +557,7 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy(VSql.sql`age`)
                 .toSql();
 
-            expect(result).toBe("select * from user order by name, id DESC, age");
+            expect(result).toBe("select * from user order by name, id desc, age");
         });
 
         it("should accept OrderTuple array as the first param", () => {
@@ -566,7 +566,7 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy([["name", "asc"], [VSql.sql`id`, "DESC"], [VSql.sql`age`]])
                 .toSql();
 
-            expect(result).toBe("select * from user order by name ASC, id DESC, age");
+            expect(result).toBe("select * from user order by name asc, id desc, age");
         });
     });
 

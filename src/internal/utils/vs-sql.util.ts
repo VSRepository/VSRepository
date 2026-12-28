@@ -80,16 +80,29 @@ export class VSql {
      * ```
      */
     static sql(strings: TemplateStringsArray, ...values: unknown[]): VSql {
-        const chunks: string[] = [strings[0] ?? ""];
+        if (strings[0] === undefined) this.throwInvalidScape();
+
+        const chunks: string[] = [strings[0]];
         const outValues: unknown[] = [];
 
         for (let i = 0; i < values.length; i++) {
+            const chunk = strings[i + 1];
+            if (chunk === undefined) this.throwInvalidScape();
+
             const value = values[i];
             VSql.appendValue(chunks, outValues, value);
-            chunks[chunks.length - 1] += strings[i + 1] ?? "";
+
+            chunks[chunks.length - 1] += chunk;
         }
 
         return new VSql(chunks, outValues);
+    }
+
+    private static throwInvalidScape(): never {
+        throw new VSRepoError(
+            "The SQL template has an invalid escape sequence; write a literal backslash as '\\\\'",
+            VSRepoErrorType.VSQL,
+        );
     }
 
     /**
