@@ -150,7 +150,7 @@ declare findByCreatedAtAfter: (date: Date) => Promise<User[]>;
 declare findByDeletedAtIsNull: () => Promise<User[]>;
 ```
 
-> **Colisão de palavra-chave em nome de campo:** um sufixo/operador só é reconhecido numa fronteira de camelCase — seguido de letra maiúscula, de caractere não-ASCII ou (para sufixos de campo) do fim do nome — então `findByOrganizationId` e `findByNotes` resolvem para os campos `organizationId` e `notes`, não para as palavras-chave `Or`/`Not`. Ainda fica um caso ambíguo: um campo cujo nome termina de fato numa fronteira com as mesmas letras de uma palavra-chave (ex.: `checkIn`, que por padrão é lido como o campo `check` + o sufixo `In`). Adicione `Equal(s)` para forçar igualdade e desambiguar: `findByCheckInEquals` resolve para o campo `checkIn`.
+> **Colisão de palavra-chave em nome de campo:** um sufixo/operador só é reconhecido numa fronteira de camelCase — seguido de letra maiúscula, de caractere não-ASCII ou (para sufixos de campo) do fim do nome — então `findByOrganizationId` e `findByNotes` resolvem para os campos `organizationId` e `notes`, não para as palavras-chave `Or`/`Not`. Os filtros de campo só são reconhecidos no fim da parte do campo, então `findByInStock` e `findByLikeCountGreaterThan` resolvem para os campos `inStock` e `likeCount`. Ainda fica um caso ambíguo: um campo cujo nome termina de fato com uma palavra-chave (ex.: `checkIn`, que por padrão é lido como o campo `check` + o sufixo `In`). Adicione `Equal(s)` para forçar igualdade e desambiguar: `findByCheckInEquals` resolve para o campo `checkIn`. Isso não vale para campos com um operador lógico ou uma palavra-chave de relação no nome (ex.: `termsAndConditions`, `createdWithApp`): use os métodos `…Where` para eles.
 
 ## Operadores lógicos
 

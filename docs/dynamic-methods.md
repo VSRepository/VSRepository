@@ -150,7 +150,7 @@ declare findByCreatedAtAfter: (date: Date) => Promise<User[]>;
 declare findByDeletedAtIsNull: () => Promise<User[]>;
 ```
 
-> **Keyword collisions in field names:** a suffix/operator is only recognized at a camelCase boundary — followed by an uppercase letter, a non-ASCII character, or (for field suffixes) the end of the name — so `findByOrganizationId` and `findByNotes` resolve to the fields `organizationId` and `notes`, not to the `Or`/`Not` keywords. This still leaves one case ambiguous: a field whose name genuinely _ends_ at such a boundary with the same letters as a keyword (e.g. `checkIn`, which reads as field `check` + the `In` suffix by default). Append `Equal(s)` to force equality and disambiguate: `findByCheckInEquals` resolves to the field `checkIn`.
+> **Keyword collisions in field names:** a suffix/operator is only recognized at a camelCase boundary — followed by an uppercase letter, a non-ASCII character, or (for field suffixes) the end of the name — so `findByOrganizationId` and `findByNotes` resolve to the fields `organizationId` and `notes`, not to the `Or`/`Not` keywords. Field filters are only recognized at the end of the field part, so `findByInStock` and `findByLikeCountGreaterThan` resolve to the fields `inStock` and `likeCount`. This still leaves one case ambiguous: a field whose name genuinely _ends_ with a keyword (e.g. `checkIn`, which reads as field `check` + the `In` suffix by default). Append `Equal(s)` to force equality and disambiguate: `findByCheckInEquals` resolves to the field `checkIn`. This doesn't apply to fields with a logical operator or a relation keyword in the name (e.g. `termsAndConditions`, `createdWithApp`): use the `…Where` methods for them.
 
 ## Logical operators
 

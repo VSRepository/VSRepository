@@ -528,6 +528,38 @@ describe("DynamicMethodsResolver", () => {
                 expect(adapter.findMany).toHaveBeenCalledWith({ age: { gte: 18 } }, { db: "default-db" });
             });
 
+            describe("keywords in the field name", () => {
+                it.each<[string, any[], object]>([
+                    ["findByLikeCountEquals", [1], { likeCount: 1 }],
+                    ["findByLikeCountNotEquals", [1], { likeCount: { not: 1 } }],
+                    ["findByLikeCountGreaterThan", [1], { likeCount: { gt: 1 } }],
+                    ["findByLikeCountLessThanEqual", [1], { likeCount: { lte: 1 } }],
+                    ["findByLikeCountIsNull", [], { likeCount: null }],
+                    ["findByCheckInDateNot", [1], { checkInDate: { not: 1 } }],
+                    ["findByCheckInDateBetween", [[1, 2]], { checkInDate: { between: [1, 2] } }],
+                    ["findByInStockIn", [[1]], { inStock: { in: [1] } }],
+                    ["findByInStockIsTrue", [], { inStock: true }],
+                    ["findByNullCountEquals", [1], { nullCount: 1 }],
+                    ["findByIsTrueStoryNot", [1], { isTrueStory: { not: 1 } }],
+                    ["findByEqualPayIsTrue", [], { equalPay: true }],
+                    ["findByEqualPayIn", [[1]], { equalPay: { in: [1] } }],
+                    ["findByContainsSugarLikeIgnoreCase", ["a"], { containsSugar: { like: "a", ignoreCase: true } }],
+                    ["findByPostsSomeLikeCountGreaterThan", [1], { posts: { _some: { likeCount: { gt: 1 } } } }],
+                    ["findByLikeCount", [1], { likeCount: 1 }],
+                    ["findByIsActive", [true], { isActive: true }],
+                    ["findByIgnoreCaseFlagNot", [1], { ignoreCaseFlag: { not: 1 } }],
+                    ["findByNameIgnoreCaseContains", ["a"], { name: { contains: "a", ignoreCase: true } }],
+                    // * No final, a palavra-chave é sempre lida como operador
+                    ["findByCheckIn", [[1]], { check: { in: [1] } }],
+                ])("%s", async (method, args, expectedWhere) => {
+                    const repo = buildRepo(method);
+
+                    await repo[method]!(...args);
+
+                    expect(adapter.findMany).toHaveBeenCalledWith(expectedWhere, { db: "default-db" });
+                });
+            });
+
             describe("repeated fields", () => {
                 it.each<[string, any[], object]>([
                     ["findByNameNotAndNameNot", ["a", "b"], { name: { not: "a" }, AND: [{ name: { not: "b" } }] }],
@@ -824,6 +856,33 @@ describe("DynamicMethodsResolver", () => {
                     await repo.findUsersByWhereName!("Ana");
 
                     expect(adapter.findMany).toHaveBeenCalledWith({ whereName: "Ana" }, { db: "default-db" });
+                });
+
+                it.each<[string, "findMany" | "findOne", object]>([
+                    ["findWhereOrderByAge", "findMany", { age: "ASC" }],
+                    ["findWhereOrderByAgeDesc", "findMany", { age: "DESC" }],
+                    ["findUsersWhereOrderByAgeDesc", "findMany", { age: "DESC" }],
+                    ["findOneWhereOrderByAge", "findOne", { age: "ASC" }],
+                ])(
+                    "should use the Where as the separator when it comes before a By: %s",
+                    async (method, target, order) => {
+                        const repo = buildRepo(method);
+
+                        await repo[method]!({ name: "Ana" });
+
+                        expect(adapter[target]).toHaveBeenCalledWith(
+                            { name: "Ana" },
+                            { db: "default-db", order: [order] },
+                        );
+                    },
+                );
+
+                it("should not use a Where in the field name as the separator", async () => {
+                    const repo = buildRepo("deleteManyByWhereClauseEquals");
+
+                    await repo.deleteManyByWhereClauseEquals!("a");
+
+                    expect(adapter.deleteMany).toHaveBeenCalledWith({ whereClause: "a" }, { db: "default-db" });
                 });
 
                 it("should resolve the prefix with precedence over the infix (findOne vs find)", async () => {
