@@ -549,6 +549,30 @@ describe("VSRawQueryBuilder", () => {
             expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
         });
 
+        it.each([
+            ["an unknown direction", "sideways"],
+            ["an empty string", ""],
+            ["an injected SQL", "asc limit (select 1 from secret)"],
+            ["a valid direction followed by SQL", "desc; drop table user"],
+        ])("should throw VSRepoError with type VSRepoErrorType.QUERY_BUILDER for %s", (_case, direction) => {
+            const calls = [() => qb.orderBy("id", direction as any), () => qb.orderBy([["id", direction as any]])];
+
+            for (const call of calls) {
+                let thrown: any;
+
+                try {
+                    call();
+                } catch (error) {
+                    thrown = error;
+                }
+
+                expect(thrown).toBeInstanceOf(VSRepoError);
+                expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
+            }
+
+            expect(qb.from("user").toSql()).toBe("select * from user");
+        });
+
         it("should combine with an pre-existing orderBy", () => {
             const result = qb
                 .from("user")

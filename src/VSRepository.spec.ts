@@ -594,6 +594,35 @@ describe("VSRepository", () => {
             expect(result.count).toBe(sentinel2);
         });
 
+        describe("without a primary key", () => {
+            describe.each([undefined, null])("%s", pk => {
+                it.each<[string, (repo: SoftUserRepository, id: any) => Promise<unknown>]>([
+                    ["get", (repo, id) => repo.get(id)],
+                    ["getOrThrow", (repo, id) => repo.getOrThrow(id)],
+                    ["has", (repo, id) => repo.has(id)],
+                    ["patch", (repo, id) => repo.patch(id, { name: "Ana" })],
+                    ["combine", (repo, id) => repo.combine(id, { name: "Ana" })],
+                    ["remove", (repo, id) => repo.remove(id)],
+                    ["softRemove", (repo, id) => repo.softRemove(id)],
+                    ["recover", (repo, id) => repo.recover(id)],
+                ])("%s should reject without calling the adapter", async (_method, call) => {
+                    const error = await catchAsyncError(() => call(makeSoft(), pk));
+
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("primary key 'id'");
+
+                    for (const method of ADAPTER_METHODS) expect(mocks[method]).not.toHaveBeenCalled();
+                });
+            });
+
+            it.each([0, "", false])("should accept the falsy value %j", async pk => {
+                await make().get(pk as any);
+
+                expect(mocks.findOne).toHaveBeenCalledWith({ id: pk }, DB);
+            });
+        });
+
         describe("merge", () => {
             const stored: User = { id: "1", name: "Ana", age: 20, score: 0, deletedAt: null };
 
