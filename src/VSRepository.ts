@@ -72,7 +72,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     private readonly vsPlaceholders: boolean;
     private readonly validateDynamicMethods: VSRepoValidateDynamicMethods;
     private readonly mergeConfig?: MergeConfig<Entity>;
-    protected readonly lazyDynamicMethods?: boolean;
+    private readonly lazyDynamicMethods?: boolean;
     private readonly context: VSRepoContext;
     private readonly entityFields?: VSRepoEntityFields;
     private readonly relationsOptionsResolver: RelationsOptionsResolver<Entity>;
@@ -222,8 +222,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
      * must call it itself. Calling it again re-resolves everything and logs a `WARN`,
      * unless `skipIfResolved` is `true`.
      *
-     * @param options.skipIfResolved When `true` and the methods were already resolved, does nothing
-     * and returns the result of the last resolution, without the `WARN`. Defaults to `false`.
+     * @param options.skipIfResolved When `true`, prevents the methods from being resolved again: if
+     * they already were, returns the result of the last resolution, without the `WARN`. Defaults to `false`.
      * @returns How many dynamic and query methods were resolved.
      */
     protected resolveDynamicMethods(options?: { skipIfResolved?: boolean }): ResolvedMethodsResult {
