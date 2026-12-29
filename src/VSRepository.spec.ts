@@ -594,6 +594,53 @@ describe("VSRepository", () => {
             expect(result.count).toBe(sentinel2);
         });
 
+        describe("without a where", () => {
+            describe.each([undefined, null])("%s", where => {
+                it.each<[string, (repo: SoftUserRepository, where: any) => Promise<unknown>]>([
+                    ["delete", (repo, where) => repo.delete(where)],
+                    ["deleteMany", (repo, where) => repo.deleteMany(where)],
+                    ["deleteManyReturning", (repo, where) => repo.deleteManyReturning(where)],
+                    ["upsert", (repo, where) => repo.upsert(where, { name: "Ana" }, { age: 1 })],
+                    ["update", (repo, where) => repo.update(where, { age: 1 })],
+                    ["updateMany", (repo, where) => repo.updateMany(where, { age: 1 })],
+                    ["updateManyReturning", (repo, where) => repo.updateManyReturning(where, { age: 1 })],
+                    ["merge", (repo, where) => repo.merge(where, { age: 1 })],
+                    ["softDelete", (repo, where) => repo.softDelete(where)],
+                    ["softDeleteMany", (repo, where) => repo.softDeleteMany(where)],
+                    ["softDeleteManyReturning", (repo, where) => repo.softDeleteManyReturning(where)],
+                    ["restore", (repo, where) => repo.restore(where)],
+                    ["restoreMany", (repo, where) => repo.restoreMany(where)],
+                    ["restoreManyReturning", (repo, where) => repo.restoreManyReturning(where)],
+                    ["increment", (repo, where) => repo.increment("age", 2, where)],
+                    ["incrementMany", (repo, where) => repo.incrementMany("age", 2, where)],
+                    ["incrementManyReturning", (repo, where) => repo.incrementManyReturning("age", 2, where)],
+                    ["decrement", (repo, where) => repo.decrement("age", 2, where)],
+                    ["decrementMany", (repo, where) => repo.decrementMany("age", 2, where)],
+                    ["decrementManyReturning", (repo, where) => repo.decrementManyReturning("age", 2, where)],
+                    ["multiply", (repo, where) => repo.multiply("age", 2, where)],
+                    ["multiplyMany", (repo, where) => repo.multiplyMany("age", 2, where)],
+                    ["multiplyManyReturning", (repo, where) => repo.multiplyManyReturning("age", 2, where)],
+                    ["divide", (repo, where) => repo.divide("age", 2, where)],
+                    ["divideMany", (repo, where) => repo.divideMany("age", 2, where)],
+                    ["divideManyReturning", (repo, where) => repo.divideManyReturning("age", 2, where)],
+                ])("%s should reject without calling the adapter", async (_method, call) => {
+                    const error = await catchAsyncError(() => call(makeSoft(), where));
+
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("'where' must be provided");
+
+                    for (const method of ADAPTER_METHODS) expect(mocks[method]).not.toHaveBeenCalled();
+                });
+            });
+
+            it("should accept an empty where to affect every record", async () => {
+                await make().deleteMany({});
+
+                expect(mocks.deleteMany).toHaveBeenCalledWith({}, DB);
+            });
+        });
+
         describe("without a primary key", () => {
             describe.each([undefined, null])("%s", pk => {
                 it.each<[string, (repo: SoftUserRepository, id: any) => Promise<unknown>]>([

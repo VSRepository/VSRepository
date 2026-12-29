@@ -180,8 +180,10 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
         const options = { ...this.resolveOptions(), pagination: this.pagination };
 
         return this.execute("getResultAndCount", { where, options }, async () => {
-            const result = await this.adapter.findMany(where, { ...options, db: this.db });
-            const count = await this.adapter.count(where, { db: this.db, adapterOptions: this.options.adapterOptions });
+            const db = this.db;
+
+            const result = await this.adapter.findMany(where, { ...options, db });
+            const count = await this.adapter.count(where, { db, adapterOptions: options.adapterOptions });
 
             return { result, count };
         });
@@ -252,7 +254,9 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
         };
 
         return this.execute("getCursorResult", { where, options: pageOptions }, async () => {
-            const records = await this.adapter.findMany(where, { ...pageOptions, db: this.db });
+            const db = this.db;
+
+            const records = await this.adapter.findMany(where, { ...pageOptions, db });
             const hasMore = records.length > pageSize;
             const items = hasMore ? records.slice(0, pageSize) : records;
 
@@ -268,8 +272,8 @@ export class VSQueryBuilder<Entity, OrmTypes extends VSRepoOrmTypes = VSRepoOrmT
 
             if (options.count === true) {
                 result.totalCount = await this.adapter.count(thisWhere, {
-                    db: this.db,
-                    adapterOptions: this.options.adapterOptions,
+                    db,
+                    adapterOptions: pageOptions.adapterOptions,
                 });
             }
 

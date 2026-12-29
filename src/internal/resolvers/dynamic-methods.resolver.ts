@@ -127,8 +127,13 @@ export class DynamicMethodsResolver<T, K> {
         throw new VSRepoError(errorMessage, VSRepoErrorType.RESOLVER);
     }
 
-    private getValue<R>(args: any[], positionIndex: number): R {
+    private getValue<R>(args: any[], positionIndex: number, requiredArg?: string): R {
         const value = args.at(positionIndex);
+
+        if (requiredArg && value == null) {
+            throw new VSRepoError(`The '${requiredArg}' argument must be provided`, VSRepoErrorType.DYNAMIC);
+        }
+
         if (value === DEBUG_ARG_SYMBOL) {
             return `<args>[${positionIndex < 0 ? args.length + positionIndex : positionIndex}]` as R;
         }
@@ -888,22 +893,27 @@ export class DynamicMethodsResolver<T, K> {
                     specificSelect: undefined, // ? Avaliar quando vai precisar
                     withoutSelect: dynamicMethodInfo.ignoreSelect,
                     ordering:
-                        dynamicMethodCustomization.orderPosition !== undefined
+                        (dynamicMethodCustomization.orderPosition !== undefined
                             ? this.getValue(args, dynamicMethodCustomization.orderPosition)
-                            : (options.order ?? dynamicMethodCustomization.injectOrdering ?? this.defaultOrdering),
+                            : undefined) ??
+                        options.order ??
+                        dynamicMethodCustomization.injectOrdering ??
+                        this.defaultOrdering,
                     pagination:
-                        dynamicMethodCustomization.paginationPosition !== undefined
+                        (dynamicMethodCustomization.paginationPosition !== undefined
                             ? this.getValue(args, dynamicMethodCustomization.paginationPosition)
-                            : options.pagination,
+                            : undefined) ?? options.pagination,
                     dataPayload:
-                        dynamicMethodInfo.dataIndex !== undefined ? args.at(dynamicMethodInfo.dataIndex) : undefined,
+                        dynamicMethodInfo.dataIndex !== undefined
+                            ? this.getValue(args, dynamicMethodInfo.dataIndex, "data")
+                            : undefined,
                     createPayload:
                         dynamicMethodInfo.createIndex !== undefined
-                            ? args.at(dynamicMethodInfo.createIndex)
+                            ? this.getValue(args, dynamicMethodInfo.createIndex, "create")
                             : undefined,
                     updatePayload:
                         dynamicMethodInfo.updateIndex !== undefined
-                            ? args.at(dynamicMethodInfo.updateIndex)
+                            ? this.getValue(args, dynamicMethodInfo.updateIndex, "update")
                             : undefined,
                     withOrderingAndPagination: !dynamicMethodInfo.ignoreOrderByAndPagination,
                 };
@@ -916,7 +926,7 @@ export class DynamicMethodsResolver<T, K> {
                 } else if (dynamicMethodInfo.onlyBaseWheres) {
                     vsrepoResolveArgsData.specificWhere =
                         dynamicMethodInfo.whereIndex !== undefined
-                            ? this.getValue(args, dynamicMethodInfo.whereIndex)
+                            ? this.getValue(args, dynamicMethodInfo.whereIndex, "where")
                             : {};
                 }
 

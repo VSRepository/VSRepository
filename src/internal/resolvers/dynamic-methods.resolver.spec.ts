@@ -1162,6 +1162,56 @@ describe("DynamicMethodsResolver", () => {
             });
         });
 
+        describe("required arguments", () => {
+            describe.each([undefined, null])("%s", empty => {
+                it.each<[string, any[], string]>([
+                    ["updateByName", ["Ana", empty], "data"],
+                    ["updateManyByName", ["Ana", empty], "data"],
+                    ["updateManyReturningByName", ["Ana", empty], "data"],
+                    ["updateManyWhere", [{ name: "Ana" }, empty], "data"],
+                    ["upsertByName", ["Ana", empty, { age: 2 }], "create"],
+                    ["upsertByName", ["Ana", { age: 1 }, empty], "update"],
+                    ["findWhere", [empty], "where"],
+                    ["findAndCountWhere", [empty], "where"],
+                    ["deleteWhere", [empty], "where"],
+                    ["deleteManyWhere", [empty], "where"],
+                    ["updateManyWhere", [empty, { age: 1 }], "where"],
+                    ["upsertWhere", [empty, { age: 1 }, { age: 2 }], "where"],
+                ])("%s(%j) should reject without calling the adapter", async (method, args, name) => {
+                    const repo = buildRepo(method);
+
+                    // with and without the options, since they change the position of the arguments
+                    for (const callArgs of [args, [...args, { db: "tx" }]]) {
+                        const error = await catchAsyncError(() => repo[method]!(...callArgs));
+
+                        expect(error).toBeInstanceOf(VSRepoError);
+                        expect(error.type).toBe(VSRepoErrorType.DYNAMIC);
+                        expect(error.message).toContain(`The '${name}' argument must be provided`);
+                    }
+
+                    for (const fn of Object.values(adapter)) {
+                        if (fn !== adapter.getDbClient) expect(fn).not.toHaveBeenCalled();
+                    }
+                });
+            });
+
+            it("should accept an empty where", async () => {
+                const repo = buildRepo("deleteManyWhere");
+
+                await repo.deleteManyWhere!({});
+
+                expect(adapter.deleteMany).toHaveBeenCalledWith({}, { db: "default-db" });
+            });
+
+            it("should accept undefined in the conditions of a By", async () => {
+                const repo = buildRepo("deleteManyByName");
+
+                await repo.deleteManyByName!(undefined);
+
+                expect(adapter.deleteMany).toHaveBeenCalledWith({ name: undefined }, { db: "default-db" });
+            });
+        });
+
         describe("ordering and pagination", () => {
             const defaultOrdering = [{ name: "ASC" }] as any;
 
@@ -1266,6 +1316,25 @@ describe("DynamicMethodsResolver", () => {
                 expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", order });
             });
 
+            it("should use the order and the pagination of the options when the positional ones are undefined", async () => {
+                const repo = buildRepo("findByNamePaginatedAndOrdered");
+                const pagination = { limit: 3 };
+                const order = [{ id: "ASC" }];
+
+                await repo.findByNamePaginatedAndOrdered!("Ana", undefined, undefined, { order, pagination });
+
+                expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", order, pagination });
+            });
+
+            it("should prefer the positional pagination over the one in the options", async () => {
+                const repo = buildRepo("findByNamePaginated");
+                const pagination = { limit: 3 };
+
+                await repo.findByNamePaginated!("Ana", pagination, { pagination: { limit: 10 } });
+
+                expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", pagination });
+            });
+
             it("should support ordering by name together with a positional pagination suffix", async () => {
                 const repo = buildRepo("findByNameOrderByAgeDescPaginated");
                 const pagination = { page: 1, size: 3 };
@@ -1294,6 +1363,31 @@ describe("DynamicMethodsResolver", () => {
                     expect(adapter.findMany).toHaveBeenCalledWith(
                         { name: "Ana" },
                         { db: "default-db", order: defaultOrdering },
+                    );
+                });
+
+                it("should fall back to the injected and default orderings when the positional order is undefined", async () => {
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
+                    const injectOrdering = [{ age: "DESC" }] as any;
+
+                    await buildRepo("findByNameOrdered").findByNameOrdered!("Ana", undefined);
+                    await buildRepo("findByNameOrdered", { injectOrdering }).findByNameOrdered!("Ana", undefined);
+
+                    expect(adapter.findMany).toHaveBeenNthCalledWith(
+                        1,
+                        { name: "Ana" },
+                        { db: "default-db", order: defaultOrdering },
+                    );
+                    expect(adapter.findMany).toHaveBeenNthCalledWith(
+                        2,
+                        { name: "Ana" },
+                        { db: "default-db", order: injectOrdering },
                     );
                 });
 
