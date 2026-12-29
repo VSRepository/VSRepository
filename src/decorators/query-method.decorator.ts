@@ -1,6 +1,14 @@
+import { DYNAMIC_METHODS_KEY } from "../internal/constants/dynamic-methods-key.constant.js";
 import { QUERY_METHODS_KEY } from "../internal/constants/query-methods-key.constant.js";
 import type { QueryMethodOptions } from "../types/decorators/query-method-options.type.js";
 import { VSRepoQuery } from "../types/vsrepo/vsrepo-query.type.js";
+import { getDynamicMethodsMap } from "./dynamic-method.decorator.js";
+
+export function getQueryMethodsMap(
+    target: object,
+): Map<string | symbol, VSRepoQuery & { propertyKey: string | symbol }> {
+    return Reflect.getOwnMetadata(QUERY_METHODS_KEY, target) ?? new Map(Reflect.getMetadata(QUERY_METHODS_KEY, target));
+}
 
 /**
  * Declares a raw SQL method on a `VSRepository` subclass. Applied to a `declare` field, it runs `value`
@@ -25,11 +33,15 @@ import { VSRepoQuery } from "../types/vsrepo/vsrepo-query.type.js";
  */
 export function QueryMethod(value: string, options?: QueryMethodOptions): PropertyDecorator {
     return (target: object, propertyKey: string | symbol) => {
-        const methodsMap: Map<string | symbol, VSRepoQuery & { propertyKey: string | symbol }> =
-            Reflect.getOwnMetadata(QUERY_METHODS_KEY, target) ??
-            new Map(Reflect.getMetadata(QUERY_METHODS_KEY, target));
-
+        const methodsMap = getQueryMethodsMap(target);
         methodsMap.set(propertyKey, { ...options, value, propertyKey });
+
+        const dynamicMethodsMap = getDynamicMethodsMap(target);
+
+        // the map may be a copy of the parent's, so it has to be stored
+        if (dynamicMethodsMap.delete(propertyKey)) {
+            Reflect.defineMetadata(DYNAMIC_METHODS_KEY, dynamicMethodsMap, target);
+        }
 
         Reflect.defineMetadata(QUERY_METHODS_KEY, methodsMap, target);
     };

@@ -1811,4 +1811,94 @@ describe("DynamicMethodsResolver", () => {
             });
         });
     });
+
+    describe("replacing the decorator of an inherited method", () => {
+        const SQL = "select * from user where name = ?1";
+
+        const run = async (Repository: new () => object, method = "findByName") => {
+            const repo = new Repository() as any;
+
+            vi.mocked(adapter.findMany).mockClear();
+            vi.mocked(adapter.query).mockClear();
+            resolver.resolve(repo);
+            resolver.resolveQueries(repo);
+            await repo[method]("Ana");
+
+            return {
+                dynamic: vi.mocked(adapter.findMany).mock.calls.length,
+                query: vi.mocked(adapter.query).mock.calls.length,
+            };
+        };
+
+        it("should replace the parent's @QueryMethod with the child's @DynamicMethod, without changing the parent", async () => {
+            class Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+            class Child extends Parent {
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class Grandchild extends Child {}
+
+            await expect(run(Child)).resolves.toEqual({ dynamic: 1, query: 0 });
+            await expect(run(Grandchild)).resolves.toEqual({ dynamic: 1, query: 0 });
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 0, query: 1 });
+        });
+
+        it("should replace it whether the child's other @QueryMethod comes before or after", async () => {
+            class Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+            class Before extends Parent {
+                @QueryMethod(SQL)
+                declare other: any;
+
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class After extends Parent {
+                @DynamicMethod()
+                declare findByName: any;
+
+                @QueryMethod(SQL)
+                declare other: any;
+            }
+
+            for (const Child of [Before, After]) {
+                await expect(run(Child)).resolves.toEqual({ dynamic: 1, query: 0 });
+                await expect(run(Child, "other")).resolves.toEqual({ dynamic: 0, query: 1 });
+            }
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 0, query: 1 });
+        });
+
+        it("should replace the parent's @DynamicMethod with the child's @QueryMethod, without changing the parent", async () => {
+            class Parent {
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class Child extends Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+
+            await expect(run(Child)).resolves.toEqual({ dynamic: 0, query: 1 });
+            expect(resolver.resolve(new Child() as any)).toBe(0);
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 1, query: 0 });
+        });
+
+        it("should not resolve the name of a @DynamicMethod that was replaced", async () => {
+            class Parent {
+                @DynamicMethod()
+                declare customSearch: any;
+            }
+            class Child extends Parent {
+                @QueryMethod(SQL)
+                declare customSearch: any;
+            }
+
+            await expect(run(Child, "customSearch")).resolves.toEqual({ dynamic: 0, query: 1 });
+        });
+    });
 });
