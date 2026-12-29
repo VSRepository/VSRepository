@@ -76,7 +76,7 @@ export class MergeEntitiesResolver {
         const targetWithoutPk: PlainObject[] = [];
 
         for (const item of target) {
-            if (item[relationPk] !== undefined) {
+            if (item[relationPk] != null) {
                 targetMap.set(item[relationPk], item);
             } else {
                 targetWithoutPk.push(item);
@@ -86,7 +86,7 @@ export class MergeEntitiesResolver {
         const sourceWithoutPk: PlainObject[] = [];
 
         for (const item of source) {
-            if (item[relationPk] === undefined) {
+            if (item[relationPk] == null) {
                 sourceWithoutPk.push(item);
                 continue;
             }

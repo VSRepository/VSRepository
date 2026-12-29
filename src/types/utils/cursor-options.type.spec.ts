@@ -10,6 +10,7 @@ type Entity = {
     name: string;
     active: boolean;
     createdAt: Date;
+    deletedAt: Date | null;
     price: DecimalLike;
     tags: string[];
     scores?: number[] | null;
@@ -25,8 +26,13 @@ describe("CursorValues (types)", () => {
             name?: string;
             active?: boolean;
             createdAt?: Date;
+            deletedAt?: Date | null;
             price?: DecimalLike;
         }>();
+    });
+
+    it("should accept the entity itself, even with nullable fields", () => {
+        expectTypeOf<Entity>().toExtend<CursorValues<Entity>>();
     });
 
     it("should exclude arrays of primitives, collections and relations", () => {

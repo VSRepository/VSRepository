@@ -348,6 +348,23 @@ describe("MergeEntitiesResolver", () => {
                 expect(result.posts).toHaveLength(3);
             });
 
+            it("should treat a null pk as no pk, keeping every item", () => {
+                user.posts = [{ id: null, title: "target a" } as any, { id: null, title: "target b" } as any];
+
+                const result = MergeEntitiesResolver.resolve(
+                    user,
+                    { posts: [{ id: null, title: "source a" } as any, { id: null, title: "source b" } as any] },
+                    mergeConfig,
+                );
+
+                expect(result.posts).toEqual([
+                    { id: null, title: "target a" },
+                    { id: null, title: "target b" },
+                    { id: null, title: "source a" },
+                    { id: null, title: "source b" },
+                ]);
+            });
+
             it("should order the result as: items with pk, target without pk, source without pk", () => {
                 user.posts = [{ title: "target draft" }, { id: 1, title: "first" }];
 
@@ -644,8 +661,34 @@ describe("MergeEntitiesResolver", () => {
                 expect(result.tags).toEqual(["a", "b", "c", "d"]);
             });
 
+            it("should call customFn with an undefined target when the stored entity doesn't have the field", () => {
+                const { tags: _tags, ...withoutTags } = user;
+                const customFn = vi.fn((target: string[] | undefined, source: readonly string[]) => [
+                    ...(target ?? []),
+                    ...source,
+                ]);
+
+                const result = MergeEntitiesResolver.resolve(
+                    withoutTags as User,
+                    { tags: ["a"] },
+                    { fields: { tags: { strategy: "custom", customFn } } },
+                );
+
+                expect(customFn).toHaveBeenCalledWith(undefined, ["a"]);
+                expect(result.tags).toEqual(["a"]);
+            });
+
+            it("should type the target of customFn as possibly undefined", () => {
+                const mergeConfig: MergeConfig<User> = {
+                    // @ts-expect-error `target` may be undefined
+                    fields: { tags: { strategy: "custom", customFn: (target, source) => [...target, ...source] } },
+                };
+
+                expect(mergeConfig.fields).toHaveProperty("tags");
+            });
+
             it("should allow customFn to replace the field value entirely", () => {
-                const customFn = vi.fn((target: string[] | undefined, source: string[]) => [
+                const customFn = vi.fn((target: string[] | undefined, source: readonly string[]) => [
                     ...(target ?? []),
                     ...source.filter(value => !target?.includes(value)),
                 ]);

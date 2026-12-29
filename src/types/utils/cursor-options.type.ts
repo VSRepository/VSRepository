@@ -15,7 +15,7 @@ export type CursorValues<T> = {
                 ? never
                 : P
             : never
-    ]?: NonNullable<FieldType<T[P]>>;
+    ]?: FieldType<T[P]>;
 };
 
 /**

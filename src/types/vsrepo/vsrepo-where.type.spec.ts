@@ -1,4 +1,5 @@
 import { expectTypeOf } from "vitest";
+import type { Between } from "../utils/between.type.js";
 import type { VSRepoWhere } from "./vsrepo-where.type.js";
 
 // These are compile-time checks: `bun run typecheck` is what fails if the types regress.
@@ -6,7 +7,7 @@ import type { VSRepoWhere } from "./vsrepo-where.type.js";
 type Comment = { id: string; text: string; post: Post };
 type Post = { id: string; title: string; published: boolean; deletedAt: Date | null; comments: Comment[] };
 type Profile = { id: string; bio: string };
-type User = { id: string; name: string; posts: Post[]; profile: Profile | null };
+type User = { id: string; name: string; age: number; posts: Post[]; profile: Profile | null };
 
 describe("VSRepoWhere (types)", () => {
     it("should accept AND, OR and NOT inside the to-many operators", () => {
@@ -32,6 +33,18 @@ describe("VSRepoWhere (types)", () => {
     it("should accept logical operators and relation filters nested in each other", () => {
         const where = {
             OR: [{ posts: { _some: { NOT: { comments: { _every: { OR: [{ text: "a" }, { text: "b" }] } } } } } }],
+        } satisfies VSRepoWhere<User>;
+
+        expectTypeOf(where).toExtend<VSRepoWhere<User>>();
+    });
+
+    it("should accept readonly arrays and tuples in the field operators", () => {
+        const range: Between<number> = [1, 2];
+        const ids: readonly string[] = ["a", "b"];
+
+        const where = {
+            AND: [{ age: { between: range } }, { age: { not: { between: range } } }],
+            id: { in: ids, notIn: ["c"] },
         } satisfies VSRepoWhere<User>;
 
         expectTypeOf(where).toExtend<VSRepoWhere<User>>();

@@ -33,8 +33,9 @@ export type MergeFieldConfig<T> =
           strategy: "custom";
           /**
            * Receives the current (target) and incoming (source) values and returns the value to store.
+           * `target` is `undefined` when the stored record doesn't have the field (e.g. a relation that wasn't loaded).
            */
-          customFn: (target: T, source: DeepPartial<T>) => T;
+          customFn: (target: T | undefined, source: DeepPartial<T>) => T;
       }
     | ([T] extends [never]
           ? {

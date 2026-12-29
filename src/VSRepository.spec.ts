@@ -752,7 +752,9 @@ describe("VSRepository", () => {
                         VSRepository.setGlobalConfig({ mergeConfig: { nullBehavior: "ignore" } });
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 
@@ -835,7 +837,9 @@ describe("VSRepository", () => {
                     it("should combine the fields of the repository and of the method", async () => {
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 
@@ -847,7 +851,7 @@ describe("VSRepository", () => {
                                     fields: {
                                         score: {
                                             strategy: "custom",
-                                            customFn: (target, source) => target + source * 2,
+                                            customFn: (target, source) => (target ?? 0) + source * 2,
                                         },
                                     },
                                 },
@@ -860,7 +864,9 @@ describe("VSRepository", () => {
                     it("should prefer the method's strategy for a field configured in both", async () => {
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 

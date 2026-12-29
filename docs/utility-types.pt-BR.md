@@ -66,11 +66,11 @@ ORMs como o MikroORM não expõem relations como arrays e objetos simples: eles 
 
 Todo tipo que percorre o formato da entidade os trata assim:
 
-| Tipo do campo                             | Tratado como            | `DeepPartial` também aceita                                     |
-| ----------------------------------------- | ----------------------- | --------------------------------------------------------------- |
-| `CollectionLike<U>`                       | Relation to-many de `U` | `CollectionLike<DeepPartial<U>>` ou `readonly DeepPartial<U>[]` |
-| `ReferenceLike<T>`, `T` é `Primitive`     | Campo escalar de `T`    | `ReferenceLike<T>` ou `T`                                       |
-| `ReferenceLike<U>`, `U` não é `Primitive` | Relation to-one de `U`  | `ReferenceLike<DeepPartial<U>>` ou `DeepPartial<U>`             |
+| Tipo do campo                             | Tratado como            | `DeepPartial` também aceita                            |
+| ----------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| `CollectionLike<U>`                       | Relation to-many de `U` | `CollectionLike<DeepPartial<U>>` ou `DeepPartial<U>[]` |
+| `ReferenceLike<T>`, `T` é `Primitive`     | Campo escalar de `T`    | `ReferenceLike<T>` ou `T`                              |
+| `ReferenceLike<U>`, `U` não é `Primitive` | Relation to-one de `U`  | `ReferenceLike<DeepPartial<U>>` ou `DeepPartial<U>`    |
 
 `where`, `order`, `select`, `relations`, `relationsOptions` e `NumericKeys` usam o tipo **embrulhado**, então uma `ScalarReference<string>` é filtrada com `{ contains: "a" }` e uma referência a um `Author` com `{ _with: { name: "a" } }`. Os tipos de retorno inferidos (`InferMethodReturn`, `InferMethodType`) mantêm o wrapper declarado: um campo `Collection<Post>` continua sendo `Collection<Post>` no resultado.
 

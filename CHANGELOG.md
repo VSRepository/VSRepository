@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 
 - **Breaking:** `lazyDynamicMethods` of `VSRepository` is `private` again instead of `protected`. Subclasses that read it to tell whether they have to call `resolveDynamicMethods()` can call `resolveDynamicMethods({ skipIfResolved: true })` instead
 - **Breaking:** the field filters of the dynamic methods (`Like`, `In`, `GreaterThan`, ...) are now only recognized at the end of the field part, so fields like `likeCount`, `inStock` and `isActive` can be used with any filter, or without one. Before, `findByLikeCountGreaterThan` was read as the field `countGreaterThan` + `Like`, and not even `Equals` disambiguated it. Names with the filter before the field, such as `findByInStatus`, have to be changed to `findByStatusIn`
+- **Breaking (types only):** the `target` of the `customFn` of a `"custom"` merge strategy is now typed as `T | undefined`, since the stored record may not have the field. Before, `(target, source) => [...target, ...source]` compiled and threw at runtime
+- **Breaking (types only):** `between`, `in` and `notIn` of `VSRepoWhere` are now `readonly`, so they also accept `readonly` arrays and tuples, such as a `Between<T>`
+- `withDb()` and `DbArg` now accept `undefined` in their types, falling back to the repository's default client. With that, `getDb()` returns `ClientOrTransaction<T> | undefined`
 
 ### Fixed
 
@@ -24,6 +27,8 @@ All notable changes to this project will be documented in this file.
 - `VSRawQueryBuilder.orderBy()` now throws a `VSRepoError` of type `QUERY_BUILDER` when the direction isn't `asc` or `desc` (in any casing). Before, any string was inserted into the query as-is, which allowed **SQL injection** when the direction came from user input. The direction is also generated in lowercase now, like the other keywords
 - `VSql.sql` now throws a `VSRepoError` of type `VSQL` when the template has an invalid escape sequence, such as `\u` or `\x` without the hex digits. Before, the whole text chunk with the sequence was silently replaced by an empty string, and the query could run without part of its conditions
 - `Where` followed by `OrderBy` in the name of a dynamic method, such as `findWhereOrderByCreatedAtDesc` and `findOneWhereOrderByName`: the separator is now the first `By` or `Where` in the name. Before, the `By` of `OrderBy` was used, and `findOneWhereOrderByName({ age: 1 })` ran as `{ name: { age: 1 } }`
+- `after()` and `before()` of `VSQueryBuilder` now accept the field's nullability in their types (e.g. `deletedAt: Date | null`), so the last item of a page can be passed as is. A `null` in a field of the `orderBy` still throws
+- Items with a `null` `pk` are no longer lost in the `"to-many"` merge strategy: they are now treated as items without a `pk`. Before, all of them were taken as the same item and only the last one was kept
 
 ## [Unreleased] (Português)
 
@@ -35,6 +40,9 @@ All notable changes to this project will be documented in this file.
 
 - **Breaking:** o `lazyDynamicMethods` do `VSRepository` voltou a ser `private` em vez de `protected`. Subclasses que o liam para saber se precisavam chamar o `resolveDynamicMethods()` podem chamar `resolveDynamicMethods({ skipIfResolved: true })` no lugar
 - **Breaking:** os filtros de campo dos métodos dinâmicos (`Like`, `In`, `GreaterThan`, ...) agora só são reconhecidos no fim da parte do campo, então campos como `likeCount`, `inStock` e `isActive` podem ser usados com qualquer filtro, ou sem nenhum. Antes, `findByLikeCountGreaterThan` era lido como o campo `countGreaterThan` + `Like`, e nem o `Equals` desambiguava. Nomes com o filtro antes do campo, como `findByInStatus`, precisam mudar para `findByStatusIn`
+- **Breaking (só nos tipos):** o `target` da `customFn` da estratégia de merge `"custom"` agora é tipado como `T | undefined`, já que o registro armazenado pode não ter o campo. Antes, `(target, source) => [...target, ...source]` compilava e lançava em runtime
+- **Breaking (só nos tipos):** `between`, `in` e `notIn` do `VSRepoWhere` agora são `readonly`, então também aceitam arrays e tuplas `readonly`, como um `Between<T>`
+- O `withDb()` e o `DbArg` agora aceitam `undefined` nos tipos, usando o client padrão do repository. Com isso, o `getDb()` retorna `ClientOrTransaction<T> | undefined`
 
 ### Corrigido
 
@@ -43,6 +51,8 @@ All notable changes to this project will be documented in this file.
 - O `VSRawQueryBuilder.orderBy()` agora lança um `VSRepoError` do tipo `QUERY_BUILDER` quando a direção não é `asc` nem `desc` (em maiúsculas ou minúsculas). Antes, qualquer string era inserida na query como estava, o que permitia **SQL injection** quando a direção vinha da entrada do usuário. A direção também passa a ser gerada em minúsculas, como as outras palavras-chave
 - O `VSql.sql` agora lança um `VSRepoError` do tipo `VSQL` quando o template tem uma sequência de escape inválida, como `\u` ou `\x` sem os dígitos hexadecimais. Antes, todo o trecho de texto com a sequência era trocado silenciosamente por uma string vazia, e a query podia rodar sem parte das condições
 - `Where` seguido de `OrderBy` no nome de um método dinâmico, como `findWhereOrderByCreatedAtDesc` e `findOneWhereOrderByName`: o separador agora é o primeiro `By` ou `Where` do nome. Antes, o `By` do `OrderBy` era usado, e `findOneWhereOrderByName({ age: 1 })` rodava como `{ name: { age: 1 } }`
+- O `after()` e o `before()` do `VSQueryBuilder` agora aceitam, nos tipos, a nulabilidade do campo (ex.: `deletedAt: Date | null`), então o último item de uma página pode ser passado como está. Um `null` em um campo do `orderBy` continua lançando
+- Itens com `pk` `null` não se perdem mais na estratégia de merge `"to-many"`: agora são tratados como itens sem `pk`. Antes, todos eram tomados como o mesmo item e só o último era mantido
 
 ---
 

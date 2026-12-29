@@ -57,6 +57,8 @@ await userRepository.transaction(async tx => {
 });
 ```
 
+`withDb(undefined)` runs on the default client, so a method that receives an optional transaction can always pass `withDb(tx)`. Don't pass a bare `undefined` in its place.
+
 This applies only to `@QueryMethod`-declared fields. `query()` keeps its own `{ args, db? }` options object.
 
 ## Ad-hoc raw queries with `query()`

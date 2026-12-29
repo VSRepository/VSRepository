@@ -23,12 +23,12 @@ Tudo acima é agnóstico de ORM e compartilhado por todos os adapters. O que fic
 
 Os tipos que você vai encontrar pelo contrato estão todos documentados em [Tipos utilitários](./utility-types.pt-BR.md):
 
-| Tipo                      | Papel no contrato                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `VSRepoWhere<T>`          | O filtro já resolvido. Deve ser convertido para o equivalente do ORM do seu Adapter.                                           |
-| `AdapterMethodOptions<T>` | As options da chamada: `select`, `relations`, `relationsOptions`, `see` e o handle da transação.                               |
-| `DeepPartial<T>`          | Uma entidade parcial para escritas — uma `DeepPartial` aninhada de uma relação é uma parcial aninhada, não um objeto completo. |
-| `NumericKeys<T>`          | Restringe o argumento `field` dos métodos atômicos/de agregação a colunas numéricas (ou `DecimalLike`).                        |
+| Tipo                      | Papel no contrato                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `VSRepoWhere<T>`          | O filtro já resolvido. Deve ser convertido para o equivalente do ORM do seu Adapter.                                                      |
+| `AdapterMethodOptions<T>` | As options da chamada: `select`, `relations`, `relationsOptions`, `order`, `pagination`, `adapterOptions` e o client ou transação (`db`). |
+| `DeepPartial<T>`          | Uma entidade parcial para escritas — uma `DeepPartial` aninhada de uma relação é uma parcial aninhada, não um objeto completo.            |
+| `NumericKeys<T>`          | Restringe o argumento `field` dos métodos atômicos/de agregação a colunas numéricas (ou `DecimalLike`).                                   |
 
 ## O contrato `VSRepoAdapter`
 

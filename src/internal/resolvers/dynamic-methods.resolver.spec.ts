@@ -1619,6 +1619,26 @@ describe("DynamicMethodsResolver", () => {
             });
         });
 
+        it("should use the default db when the DbArg wraps undefined, without sending it as a query arg", async () => {
+            resolver = new DynamicMethodsResolver(
+                logger,
+                adapter,
+                mergeWheresResolver,
+                relationsOptionsResolver,
+                undefined,
+                false,
+            );
+            const { repo } = buildQueryRepo("findByName", "select * from user where name = $1");
+
+            await repo.findByName!("Ana", new DbArg(undefined));
+
+            expect(adapter.query).toHaveBeenCalledWith("select * from user where name = $1", {
+                db: "default-db",
+                args: ["Ana"],
+                modifying: false,
+            });
+        });
+
         it("should pass the modifying flag to the adapter", async () => {
             const { repo } = buildQueryRepo("deactivate", "update user set active = false where id = ?1", {
                 modifying: true,

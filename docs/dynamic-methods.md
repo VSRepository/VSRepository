@@ -84,7 +84,11 @@ class UserRepository extends VSRepository<User, string> {
     declare findOneUserByEmail: (email: string, options?: MethodOptions<User>) => Promise<User | null>;
 
     @DynamicMethod()
-    declare updateManyUsersByName: (name: string, options?: MethodOptions<User>) => Promise<number>;
+    declare updateManyUsersByName: (
+        name: string,
+        data: DeepPartial<User>,
+        options?: MethodOptions<User>,
+    ) => Promise<number>;
 }
 ```
 
