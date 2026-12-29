@@ -33,7 +33,7 @@ import { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js
 import { PaginatedResult } from "./types/utils/paginated-result.type.js";
 import { MergeConfig, MergeOptions } from "./types/utils/merge-config.type.js";
 import { MergeEntitiesResolver } from "./internal/resolvers/merge-entities.resolver.js";
-import merge from "deepmerge";
+import { deepMerge } from "./internal/utils/deep-merge.util.js";
 import { RelationsOptionsResolver } from "./internal/resolvers/relations-options.resolver.js";
 import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 import { VSRepoContext, VSRepoRegisteredEntity } from "./types/vsrepo/vsrepo-context.type.js";
@@ -134,7 +134,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
 
         this.mergeConfig =
             config.mergeConfig && this.context.globalConfig.mergeConfig
-                ? merge(this.context.globalConfig.mergeConfig, config.mergeConfig)
+                ? deepMerge(this.context.globalConfig.mergeConfig, config.mergeConfig)
                 : (config.mergeConfig ?? this.context.globalConfig.mergeConfig);
 
         this.logger.logInfo(
@@ -719,7 +719,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
                     entity,
                     obj,
                     mergeConfig && this.mergeConfig
-                        ? merge(this.mergeConfig, mergeConfig)
+                        ? deepMerge(this.mergeConfig, mergeConfig)
                         : (mergeConfig ?? this.mergeConfig),
                 );
             },
@@ -750,7 +750,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
                     entity,
                     obj,
                     mergeConfig && this.mergeConfig
-                        ? merge(this.mergeConfig, mergeConfig)
+                        ? deepMerge(this.mergeConfig, mergeConfig)
                         : (mergeConfig ?? this.mergeConfig),
                 );
             },

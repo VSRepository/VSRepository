@@ -844,6 +844,18 @@ describe("VSRepository", () => {
                         expect(result).toEqual({ ...stored, age: undefined });
                     });
 
+                    it("should inherit the properties set to undefined in the method", async () => {
+                        const repo = make({ mergeConfig: { nullBehavior: "ignore" } });
+
+                        const result = await repo.merge(
+                            W,
+                            { name: null as any },
+                            { mergeConfig: { nullBehavior: undefined } },
+                        );
+
+                        expect(result).toEqual(stored);
+                    });
+
                     it("should inherit the global config through the repository", async () => {
                         VSRepository.setGlobalConfig({ mergeConfig: { nullBehavior: "ignore" } });
                         const repo = make({ mergeConfig: { undefinedBehavior: "ignore" } });

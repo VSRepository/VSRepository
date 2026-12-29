@@ -22,6 +22,8 @@ All notable changes to this project will be documented in this file.
 - **Breaking:** the methods that write (`delete`, `update`, `upsert`, `softDelete`, `restore`, `increment`, ... and their `Many`/`ManyReturning` variants) and `merge()` now throw a `VSRepoError` of type `BASE` when the `where` is `undefined` or `null`, and the dynamic methods with `Where`, including the ones that read (`findWhere`, `deleteManyWhere`, ...), throw one of type `DYNAMIC`. Before, `deleteMany(undefined)` ran without a filter and **deleted every record**. To affect all of them, pass `{}`. The base methods that read, such as `find()` and `count()`, still accept no `where`, and the conditions of a dynamic method with `By` still accept `undefined`, as no restriction
 - **Breaking (types only):** binary fields (`Uint8Array`, `Buffer`, `ArrayBuffer`, `DataView`, ...) are now scalars instead of relations, and are part of `Primitive`. They are in the return inferred by `InferMethodReturn` without being requested, take a value in the `where` instead of `_with`/`_without`, and are no longer accepted in `relations` nor in the `"to-one"` merge strategy
 - `withDb()` and `DbArg` now accept `undefined` in their types, falling back to the repository's default client. With that, `getDb()` returns `ClientOrTransaction<T> | undefined`
+- **Breaking:** a property set to `undefined` in a `mergeConfig` now inherits the value of the previous level (global or repository). Before, `merge(where, obj, { mergeConfig: { nullBehavior: undefined } })` discarded the repository's `nullBehavior` and went back to the default
+- Removed the `deepmerge` dependency: the package no longer has runtime dependencies besides the `reflect-metadata` peer
 
 ### Fixed
 
@@ -62,6 +64,8 @@ All notable changes to this project will be documented in this file.
 - **Breaking:** os métodos que escrevem (`delete`, `update`, `upsert`, `softDelete`, `restore`, `increment`, ... e as variantes `Many`/`ManyReturning`) e o `merge()` agora lançam um `VSRepoError` do tipo `BASE` quando o `where` é `undefined` ou `null`, e os métodos dinâmicos com `Where`, inclusive os de leitura (`findWhere`, `deleteManyWhere`, ...), lançam um do tipo `DYNAMIC`. Antes, `deleteMany(undefined)` rodava sem filtro e **removia todos os registros**. Para afetar todos, passe `{}`. Os métodos base de leitura, como `find()` e `count()`, continuam aceitando a falta do `where`, e as condições de um método dinâmico com `By` continuam aceitando `undefined`, como nenhuma restrição
 - **Breaking (só nos tipos):** campos binários (`Uint8Array`, `Buffer`, `ArrayBuffer`, `DataView`, ...) agora são escalares em vez de relações, e fazem parte do `Primitive`. Eles aparecem no retorno inferido pelo `InferMethodReturn` sem precisar ser pedidos, recebem um valor no `where` em vez de `_with`/`_without`, e não são mais aceitos em `relations` nem na estratégia de merge `"to-one"`
 - O `withDb()` e o `DbArg` agora aceitam `undefined` nos tipos, usando o client padrão do repository. Com isso, o `getDb()` retorna `ClientOrTransaction<T> | undefined`
+- **Breaking:** uma propriedade `undefined` em um `mergeConfig` agora herda o valor do nível anterior (global ou repository). Antes, `merge(where, obj, { mergeConfig: { nullBehavior: undefined } })` descartava o `nullBehavior` do repository e voltava para o padrão
+- Removida a dependência `deepmerge`: o pacote não tem mais dependências de runtime além do peer `reflect-metadata`
 
 ### Corrigido
 
