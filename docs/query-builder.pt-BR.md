@@ -150,7 +150,7 @@ Como funciona e o que ter em mente:
 - O `orderBy` é obrigatório e precisa ser determinístico: nenhum critério de desempate é adicionado, então termine-o com um campo único (ex.: a chave primária), senão registros com os mesmos valores podem ser pulados entre as páginas.
 - A string do cursor é codificada em base64url e amarrada ao `orderBy` com que foi gerada: usá-la com outro `orderBy` lança erro. Valores `Date` e `bigint` sobrevivem à ida e volta como estão; valores decimais são mantidos como strings e comparados como strings, preservando a precisão total.
 - **Segurança:** o cursor é apenas codificado em base64url e carrega os valores dos campos do `orderBy`, então trate-o como entrada não confiável e não ordene por campos sensíveis. Um cursor forjado não contorna o `where`, mas um inválido lança `VSRepoError`.
-- Só campos escalares da entidade podem estar no `orderBy` (ordenar por relações to-one não é suportado), e os valores deles não podem ser `null`.
+- Só campos escalares da entidade, exceto binários, podem estar no `orderBy` (ordenar por relações to-one não é suportado), e os valores deles não podem ser `null`.
 - Os campos do `orderBy` precisam estar nos registros carregados, já que os cursores são feitos com eles: se você usa `select`, inclua-os.
 - `offset()` não é suportado, e o `limit()` é obrigatório: é o tamanho da página. `after()`/`before()` só afetam o `getCursorResult()`.
 

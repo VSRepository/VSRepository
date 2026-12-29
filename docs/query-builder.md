@@ -150,7 +150,7 @@ How it works and what to keep in mind:
 - An `orderBy` is required, and it must be deterministic: no tiebreaker is added, so end it with a unique field (e.g. the primary key), otherwise records with the same values can be skipped between pages.
 - The cursor string is base64url-encoded and tied to the `orderBy` it was generated with: using it with another `orderBy` throws. `Date` and `bigint` values survive the round trip as-is; decimal values are kept as strings and compared as strings, so they keep full precision.
 - **Security:** the cursor is only base64url-encoded and carries the `orderBy` field values, so treat it as untrusted input and don't order by sensitive fields. A forged cursor can't bypass the `where`, but an invalid one throws a `VSRepoError`.
-- Only scalar fields of the entity can be in the `orderBy` (ordering by to-one relations isn't supported), and their values can't be `null`.
+- Only scalar fields of the entity, except binaries, can be in the `orderBy` (ordering by to-one relations isn't supported), and their values can't be `null`.
 - The `orderBy` fields must be in the loaded records, since the cursors are made of them: if you use `select`, include them.
 - `offset()` isn't supported, and `limit()` is required: it's the page size. `after()`/`before()` only affect `getCursorResult()`.
 

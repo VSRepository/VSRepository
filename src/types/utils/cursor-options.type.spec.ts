@@ -13,6 +13,7 @@ type Entity = {
     deletedAt: Date | null;
     price: DecimalLike;
     tags: string[];
+    avatar: Uint8Array | null;
     scores?: number[] | null;
     owner: { id: number };
     members: CollectionLike<number>;
@@ -35,8 +36,9 @@ describe("CursorValues (types)", () => {
         expectTypeOf<Entity>().toExtend<CursorValues<Entity>>();
     });
 
-    it("should exclude arrays of primitives, collections and relations", () => {
+    it("should exclude binaries, arrays of primitives, collections and relations", () => {
         expectTypeOf<CursorValues<Entity>>().not.toHaveProperty("tags");
+        expectTypeOf<CursorValues<Entity>>().not.toHaveProperty("avatar");
         expectTypeOf<CursorValues<Entity>>().not.toHaveProperty("scores");
         expectTypeOf<CursorValues<Entity>>().not.toHaveProperty("owner");
         expectTypeOf<CursorValues<Entity>>().not.toHaveProperty("members");
