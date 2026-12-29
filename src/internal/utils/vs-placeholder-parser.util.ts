@@ -2,25 +2,48 @@ import { VSRepoError } from "../../errors/VSRepoError.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { VSql } from "./vs-sql.util.js";
 
+/** Comments (`-- ...` and `/* ... *\/`), string literals and double-quoted identifiers, whichever starts first. */
+const SKIPPED_PATTERN = /--[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"/g;
+
 export class VSPlaceholdersParser {
     /**
      * Parses a raw SQL string written with VSRepository's positional placeholders (`?1`, `?2`, ...; 1-based)
      * into a `VSql` fragment. An index may repeat (each occurrence becomes its own parameter), and a `?N`
-     * inside a single-quoted string literal is left untouched.
+     * inside single quotes (string literal), double quotes (identifier) or a comment is left untouched. The quotes
+     * of a specific database (`\'`, backticks, `[...]`, `$$...$$`) aren't recognized.
      *
-     * @throws VSRepoError If a placeholder references an index outside `args`.
+     * @throws VSRepoError If a placeholder references an index outside `args`, or if one is inside quotes in a query that
+     * also has an unpaired quote, since it was probably hidden by it.
      *
      * @internal
      */
     static parse(query: string, args: readonly unknown[] = []): VSql {
         const placeholderPattern = /\?(\d+)/g;
 
-        // Blank out every single-quoted string literal (`''` escapes a quote,
-        // per standard SQL) so a `?N` written as literal text inside one is
-        // never mistaken for a placeholder. Whitespace is preserved and every
-        // non-whitespace char is replaced 1:1 by a space, so `match.index`
-        // still lines up with the original `query` when slicing the chunks.
-        const masked = query.replace(/'(?:''|[^'])*'/g, m => m.replace(/\S/g, " "));
+        // Blank out the comments and everything inside quotes (a doubled quote
+        // escapes it, per standard SQL) so a `?N` written as literal text inside
+        // them is never mistaken for a placeholder, and a quote inside a comment or
+        // inside quotes of the other kind doesn't open a literal. Whitespace is
+        // preserved and every non-whitespace char is replaced 1:1 by a space, so
+        // `match.index` still lines up with the original `query` when slicing the chunks.
+        let quoted: string | undefined;
+
+        const masked = query.replace(SKIPPED_PATTERN, skipped => {
+            if (skipped.startsWith("'") || skipped.startsWith('"')) quoted ??= /\?\d+/.exec(skipped)?.[0];
+
+            return skipped.replace(/\S/g, " ");
+        });
+
+        // The quotes left are unpaired: the pairs may be wrong, and the `?N` between them be a placeholder
+        const unpaired = /['"]/.exec(masked)?.[0];
+
+        if (quoted && unpaired) {
+            throw new VSRepoError(
+                `Ambiguous 'vsPlaceholders' reference '${quoted}' in query — it is inside quotes, but the query has an unpaired ${unpaired}, ` +
+                    `so it may be a placeholder. Use a 'VSql' fragment if the query is correct`,
+                VSRepoErrorType.VS_PLACEHOLDERS,
+            );
+        }
 
         const chunks: string[] = [];
         const values: unknown[] = [];
