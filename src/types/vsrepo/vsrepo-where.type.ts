@@ -10,7 +10,7 @@ type VSRepoNullable<V> = undefined extends V ? V | null : V;
  */
 export type VSRepoFieldOperators<V> = {
     /** Matches records where the field equals `V`. */
-    equals?: V;
+    equals?: VSRepoNullable<V>;
     /** Negates the given value or operator object. */
     not?: VSRepoNullable<V> | VSRepoFieldOperators<V>;
 } & (NonNullable<V> extends infer U
