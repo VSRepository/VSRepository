@@ -1599,13 +1599,18 @@ describe("VSRepository", () => {
             });
         });
 
-        it("should reject with a BASE error for an invalid query when vsPlaceholders is disabled", async () => {
-            const error = await catchAsyncError(() => make({ vsPlaceholders: false }).query(123 as any));
+        describe.each([true, false])("with vsPlaceholders: %s", vsPlaceholders => {
+            it.each([undefined, null, 123, {}])(
+                "should reject with a BASE error for the invalid query %j",
+                async query => {
+                    const error = await catchAsyncError(() => make({ vsPlaceholders }).query(query as any));
 
-            expect(error).toBeInstanceOf(VSRepoError);
-            expect(error.type).toBe(VSRepoErrorType.BASE);
-            expect(error.message).toContain("'query' must be a valid string or a 'VSql' fragment");
-            expect(mocks.query).not.toHaveBeenCalled();
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("'query' must be a valid string or a 'VSql' fragment");
+                    expect(mocks.query).not.toHaveBeenCalled();
+                },
+            );
         });
 
         it("should return the adapter result as-is by default", async () => {

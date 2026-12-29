@@ -431,24 +431,22 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Runs a `VSql` fragment. Parameters come from the fragment itself, so `options.args` isn't accepted. */
     async query<T = any>(sql: VSql, options?: Omit<VSRepoQueryOptions<OrmTypes>, "args">): Promise<T>;
     async query<T = any>(queryOrSql: string | VSql, options?: VSRepoQueryOptions<OrmTypes>): Promise<T> {
+        if (typeof queryOrSql !== "string" && !(queryOrSql instanceof VSql)) {
+            this.fail("'query' must be a valid string or a 'VSql' fragment", VSRepoErrorType.BASE);
+        }
+
         let query: string;
         let args: any[] | undefined = options?.args;
 
-        const sqlFragment: VSql | undefined =
-            queryOrSql instanceof VSql
-                ? queryOrSql
-                : this.vsPlaceholders
-                  ? VSPlaceholdersParser.parse(queryOrSql, args)
-                  : undefined;
-
-        if (sqlFragment) {
-            const compiled = sqlFragment.compile(index => this.adapter.getPlaceholder(index));
-            query = compiled.query;
-            args = compiled.args;
-        } else if (typeof queryOrSql === "string") {
+        if (typeof queryOrSql === "string" && !this.vsPlaceholders) {
             query = queryOrSql;
         } else {
-            this.fail("'query' must be a valid string or a 'VSql' fragment", VSRepoErrorType.BASE);
+            const sqlFragment =
+                typeof queryOrSql === "string" ? VSPlaceholdersParser.parse(queryOrSql, args) : queryOrSql;
+            const compiled = sqlFragment.compile(index => this.adapter.getPlaceholder(index));
+
+            query = compiled.query;
+            args = compiled.args;
         }
 
         const queryOptions = { ...options, args };

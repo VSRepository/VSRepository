@@ -247,9 +247,10 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
      * ```
      */
     withRecursive(name: string, query: VSRawQueryBuilderCteQuery, columns?: string[]): this {
+        this.addCte(name, query, columns);
         this.recursiveWith = true;
 
-        return this.addCte(name, query, columns);
+        return this;
     }
 
     private addJoin(type: JoinType, target: VSRawQueryBuilderTarget, alias: string, on: string | VSql): this {
@@ -346,6 +347,7 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
     orderBy(orders: OrderTuple[]): this;
     orderBy(columnOrOrders: string | VSql | OrderTuple[], direction?: SortDirection): this {
         const orders: OrderTuple[] = Array.isArray(columnOrOrders) ? columnOrOrders : [[columnOrOrders, direction]];
+        const clauses: VSql[] = [];
 
         for (let i = 0; i < orders.length; i++) {
             const order = orders[i]!;
@@ -357,8 +359,11 @@ export class VSRawQueryBuilder<OrmTypes extends VSRepoOrmTypes = VSRepoOrmTypes>
 
             const base = VSRawQueryBuilder.toFragment(order[0], "orderBy");
 
-            this.orderByClauses.push(direction ? VSql.sql`${base} ${VSql.raw(direction)}` : base);
+            clauses.push(direction ? VSql.sql`${base} ${VSql.raw(direction)}` : base);
         }
+
+        // only after all of them are valid, so an error doesn't leave the builder with part of them
+        this.orderByClauses.push(...clauses);
 
         return this;
     }

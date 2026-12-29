@@ -594,6 +594,42 @@ describe("VSRawQueryBuilder", () => {
         });
     });
 
+    describe("after a call that throws", () => {
+        it.each<[string, () => unknown]>([
+            ["withRecursive with an invalid name", () => qb.withRecursive("", VSql.empty)],
+            ["withRecursive with an invalid column", () => qb.withRecursive("b", VSql.empty, ["id", ""])],
+            [
+                "withRecursive with a query that throws",
+                () =>
+                    qb.withRecursive("b", () => {
+                        throw new Error("failed");
+                    }),
+            ],
+            [
+                "orderBy with an invalid direction after a valid one",
+                () =>
+                    qb.orderBy([
+                        ["name", "asc"],
+                        ["age", "up" as any],
+                    ]),
+            ],
+            [
+                "orderBy with an empty column after a valid one",
+                () =>
+                    qb.orderBy([
+                        ["name", "asc"],
+                        ["", "asc"],
+                    ]),
+            ],
+        ])("should keep the builder as it was: %s", (_, call) => {
+            qb.with("a", VSql.raw("select 1")).from("user").orderBy("id");
+            const before = qb.toSql();
+
+            expect(call).toThrow();
+            expect(qb.toSql()).toBe(before);
+        });
+    });
+
     describe("limit/offset", () => {
         it.each([
             { name: "limit", method: (param: number) => qb.from("user").limit(param) },
