@@ -25,6 +25,9 @@ export function validateDynamicMethodFields(
     const relationNames = relations ? Object.keys(relations) : [];
     const problems: string[] = [];
 
+    // `relations` also inherits names such as `constructor`
+    const relationOf = (name: string) => (relations && Object.hasOwn(relations, name) ? relations[name] : undefined);
+
     const available = (names: readonly string[]) => {
         if (!names.length) return " It has no fields to choose from.";
 
@@ -51,7 +54,7 @@ export function validateDynamicMethodFields(
     for (const ref of refs) {
         if (ref.source === "orderBy") {
             if (!scalars.has(ref.name)) {
-                const isRelation = relations?.[ref.name] !== undefined;
+                const isRelation = relationOf(ref.name) !== undefined;
 
                 problems.push(
                     isRelation
@@ -64,7 +67,7 @@ export function validateDynamicMethodFields(
         }
 
         const isScalar = scalars.has(ref.name);
-        const relation = relations?.[ref.name];
+        const relation = relationOf(ref.name);
 
         if (ref.relationOp === undefined) {
             if (isScalar || relation !== undefined) continue;

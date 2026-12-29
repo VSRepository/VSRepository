@@ -6,6 +6,7 @@ import { VSRepoRelationsOptions } from "../../types/vsrepo/vsrepo-relations-opti
 import { VSRepoWhere } from "../../types/vsrepo/vsrepo-where.type.js";
 import { RELATION_OPERATORS } from "../constants/relation-operators.constant.js";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
+import { isPlainObject } from "../utils/is-plain-object.util.js";
 import { VSLogger } from "../utils/vs-logger.util.js";
 
 type LoadTree = Record<string, unknown>;
@@ -28,7 +29,27 @@ const isObject = (value: unknown): value is Where => typeof value === "object" &
 const isRelationFilter = (value: unknown): value is Where =>
     isObject(value) && Object.keys(value).some(key => RELATION_OPERATORS.has(key));
 
-const isEmptyWhere = (where: Where): boolean => Object.values(where).every(value => value === undefined);
+/** Whether the operators of a field don't restrict anything. Relation operators always do, even with `{}`. */
+const isEmptyFieldFilter = (filter: unknown): boolean =>
+    isPlainObject(filter) &&
+    Object.entries(filter).every(
+        ([operator, value]) =>
+            value === undefined || operator === "ignoreCase" || (operator === "not" && isEmptyFieldFilter(value)),
+    );
+
+/** Whether `where` doesn't restrict anything. An `OR` always does: without any valid item, it matches nothing. */
+const isEmptyWhere = (where: Where): boolean =>
+    Object.entries(where).every(([key, value]) => {
+        if (value === undefined) return true;
+        if (key === "OR") return false;
+        if (key === "AND" || key === "NOT") {
+            return (Array.isArray(value) ? value : [value]).every(
+                item => item === undefined || (isObject(item) && isEmptyWhere(item)),
+            );
+        }
+
+        return isEmptyFieldFilter(value);
+    });
 
 /** Options of relations that aren't loaded, without the `see` and the `whereSee` that adapters don't know. */
 function withoutVisibility(relationsOptions: RelationsOptions | undefined): RelationsOptions | undefined {

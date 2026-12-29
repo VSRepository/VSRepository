@@ -96,6 +96,13 @@ describe("DynamicMethodsResolver - fields validation", () => {
         adapter = { getEntityFields, getDbClient: vi.fn(), getPlaceholder: vi.fn() } as any;
     });
 
+    it.each(["findByConstructor", "findByConstructorWithName", "findByNameOrderByConstructor"])(
+        "should report the field of %s as not found instead of taking the inherited 'constructor'",
+        method => {
+            expect(build({ [method]: undefined }, true)).toThrow(/'constructor' was not found/);
+        },
+    );
+
     describe("valid method names", () => {
         it("should resolve names that match the entity", () => {
             const resolve = build(

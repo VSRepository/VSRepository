@@ -1,9 +1,7 @@
 import { RELATION_OPERATORS } from "../constants/relation-operators.constant.js";
-import { isMergeableObject } from "./is-mergeable-object.util.js";
+import { isPlainObject } from "./is-plain-object.util.js";
 
 type Where = Record<string, unknown>;
-
-const isPlainObject = (value: unknown): value is Where => isMergeableObject(value, false);
 
 const isRelationFilter = (value: unknown): value is Where => {
     if (!isPlainObject(value)) return false;

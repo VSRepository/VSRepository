@@ -560,6 +560,23 @@ describe("DynamicMethodsResolver", () => {
                 });
             });
 
+            it.each<[string, any[], object]>([
+                ["findByConstructor", ["Ferrari"], { constructor: "Ferrari" }],
+                ["findByConstructorGreaterThan", [1], { constructor: { gt: 1 } }],
+                ["findByConstructorWithName", ["Ferrari"], { constructor: { _with: { name: "Ferrari" } } }],
+                ["findByNameOrConstructorNot", ["a", "b"], { OR: [{ name: "a" }, { constructor: { not: "b" } }] }],
+            ])("%s should filter by the field instead of the inherited 'constructor'", async (method, args, where) => {
+                const inherited = Object.keys(Object);
+
+                await buildRepo(method)[method]!(...args);
+
+                expect(adapter.findMany).toHaveBeenCalledWith(where, { db: "default-db" });
+                expect(Object.hasOwn(vi.mocked(adapter.findMany).mock.lastCall![0]!, Object.keys(where)[0]!)).toBe(
+                    true,
+                );
+                expect(Object.keys(Object)).toEqual(inherited);
+            });
+
             describe("repeated fields", () => {
                 it.each<[string, any[], object]>([
                     ["findByNameNotAndNameNot", ["a", "b"], { name: { not: "a" }, AND: [{ name: { not: "b" } }] }],

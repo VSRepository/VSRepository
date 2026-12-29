@@ -2,6 +2,10 @@ import { DeepPartial } from "../../types/utils/deep-partial.type.js";
 import { MergeConfig } from "../../types/utils/merge-config.type.js";
 import { PlainObject } from "../../types/utils/plain-object.type.js";
 
+/** Value of a field of the stored record, ignoring what every object inherits (e.g. `constructor`). */
+const getStored = (target: PlainObject, key: string) =>
+    key in Object.prototype && !Object.hasOwn(target, key) ? undefined : target[key];
+
 export class MergeEntitiesResolver {
     static resolve<Entity, U extends DeepPartial<Entity>>(
         target: Entity,
@@ -23,18 +27,21 @@ export class MergeEntitiesResolver {
                 continue;
             }
 
-            const fieldConfig = mergeConfig?.fields?.[key as keyof Entity];
+            const fields = mergeConfig?.fields;
+            const fieldConfig = fields && Object.hasOwn(fields, key) ? fields[key as keyof Entity] : undefined;
 
             if (fieldConfig) {
+                const stored = getStored(targetAny, key);
+
                 if (fieldConfig.strategy === "to-one") {
-                    targetAny[key] = this.resolve(targetAny[key] ?? {}, value, {
+                    targetAny[key] = this.resolve(stored ?? {}, value, {
                         nullBehavior: mergeConfig?.nullBehavior,
                         undefinedBehavior: mergeConfig?.undefinedBehavior,
                         fields: fieldConfig.fields as any,
                     });
                 } else if (fieldConfig.strategy === "to-many") {
                     targetAny[key] = this.mergeToManyRelation(
-                        Array.isArray(targetAny[key]) ? targetAny[key] : [],
+                        Array.isArray(stored) ? stored : [],
                         value,
                         fieldConfig.pk,
                         {
@@ -45,7 +52,7 @@ export class MergeEntitiesResolver {
                     );
                 } else if (fieldConfig.strategy === "concat") {
                     const sourceList: unknown[] = value;
-                    const targetList: unknown[] = Array.isArray(targetAny[key]) ? targetAny[key] : [];
+                    const targetList: unknown[] = Array.isArray(stored) ? stored : [];
 
                     const concated =
                         fieldConfig.whosFirst === "source"
@@ -54,7 +61,7 @@ export class MergeEntitiesResolver {
 
                     targetAny[key] = fieldConfig.deduplicate ? [...new Set(concated)] : concated;
                 } else if (fieldConfig.strategy === "custom") {
-                    targetAny[key] = fieldConfig.customFn(targetAny[key], value);
+                    targetAny[key] = fieldConfig.customFn(stored, value);
                 }
 
                 continue;

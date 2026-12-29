@@ -739,5 +739,31 @@ describe("MergeEntitiesResolver", () => {
                 });
             });
         });
+
+        describe("fields with the name of an inherited property", () => {
+            const source = { constructor: { name: "Ferrari" } };
+
+            it("should overwrite the field when it has no strategy", () => {
+                const result: any = MergeEntitiesResolver.resolve<any, any>({ id: 1 }, source, { fields: {} });
+
+                expect(Object.hasOwn(result, "constructor")).toBe(true);
+                expect(result).toEqual({ id: 1, ...source });
+            });
+
+            it("should not take the inherited property as the stored value", () => {
+                const customFn = vi.fn((_target, value) => value);
+
+                const toOne: any = MergeEntitiesResolver.resolve<any, any>({ id: 1 }, source, {
+                    fields: { constructor: { strategy: "to-one" } },
+                } as any);
+                MergeEntitiesResolver.resolve<any, any>({ id: 1 }, source, {
+                    fields: { constructor: { strategy: "custom", customFn } },
+                } as any);
+
+                expect(toOne).toEqual({ id: 1, ...source });
+                expect(toOne.constructor).not.toBe(Object);
+                expect(customFn).toHaveBeenCalledWith(undefined, source.constructor);
+            });
+        });
     });
 });

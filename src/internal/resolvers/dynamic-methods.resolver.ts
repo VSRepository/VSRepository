@@ -745,7 +745,7 @@ export class DynamicMethodsResolver<T, K> {
                     } else if (typeof context[i] === "number") {
                         modeIdx = context[i] as number;
                     } else {
-                        if (!current[context[i]!]) current[context[i]!] = {};
+                        if (!Object.hasOwn(current, context[i]!)) current[context[i]!] = {};
                         current = current[context[i]!];
                     }
                 } else {
