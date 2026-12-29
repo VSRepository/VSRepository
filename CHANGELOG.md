@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - `skipIfResolved` option in `resolveDynamicMethods()`, to prevent the dynamic methods from being resolved again: when `true` and they were already resolved, it returns the result of the last resolution, without logging a `WARN`
+- Optional `pk` in the `"to-one"` merge strategy: when the stored and the received objects have different values in it, the received one replaces the stored one instead of being merged into it. Without it, `{ id: 1, name: "Ana" }` and `{ id: 2 }` still result in `{ id: 2, name: "Ana" }`
 
 ### Changed
 
@@ -30,6 +31,8 @@ All notable changes to this project will be documented in this file.
 - `getResultAndCount()` and `getCursorResult({ count: true })` of `VSQueryBuilder` now run the count with the same `db` and `adapterOptions` as the search, even if the builder is changed (e.g. `setDb()`) while they run
 - `_every` with a filter that doesn't restrict anything, such as `{ title: { contains: undefined } }`, `{ AND: [] }` or `{ NOT: {} }`, is now ignored in relations with `see`/`whereSee`, as `_every: {}` already was. Before, it only matched the records whose related records were all hidden, so an empty optional search left out the ones with active records, and matched the wrong ones inside a `NOT`
 - A field called `constructor` is no longer lost in the `where`, in the dynamic methods and in `merge()`/`combine()`. Before, `deleteMany({ constructor: "Ferrari" })` ran without a filter and **deleted every record**, and `findByConstructorGreaterThan(1)` also changed the global `Object`. The validation of the dynamic methods also reports it when the entity doesn't have that field
+- `merge()` and `combine()` no longer change the received `obj` when a `pk` is repeated in a `"to-many"` list, including the ones of nested relations. Before, the items after the first one were merged into the object of the user. Class instances are the exception: they are never copied, since the ORM wouldn't recognize the copy of a managed entity
+- The `"to-one"` merge strategy now keeps a class instance of the source as is when there is no stored value. Before, it became a plain object and lost its class
 - `VSRawQueryBuilder.orderBy()` now throws a `VSRepoError` of type `QUERY_BUILDER` when the direction isn't `asc` or `desc` (in any casing). Before, any string was inserted into the query as-is, which allowed **SQL injection** when the direction came from user input. The direction is also generated in lowercase now, like the other keywords
 - `VSql.sql` now throws a `VSRepoError` of type `VSQL` when the template has an invalid escape sequence, such as `\u` or `\x` without the hex digits. Before, the whole text chunk with the sequence was silently replaced by an empty string, and the query could run without part of its conditions
 - `Where` followed by `OrderBy` in the name of a dynamic method, such as `findWhereOrderByCreatedAtDesc` and `findOneWhereOrderByName`: the separator is now the first `By` or `Where` in the name. Before, the `By` of `OrderBy` was used, and `findOneWhereOrderByName({ age: 1 })` ran as `{ name: { age: 1 } }`
@@ -41,6 +44,7 @@ All notable changes to this project will be documented in this file.
 ### Adicionado
 
 - Option `skipIfResolved` no `resolveDynamicMethods()`, para evitar que os métodos dinâmicos sejam resolvidos de novo: quando `true` e eles já foram resolvidos, retorna o resultado da última resolução, sem logar um `WARN`
+- `pk` opcional na estratégia de merge `"to-one"`: quando o objeto armazenado e o recebido têm valores diferentes nele, o recebido substitui o armazenado em vez de ser mesclado nele. Sem ele, `{ id: 1, name: "Ana" }` e `{ id: 2 }` continuam resultando em `{ id: 2, name: "Ana" }`
 
 ### Alterado
 
@@ -60,6 +64,8 @@ All notable changes to this project will be documented in this file.
 - O `getResultAndCount()` e o `getCursorResult({ count: true })` do `VSQueryBuilder` agora rodam a contagem com o mesmo `db` e as mesmas `adapterOptions` da busca, mesmo que o builder seja alterado (ex.: `setDb()`) enquanto rodam
 - O `_every` com um filtro que não restringe nada, como `{ title: { contains: undefined } }`, `{ AND: [] }` ou `{ NOT: {} }`, agora é ignorado em relações com `see`/`whereSee`, como o `_every: {}` já era. Antes, ele só trazia os registros em que todos os relacionados estavam ocultos, então uma busca opcional vazia deixava de fora os que tinham relacionados ativos, e trazia os errados dentro de um `NOT`
 - Um campo chamado `constructor` não se perde mais no `where`, nos métodos dinâmicos e no `merge()`/`combine()`. Antes, `deleteMany({ constructor: "Ferrari" })` rodava sem filtro e **removia todos os registros**, e `findByConstructorGreaterThan(1)` também alterava o `Object` global. A validação dos métodos dinâmicos também o aponta quando a entidade não tem esse campo
+- O `merge()` e o `combine()` não alteram mais o `obj` recebido quando uma `pk` se repete em uma lista `"to-many"`, inclusive nas relações aninhadas. Antes, os itens depois do primeiro eram mesclados no objeto do usuário. Instâncias de classe são a exceção: elas nunca são copiadas, já que o ORM não reconheceria a cópia de uma entidade gerenciada
+- A estratégia de merge `"to-one"` agora mantém uma instância de classe da origem como está quando não há valor armazenado. Antes, ela virava um objeto comum e perdia a classe
 - O `VSRawQueryBuilder.orderBy()` agora lança um `VSRepoError` do tipo `QUERY_BUILDER` quando a direção não é `asc` nem `desc` (em maiúsculas ou minúsculas). Antes, qualquer string era inserida na query como estava, o que permitia **SQL injection** quando a direção vinha da entrada do usuário. A direção também passa a ser gerada em minúsculas, como as outras palavras-chave
 - O `VSql.sql` agora lança um `VSRepoError` do tipo `VSQL` quando o template tem uma sequência de escape inválida, como `\u` ou `\x` sem os dígitos hexadecimais. Antes, todo o trecho de texto com a sequência era trocado silenciosamente por uma string vazia, e a query podia rodar sem parte das condições
 - `Where` seguido de `OrderBy` no nome de um método dinâmico, como `findWhereOrderByCreatedAtDesc` e `findOneWhereOrderByName`: o separador agora é o primeiro `By` ou `Where` do nome. Antes, o `By` do `OrderBy` era usado, e `findOneWhereOrderByName({ age: 1 })` rodava como `{ name: { age: 1 } }`

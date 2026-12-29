@@ -10,7 +10,8 @@ type IsEntity<T> = T extends Primitive ? false : T extends readonly unknown[] ? 
 /**
  * Merge strategy for a single field of the entity:
  *
- * - `"to-one"` — nested entity. The source object is merged into the target object, instead of replacing it.
+ * - `"to-one"` — nested entity. The source object is merged into the target object, instead of replacing it. With
+ *   `pk`, it replaces the target object when both have a `pk` value and they differ.
  * - `"to-many"` — array of entities. Items are matched between target and source through the
  *   `pk` field: matched items are merged, items present only in the target are kept, and items
  *   present only in the source are appended. Items without a `pk` value can't be matched, so those from the
@@ -81,6 +82,12 @@ export type MergeFieldConfig<T> =
               : IsEntity<NonNullable<T>> extends true
                 ? {
                       strategy: "to-one";
+                      /**
+                       * Field that identifies the nested entity. When the target and the source have different values in it
+                       * (compared with `===`), they are different records, so the source replaces the target instead of
+                       * being merged into it. When omitted, or when one of them has no value, they are always merged.
+                       */
+                      pk?: keyof NonNullable<T> & string;
                       /**
                        * Per-field strategies applied when merging the nested entity. When omitted, the source
                        * object's fields simply overwrite the target object's.

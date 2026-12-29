@@ -740,6 +740,242 @@ describe("MergeEntitiesResolver", () => {
             });
         });
 
+        describe("to-one with a pk", () => {
+            const mergeConfig: MergeConfig<User> = { fields: { address: { strategy: "to-one", pk: "id" } } };
+            const merge = (source: object, config = mergeConfig) =>
+                MergeEntitiesResolver.resolve(user, source as Partial<User>, config);
+
+            it("should replace the stored object, without changing it, when the pk is different", () => {
+                const stored = user.address;
+                const original = structuredClone(stored);
+                const source = { address: { id: 2, city: "SP" } };
+
+                const result = merge(source);
+
+                expect(result.address).toEqual({ id: 2, city: "SP" });
+                expect(result.address).not.toBe(source.address);
+                expect(stored).toEqual(original);
+            });
+
+            it.each([{ id: 1, city: "SP" }, { city: "SP" }, { id: undefined, city: "SP" }])(
+                "should merge %j into the stored object",
+                address => {
+                    const stored = user.address;
+
+                    const result = merge({ address });
+
+                    expect(result.address).toBe(stored);
+                    expect(result.address).toEqual({ id: 1, street: "Main St", city: "SP" });
+                },
+            );
+
+            it("should merge when the source pk is null", () => {
+                const result = merge({ address: { id: null, city: "SP" } }, { ...mergeConfig, nullBehavior: "ignore" });
+
+                expect(result.address).toEqual({ id: 1, street: "Main St", city: "SP" });
+            });
+
+            it("should merge when the stored object has no pk", () => {
+                user.address = { street: "Main St" } as Address;
+
+                expect(merge({ address: { id: 2 } }).address).toEqual({ id: 2, street: "Main St" });
+            });
+
+            it("should treat falsy values as a pk", () => {
+                user.address!.id = 0;
+
+                expect(merge({ address: { id: 2 } }).address).toEqual({ id: 2 });
+            });
+
+            it("should keep merging a different pk when the strategy has no pk", () => {
+                const result = merge({ address: { id: 2 } }, { fields: { address: { strategy: "to-one" } } });
+
+                expect(result.address).toEqual({ id: 2, street: "Main St", city: "Rio" });
+            });
+
+            it("should replace it with the class instance of the source as is", () => {
+                class AddressEntity {
+                    id = 2;
+                    street = "New St";
+                }
+
+                const address = new AddressEntity();
+
+                expect(merge({ address }).address).toBe(address);
+            });
+
+            it("should apply to nested relations", () => {
+                const config: any = {
+                    fields: { post: { strategy: "to-one", fields: { author: { strategy: "to-one", pk: "id" } } } },
+                };
+
+                const result = MergeEntitiesResolver.resolve<any, any>(
+                    { post: { id: 1, author: { id: 1, name: "Ana" } } },
+                    { post: { author: { id: 2 } } },
+                    config,
+                );
+
+                expect(result).toEqual({ post: { id: 1, author: { id: 2 } } });
+            });
+
+            it("should only accept a field of the nested entity", () => {
+                // @ts-expect-error `name` isn't a field of the address
+                const invalid: MergeConfig<User> = { fields: { address: { strategy: "to-one", pk: "name" } } };
+
+                expect(invalid).toBeDefined();
+            });
+        });
+
+        describe("source objects", () => {
+            class Entity {
+                constructor(data: object) {
+                    Object.assign(this, data);
+                }
+            }
+
+            const comments = { strategy: "to-many", pk: "id" };
+            const author = { strategy: "to-one", fields: { profile: { strategy: "to-one" } } };
+            const config: any = {
+                fields: { author, posts: { strategy: "to-many", pk: "id", fields: { author, comments } } },
+            };
+
+            const merge = (target: object, source: object, mergeConfig = config): any =>
+                MergeEntitiesResolver.resolve<any, any>(target, source, mergeConfig);
+
+            it.each<[string, object, object, object]>([
+                [
+                    "a new item",
+                    { posts: [] },
+                    {
+                        posts: [
+                            { id: 9, a: 1 },
+                            { id: 9, b: 2 },
+                            { id: 9, a: 3 },
+                        ],
+                    },
+                    { posts: [{ id: 9, a: 3, b: 2 }] },
+                ],
+                [
+                    "the to-many relation of a new item",
+                    { posts: [] },
+                    {
+                        posts: [
+                            { id: 9, comments: [{ id: 5, a: 1 }] },
+                            { id: 9, comments: [{ id: 5, b: 2 }, { id: 6 }] },
+                        ],
+                    },
+                    { posts: [{ id: 9, comments: [{ id: 5, a: 1, b: 2 }, { id: 6 }] }] },
+                ],
+                [
+                    "the to-one relations of a new item",
+                    { posts: [] },
+                    {
+                        posts: [
+                            { id: 9, author: { id: 1, profile: { a: 1 } } },
+                            { id: 9, author: { name: "Ana", profile: { b: 2 } } },
+                        ],
+                    },
+                    { posts: [{ id: 9, author: { id: 1, name: "Ana", profile: { a: 1, b: 2 } } }] },
+                ],
+                [
+                    "a new item in the relation of a stored one",
+                    { posts: [{ id: 1, comments: [] }] },
+                    {
+                        posts: [
+                            { id: 1, comments: [{ id: 5, a: 1 }] },
+                            { id: 1, comments: [{ id: 5, b: 2 }] },
+                        ],
+                    },
+                    { posts: [{ id: 1, comments: [{ id: 5, a: 1, b: 2 }] }] },
+                ],
+            ])("should merge %s that is repeated without changing the source", (_, target, source, expected) => {
+                const original = structuredClone(source);
+
+                expect(merge(target, source)).toEqual(expected);
+                expect(source).toEqual(original);
+            });
+
+            it("should keep the null and undefined values of the item that is copied", () => {
+                const source = {
+                    posts: [
+                        { id: 9, a: null, b: undefined },
+                        { id: 9, c: 1 },
+                    ],
+                };
+
+                const result = merge({ posts: [] }, source, { ...config, nullBehavior: "ignore" });
+
+                expect(result.posts).toStrictEqual([{ id: 9, a: null, b: undefined, c: 1 }]);
+            });
+
+            it("should still merge a repeated item into the stored one in place", () => {
+                const stored = new Entity({ id: 1 });
+
+                const result = merge(
+                    { posts: [stored] },
+                    {
+                        posts: [
+                            { id: 1, a: 1 },
+                            { id: 1, b: 2 },
+                        ],
+                    },
+                );
+
+                expect(result.posts[0]).toBe(stored);
+                expect(stored).toEqual(new Entity({ id: 1, a: 1, b: 2 }));
+            });
+
+            it("should not copy class instances, even when they are repeated", () => {
+                const post = new Entity({ id: 9 });
+                const postAuthor = new Entity({ id: 1 });
+                const source = {
+                    posts: [post, { id: 9, a: 1 }, { id: 8, author: postAuthor }, { id: 8, author: { name: "Ana" } }],
+                };
+
+                const result = merge({ posts: [] }, source);
+
+                expect(result.posts[0]).toBe(post);
+                expect(result.posts[1].author).toBe(postAuthor);
+                expect(result.posts[1]).not.toBe(source.posts[2]);
+                expect(result.posts).toEqual([
+                    new Entity({ id: 9, a: 1 }),
+                    { id: 8, author: new Entity({ id: 1, name: "Ana" }) },
+                ]);
+            });
+
+            it.each([{ author: null }, { author: undefined }, {}])(
+                "should keep the class instance of a to-one when the target is %j",
+                target => {
+                    const instance = new Entity({ id: 1, name: null });
+
+                    const result = merge(target, { author: instance }, { ...config, nullBehavior: "ignore" });
+
+                    expect(result.author).toBe(instance);
+                    expect(instance).toEqual(new Entity({ id: 1, name: null }));
+                },
+            );
+
+            it("should still copy the plain object of a to-one when the target has none", () => {
+                const source = { author: { id: 1, name: null } };
+
+                const result = merge({ author: null }, source, { ...config, nullBehavior: "ignore" });
+
+                expect(result.author).toEqual({ id: 1 });
+                expect(result.author).not.toBe(source.author);
+            });
+
+            it("should still merge the class instance of a to-one into the stored one", () => {
+                const stored = new Entity({ id: 1, name: "Ana" });
+                const instance = new Entity({ id: 1, age: 20 });
+
+                const result = merge({ author: stored }, { author: instance });
+
+                expect(result.author).toBe(stored);
+                expect(stored).toEqual(new Entity({ id: 1, name: "Ana", age: 20 }));
+                expect(instance).toEqual(new Entity({ id: 1, age: 20 }));
+            });
+        });
+
         describe("fields with the name of an inherited property", () => {
             const source = { constructor: { name: "Ferrari" } };
 

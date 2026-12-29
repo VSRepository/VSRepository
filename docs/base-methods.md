@@ -177,7 +177,7 @@ The same operation is available as a [dynamic method](./dynamic-methods.md#avail
 const user = await userRepository.combine(1, { name: "Maria" });
 ```
 
-Without any configuration, every field of `obj` overwrites the stored one: nested objects and arrays are **replaced**, not merged; `undefined` values are skipped; and `null` values are written. The fetched record is the one mutated and returned, and `obj` is never modified.
+Without any configuration, every field of `obj` overwrites the stored one: nested objects and arrays are **replaced**, not merged; `undefined` values are skipped; and `null` values are written. The fetched record is the one mutated and returned, and `obj` isn't modified, except for class instances in it: they are never copied, so one that comes first in a `to-many` list where its `pk` is repeated gets the values of the next ones.
 
 To change this, pass a [`MergeConfig`](./utility-types.md). It can be set at three levels, each one **merged** over the previous (a property set in a more specific level wins, the ones it doesn't set are inherited):
 
@@ -211,12 +211,12 @@ await userRepository.merge({ id: "1" }, obj, { mergeConfig: { undefinedBehavior:
 
 Each entry of `fields` picks a `strategy`. Only the strategies that fit the field's type are accepted:
 
-| Strategy  | Field type        | Behavior                                                                                                                                                                                                                                                                                                                                                      | Extra options                                                                                                                |
-| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `to-one`  | Nested entity     | Merges the source object into the stored one instead of replacing it.                                                                                                                                                                                                                                                                                         | `fields` — strategies for the nested entity (default: none).                                                                 |
-| `to-many` | Array of entities | Matches the items of both lists by `pk`: matched items are merged, items only in the stored list are kept and items only in the source list are appended. Items without a `pk` value can't be matched: the stored ones are kept and the source ones are appended.                                                                                             | `pk` (**required**); `fields` — strategies for each item (default: none).                                                    |
-| `concat`  | Array of scalars  | Concatenates the stored and the source lists. Repeated values can be dropped with `deduplicate`.                                                                                                                                                                                                                                                              | `whosFirst`: `"target"` (stored items first) or `"source"`. Default: `"target"`. `deduplicate`: `boolean`. Default: `false`. |
-| `custom`  | Any field         | Stores what `customFn(target, source)` returns. It's only called when the source value isn't `null` or `undefined` (those follow `nullBehavior`/`undefinedBehavior`), and `target` may be `undefined`. `source` is typed as a `DeepPartial` of the field. It's also the only strategy accepted by `CollectionLike` and `ReferenceLike` fields (ORM wrappers). | `customFn` (**required**).                                                                                                   |
+| Strategy  | Field type        | Behavior                                                                                                                                                                                                                                                                                                                                                      | Extra options                                                                                                                  |
+| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `to-one`  | Nested entity     | Merges the source object into the stored one instead of replacing it. With `pk`, it replaces the stored one when both have a `pk` value and they differ (compared with `===`), instead of mixing two records. When there is no stored one, or it is replaced, a class instance in the source is kept as is.                                                   | `pk` (recommended when the relation can point to another record); `fields` — strategies for the nested entity (default: none). |
+| `to-many` | Array of entities | Matches the items of both lists by `pk`: matched items are merged, items only in the stored list are kept and items only in the source list are appended. Items without a `pk` value can't be matched: the stored ones are kept and the source ones are appended.                                                                                             | `pk` (**required**); `fields` — strategies for each item (default: none).                                                      |
+| `concat`  | Array of scalars  | Concatenates the stored and the source lists. Repeated values can be dropped with `deduplicate`.                                                                                                                                                                                                                                                              | `whosFirst`: `"target"` (stored items first) or `"source"`. Default: `"target"`. `deduplicate`: `boolean`. Default: `false`.   |
+| `custom`  | Any field         | Stores what `customFn(target, source)` returns. It's only called when the source value isn't `null` or `undefined` (those follow `nullBehavior`/`undefinedBehavior`), and `target` may be `undefined`. `source` is typed as a `DeepPartial` of the field. It's also the only strategy accepted by `CollectionLike` and `ReferenceLike` fields (ORM wrappers). | `customFn` (**required**).                                                                                                     |
 
 ```typescript
 const user = await userRepository.merge(
@@ -236,6 +236,14 @@ const user = await userRepository.merge(
 );
 
 if (user) await userRepository.save(user);
+```
+
+If a to-one relation can be changed to another record, configure its `pk`. Without it, the received object is always merged into the stored one, so the fields of the previous record are mixed with the `pk` of the new one:
+
+```typescript
+// stored `author`: { id: 1, name: "Ana" }; incoming `author`: { id: 2 }
+{ author: { strategy: "to-one" } }; // { id: 2, name: "Ana" }
+{ author: { strategy: "to-one", pk: "id" } }; // { id: 2 }
 ```
 
 By default, `concat` keeps every value, repeated ones included. With `deduplicate: true`, the concatenated list is stripped of repeated values: only the first occurrence of each value is kept, including repeats that were already inside the stored list or inside the source list. Because the first occurrence wins, `whosFirst` also decides where each kept value ends up.

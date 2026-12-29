@@ -1,16 +1,55 @@
 import { DeepPartial } from "../../types/utils/deep-partial.type.js";
 import { MergeConfig } from "../../types/utils/merge-config.type.js";
 import { PlainObject } from "../../types/utils/plain-object.type.js";
+import { isPlainObject } from "../utils/is-plain-object.util.js";
 
 /** Value of a field of the stored record, ignoring what every object inherits (e.g. `constructor`). */
 const getStored = (target: PlainObject, key: string) =>
     key in Object.prototype && !Object.hasOwn(target, key) ? undefined : target[key];
+
+/**
+ * Copies an object of the source, along with the relations in it that the merge could change. Class instances are
+ * returned as they are, since the copy of an entity managed by the ORM wouldn't be recognized by it.
+ */
+function copySource(value: unknown, fields: MergeConfig<any>["fields"]): any {
+    if (!isPlainObject(value)) return value;
+
+    const copy = { ...value };
+
+    for (const [key, fieldConfig] of Object.entries<any>(fields ?? {})) {
+        if (!Object.hasOwn(copy, key)) continue;
+
+        const relation = copy[key];
+
+        if (fieldConfig?.strategy === "to-one") {
+            copy[key] = copySource(relation, fieldConfig.fields);
+        } else if (fieldConfig?.strategy === "to-many" && Array.isArray(relation)) {
+            copy[key] = relation.map(item => copySource(item, fieldConfig.fields));
+        }
+    }
+
+    return copy;
+}
+
+/** Whether both objects have a `pk` and they differ, i.e. they aren't the same record. */
+const isAnotherRecord = (stored: PlainObject, value: PlainObject, pk: string) =>
+    stored[pk] != null && value[pk] != null && stored[pk] !== value[pk];
 
 export class MergeEntitiesResolver {
     static resolve<Entity, U extends DeepPartial<Entity>>(
         target: Entity,
         source: U,
         mergeConfig?: MergeConfig<Entity>,
+    ): Entity & U {
+        return this.mergeInto(target, source, mergeConfig, new WeakSet());
+    }
+
+    /** @param sourceItems Items of the source that are in the result by reference, so they can't be changed. */
+    private static mergeInto<Entity, U extends DeepPartial<Entity>>(
+        target: Entity,
+        source: U,
+        mergeConfig: MergeConfig<Entity> | undefined,
+        sourceItems: WeakSet<object>,
     ): Entity & U {
         const targetAny = target as PlainObject;
         const sourceAny = source as PlainObject;
@@ -34,11 +73,25 @@ export class MergeEntitiesResolver {
                 const stored = getStored(targetAny, key);
 
                 if (fieldConfig.strategy === "to-one") {
-                    targetAny[key] = this.resolve(stored ?? {}, value, {
-                        nullBehavior: mergeConfig?.nullBehavior,
-                        undefinedBehavior: mergeConfig?.undefinedBehavior,
-                        fields: fieldConfig.fields as any,
-                    });
+                    const { pk } = fieldConfig;
+                    const replace = stored == null || (pk !== undefined && isAnotherRecord(stored, value, pk));
+
+                    if (replace && !isPlainObject(value)) {
+                        // Nothing to merge it with, and it would lose its class
+                        targetAny[key] = value;
+                        continue;
+                    }
+
+                    targetAny[key] = this.mergeInto(
+                        replace ? {} : stored,
+                        value,
+                        {
+                            nullBehavior: mergeConfig?.nullBehavior,
+                            undefinedBehavior: mergeConfig?.undefinedBehavior,
+                            fields: fieldConfig.fields as any,
+                        },
+                        sourceItems,
+                    );
                 } else if (fieldConfig.strategy === "to-many") {
                     targetAny[key] = this.mergeToManyRelation(
                         Array.isArray(stored) ? stored : [],
@@ -49,6 +102,7 @@ export class MergeEntitiesResolver {
                             undefinedBehavior: mergeConfig?.undefinedBehavior,
                             fields: fieldConfig.fields as any,
                         },
+                        sourceItems,
                     );
                 } else if (fieldConfig.strategy === "concat") {
                     const sourceList: unknown[] = value;
@@ -73,11 +127,12 @@ export class MergeEntitiesResolver {
         return targetAny as Entity & U;
     }
 
-    private static mergeToManyRelation<Entity>(
+    private static mergeToManyRelation(
         target: PlainObject[],
         source: PlainObject[],
         relationPk: string,
-        mergeConfig?: MergeConfig<PlainObject>,
+        mergeConfig: MergeConfig<PlainObject>,
+        sourceItems: WeakSet<object>,
     ): PlainObject[] {
         const targetMap = new Map<any, PlainObject>();
         const targetWithoutPk: PlainObject[] = [];
@@ -99,10 +154,16 @@ export class MergeEntitiesResolver {
             }
 
             const targetItem = targetMap.get(item[relationPk]);
-            const mergedItem = targetItem
-                ? this.resolve(targetItem as Entity, item as DeepPartial<Entity>, mergeConfig as MergeConfig<Entity>)
-                : item;
-            targetMap.set(item[relationPk], mergedItem as PlainObject);
+
+            if (!targetItem) {
+                sourceItems.add(item);
+                targetMap.set(item[relationPk], item);
+                continue;
+            }
+
+            const mergeable = sourceItems.has(targetItem) ? copySource(targetItem, mergeConfig.fields) : targetItem;
+
+            targetMap.set(item[relationPk], this.mergeInto(mergeable, item, mergeConfig, sourceItems));
         }
 
         return [...targetMap.values(), ...targetWithoutPk, ...sourceWithoutPk];
