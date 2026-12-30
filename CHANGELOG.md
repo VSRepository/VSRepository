@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [3.0.0-dev.15] - 2026-12-29
 
 ### Added
 
@@ -49,7 +49,7 @@ All notable changes to this project will be documented in this file.
 - `after()` and `before()` of `VSQueryBuilder` now accept the field's nullability in their types (e.g. `deletedAt: Date | null`), so the last item of a page can be passed as is. A `null` in a field of the `orderBy` still throws
 - Items with a `null` `pk` are no longer lost in the `"to-many"` merge strategy: they are now treated as items without a `pk`. Before, all of them were taken as the same item and only the last one was kept
 
-## [Unreleased] (Português)
+## [3.0.0-dev.15] - 2026-12-29 (Português)
 
 ### Adicionado
 

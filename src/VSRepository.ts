@@ -756,7 +756,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             },
             "combine",
             options,
-            { requiredWhere: true, merging: true },
+            { merging: true },
         );
     }
 
