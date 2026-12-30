@@ -32,22 +32,60 @@ Nothing reaches the database until [`execute()`](#running-the-query) is called. 
 
 ## Building the query
 
-Every clause accepts a raw, trusted string (an identifier for `select`/`from`/`groupBy`/`orderBy`, or a plain condition for `on`/`where`/`having`, passed through as-is — never pass user-controlled input) or a [`VSql`](./query-methods.md#parameterized-fragments-with-vsql) fragment for anything parameterized or aliased:
+Every clause accepts a raw, trusted string (an identifier for `select`/`from`/`groupBy`/`orderBy`, or a plain condition for `on`/`where`/`having`, passed through as-is — never pass user-controlled input) or a [`VSql`](./query-methods.md#parameterized-fragments-with-vsql) fragment for anything parameterized or aliased. Conditions can also be [grouped](#grouping-conditions-with-vsbrackets):
 
-| Method                                                                 | Description                                                                                                                                                                        |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select(...columns)`                                                   | Columns/expressions to select, replacing any previous `select`. No arguments is equivalent to `SELECT *`.                                                                          |
-| `selectDistinct(...columns)`                                           | Same as `select`, but adds `DISTINCT`. Requires at least one column — it throws a `VSRepoError` otherwise. Calling `select()` afterwards turns `DISTINCT` off again.               |
-| `from(target, alias?)`                                                 | The `FROM` target, replacing any previous one. See [Subqueries](#subqueries).                                                                                                      |
-| `innerJoin/leftJoin/rightJoin/fullJoin(target, alias, on)`             | Adds a join. `target` accepts the same values as `from()`; `on` is a raw condition string or a `VSql` fragment.                                                                    |
-| `where(condition)` / `andWhere(condition)`                             | Adds a `WHERE` condition. The first call sets the filter; every later `where`/`andWhere` is `AND`-combined with it, each wrapped in parentheses.                                   |
-| `orWhere(condition)`                                                   | `OR`-combines `condition` with the existing `WHERE` filter.                                                                                                                        |
-| `groupBy(...columns)`                                                  | Adds columns to `GROUP BY`. Each call appends.                                                                                                                                     |
-| `having(condition)` / `andHaving(condition)` / `orHaving(condition)`   | Same `AND`/`OR` semantics as `where`/`andWhere`/`orWhere`, for `HAVING`.                                                                                                           |
-| `orderBy(column, direction?)` / `orderBy(orders)`                      | Adds columns to `ORDER BY`. Pass one column with an optional `"asc"`/`"desc"` direction, or a list of `[column, direction]` tuples to order by several at once. Each call appends. |
-| `limit(limit)`                                                         | Maximum number of rows. Must be a non-negative integer.                                                                                                                            |
-| `offset(offset)`                                                       | Number of rows to skip. Must be a non-negative integer.                                                                                                                            |
-| `with(name, query, columns?)` / `withRecursive(name, query, columns?)` | Adds a `WITH` (CTE). See [CTEs with `with()`/`withRecursive()`](#ctes-with-withwithrecursive).                                                                                     |
+| Method                                                                 | Description                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select(...columns)`                                                   | Columns/expressions to select, replacing any previous `select`. No arguments is equivalent to `SELECT *`.                                                                                                                 |
+| `selectDistinct(...columns)`                                           | Same as `select`, but adds `DISTINCT`. Requires at least one column — it throws a `VSRepoError` otherwise. Calling `select()` afterwards turns `DISTINCT` off again.                                                      |
+| `from(target, alias?)`                                                 | The `FROM` target, replacing any previous one. See [Subqueries](#subqueries).                                                                                                                                             |
+| `innerJoin/leftJoin/rightJoin/fullJoin(target, alias, on)`             | Adds a join. `target` accepts the same values as `from()`; `on` accepts the same values as `where()`.                                                                                                                     |
+| `where(condition)` / `andWhere(condition)`                             | Adds a `WHERE` condition. The first call sets the filter; every later `where`/`andWhere` is `AND`-combined with it, each wrapped in parentheses. `condition` can also be a [group](#grouping-conditions-with-vsbrackets). |
+| `orWhere(condition)`                                                   | `OR`-combines `condition` with the existing `WHERE` filter.                                                                                                                                                               |
+| `groupBy(...columns)`                                                  | Adds columns to `GROUP BY`. Each call appends.                                                                                                                                                                            |
+| `having(condition)` / `andHaving(condition)` / `orHaving(condition)`   | Same `AND`/`OR` semantics as `where`/`andWhere`/`orWhere`, for `HAVING`.                                                                                                                                                  |
+| `orderBy(column, direction?)` / `orderBy(orders)`                      | Adds columns to `ORDER BY`. Pass one column with an optional `"asc"`/`"desc"` direction, or a list of `[column, direction]` tuples to order by several at once. Each call appends.                                        |
+| `limit(limit)`                                                         | Maximum number of rows. Must be a non-negative integer.                                                                                                                                                                   |
+| `offset(offset)`                                                       | Number of rows to skip. Must be a non-negative integer.                                                                                                                                                                   |
+| `with(name, query, columns?)` / `withRecursive(name, query, columns?)` | Adds a `WITH` (CTE). See [CTEs with `with()`/`withRecursive()`](#ctes-with-withwithrecursive).                                                                                                                            |
+
+## Grouping conditions with `VSBrackets`
+
+`where`, `having` (and their `and`/`or` variants) and the `on` of the joins also accept a group of conditions, compiled inside parentheses: a function that receives an empty `VSBrackets` and returns the one to use, or an instance of it, which can be reused in several queries:
+
+```typescript
+// where (u.active = true) and ((u.name = $1) or (u.email = $2))
+qb.where("u.active = true").andWhere(b => b.where(VSql.sql`u.name = ${term}`).orWhere(VSql.sql`u.email = ${term}`));
+
+// The same, with an instance
+const search = new VSBrackets().where(VSql.sql`u.name = ${term}`).orWhere(VSql.sql`u.email = ${term}`);
+
+qb.where("u.active = true").andWhere(search);
+```
+
+| Method                                     | Description                                                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `where(condition)` / `andWhere(condition)` | Adds a condition, `AND`-combined with the previous ones. It accepts the same values as the builder's, so groups can be nested.           |
+| `orWhere(condition)`                       | Adds a condition, `OR`-combined with the previous ones.                                                                                  |
+| `not(condition)`                           | Adds a negated condition, `AND`-combined with the previous ones.                                                                         |
+| `exists(subquery)`                         | Adds an `EXISTS`, `AND`-combined with the previous ones. Accepts a builder, a subquery function or a `VSql` ([Subqueries](#subqueries)). |
+| `toVSql()`                                 | Compiles the group into a `VSql`, without the outer parentheses.                                                                         |
+
+```typescript
+// where (u.active = true) and ((not ((u.role = 'admin') or (u.role = 'owner'))))
+qb.where("u.active = true").andWhere(b => b.not(n => n.where("u.role = 'admin'").orWhere("u.role = 'owner'")));
+
+// where ((exists (select 1 from invoice i where (i.user_id = u.id))))
+qb.where(b => b.exists(sub => sub.select("1").from("invoice", "i").where("i.user_id = u.id")));
+
+// not exists
+qb.where(b => b.not(n => n.exists(sub => sub.select("1").from("invoice", "i").where("i.user_id = u.id"))));
+```
+
+- To `OR`-combine a `not` or an `exists`, nest it: `b.where(...).orWhere(n => n.not(...))`. They change the group and return it, so `b.orWhere(b.not(...))` would add the group to itself, and throws.
+- Each condition is compiled when it's added: changing a `VSBrackets` later doesn't affect the queries it was already added to.
+- An empty group throws a `VSRepoError`. If all of its conditions are optional, only add the group when there is at least one.
+- `exists` doesn't accept a function in a group created with `new VSBrackets()`, which has no sub-builder to give to it. Pass a builder or a `VSql` instead.
 
 ## Subqueries
 

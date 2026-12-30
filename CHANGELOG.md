@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 - `skipIfResolved` option in `resolveDynamicMethods()`, to prevent the dynamic methods from being resolved again: when `true` and they were already resolved, it returns the result of the last resolution, without logging a `WARN`
 - Optional `pk` in the `"to-one"` merge strategy: when the stored and the received objects have different values in it, the received one replaces the stored one instead of being merged into it. Without it, `{ id: 1, name: "Ana" }` and `{ id: 2 }` still result in `{ id: 2, name: "Ana" }`
+- `VSBrackets`, to group conditions of the `VSRawQueryBuilder` in parentheses, with `not()` and `exists()`. `where`, `having` (and their variants) and the `on` of the joins accept an instance or a function that receives one: `qb.where("active = true").andWhere(b => b.where("role = 'admin'").orWhere("role = 'owner'"))`
 
 ### Changed
 
@@ -54,6 +55,7 @@ All notable changes to this project will be documented in this file.
 
 - Option `skipIfResolved` no `resolveDynamicMethods()`, para evitar que os métodos dinâmicos sejam resolvidos de novo: quando `true` e eles já foram resolvidos, retorna o resultado da última resolução, sem logar um `WARN`
 - `pk` opcional na estratégia de merge `"to-one"`: quando o objeto armazenado e o recebido têm valores diferentes nele, o recebido substitui o armazenado em vez de ser mesclado nele. Sem ele, `{ id: 1, name: "Ana" }` e `{ id: 2 }` continuam resultando em `{ id: 2, name: "Ana" }`
+- `VSBrackets`, para agrupar condições do `VSRawQueryBuilder` entre parênteses, com `not()` e `exists()`. `where`, `having` (e suas variantes) e o `on` dos joins aceitam uma instância ou uma função que recebe uma: `qb.where("active = true").andWhere(b => b.where("role = 'admin'").orWhere("role = 'owner'"))`
 
 ### Alterado
 
