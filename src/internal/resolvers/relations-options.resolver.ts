@@ -74,8 +74,13 @@ export class RelationsOptionsResolver<T> {
     constructor(
         private readonly entity: VSRepoRegisteredEntity,
         private readonly entities: VSRepoEntitiesRegistry,
-        private readonly logger: VSLogger,
+        private readonly logger?: VSLogger,
     ) {}
+
+    /** Same resolver, but its errors are only thrown, not logged. */
+    withoutLogs(): RelationsOptionsResolver<T> {
+        return new RelationsOptionsResolver<T>(this.entity, this.entities);
+    }
 
     /**
      * @param merging Whether the result is going to be merged (`merge()`/`combine()`), which skips the
@@ -258,7 +263,7 @@ export class RelationsOptionsResolver<T> {
 
         const message = `Cannot apply ${option}: "${see}" to the relation '${path}' of ${this.entity.repositoryName}: ${reason}`;
 
-        this.logger.logError(message);
+        this.logger?.logError(message);
         throw new VSRepoError(message, VSRepoErrorType.RELATIONS);
     }
 }

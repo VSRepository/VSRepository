@@ -1,8 +1,10 @@
 import "reflect-metadata";
+import type { MockInstance } from "vitest";
 import { DynamicMethod } from "./decorators/dynamic-method.decorator.js";
 import { EnableSoftDelete } from "./decorators/enable-soft-delete.decorator.js";
 import { VSLogLevel } from "./internal/enums/vs-log-level.enum.js";
 import { VSRepoErrorType } from "./internal/enums/vsrepo-error-type.enum.js";
+import { VSLogger } from "./internal/utils/vs-logger.util.js";
 import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 import { MethodOptions } from "./types/utils/method-options.type.js";
 import { RestrictMethodOptions } from "./types/utils/restrict-method-options.type.js";
@@ -38,6 +40,13 @@ interface Post {
     tags: Tag[];
 }
 
+interface Category {
+    id: string;
+    name: string;
+    deletedAt: Date | null;
+    parent: Category | null;
+}
+
 const ENTITY_FIELDS: Record<string, VSRepoEntityFields> = {
     User: {
         scalarFields: ["id", "deletedAt"],
@@ -49,6 +58,7 @@ const ENTITY_FIELDS: Record<string, VSRepoEntityFields> = {
     },
     Profile: { scalarFields: ["id", "deletedAt"], relations: {} },
     Tag: { scalarFields: ["id"], relations: { posts: { entityReference: "Post" } } },
+    Category: { scalarFields: ["id", "name", "deletedAt"], relations: { parent: { entityReference: "Category" } } },
 };
 
 const createAdapter = (entity: string, overrides: object = {}) => {
@@ -126,6 +136,56 @@ describe("VSRepository - soft delete in relations", () => {
     beforeEach(() => {
         contextName = `relations-${contextCount++}`;
         adapter = createAdapter("User");
+    });
+
+    describe("args preview of the dynamic methods (DEBUG)", () => {
+        let logDebug: MockInstance<VSLogger["logDebug"]>;
+        let logError: MockInstance<VSLogger["logError"]>;
+
+        beforeEach(() => {
+            vi.spyOn(VSLogger.prototype, "logInfo").mockImplementation(() => {});
+            logDebug = vi.spyOn(VSLogger.prototype, "logDebug").mockImplementation(() => {});
+            logError = vi.spyOn(VSLogger.prototype, "logError").mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("should not throw nor log an error when the related repository wasn't created yet", async () => {
+            const repo = makeUser({ relationsConfig: ACTIVE_POSTS, logLevel: VSLogLevel.DEBUG });
+
+            expect(logDebug).toHaveBeenCalledWith(
+                expect.stringContaining("Args preview for findByPostsSomeTitle not available yet"),
+            );
+            expect(logError).not.toHaveBeenCalled();
+
+            // the method itself still needs it
+            await expect(repo.findByPostsSomeTitle("a")).rejects.toMatchObject({ type: VSRepoErrorType.RELATIONS });
+            expect(logError).toHaveBeenCalled();
+
+            new PostRepository({ contextName });
+            await expect(repo.findByPostsSomeTitle("a")).resolves.toEqual([]);
+        });
+
+        it("should apply the relationsConfig of a relation of the entity with itself", () => {
+            class CategoryRepository extends VSRepository<Category, string> {
+                @DynamicMethod()
+                declare findByParentWithName: (name: string) => Promise<Category[]>;
+            }
+            EnableSoftDelete("deletedAt")(CategoryRepository);
+
+            new (CategoryRepository as any)({
+                adapter: createAdapter("Category"),
+                contextName,
+                logLevel: VSLogLevel.DEBUG,
+                relationsConfig: { parent: { see: "active" } },
+            });
+
+            const preview = logDebug.mock.calls.find(call => call[0] === "Args preview for findByParentWithName:");
+
+            expect(JSON.stringify(preview?.[1])).toContain('{"deletedAt":null}');
+        });
     });
 
     describe("relationsConfig", () => {
