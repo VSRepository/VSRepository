@@ -6,6 +6,18 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- With `logLevel: DEBUG`, creating a repository no longer throws a `VSRepoError` of type `RELATIONS` when a dynamic method filters by a relation with `see`/`whereSee` in the `relationsConfig` whose repository wasn't created yet, or by a relation of the entity with itself. The error came from the preview of the args, which is only logged
+
+## [Unreleased] (Português)
+
+### Corrigido
+
+- Com `logLevel: DEBUG`, criar um repository não lança mais um `VSRepoError` do tipo `RELATIONS` quando um método dinâmico filtra por uma relação com `see`/`whereSee` no `relationsConfig` cujo repository ainda não foi criado, ou por uma relação da entidade com ela mesma. O erro vinha do preview dos argumentos, que só é logado
+
 ## [3.0.0-dev.15] - 2026-12-29
 
 ### Added

@@ -650,7 +650,10 @@ export class DynamicMethodsResolver<T, K> {
         return dynamicMethodWhereOps;
     }
 
-    private resolveVSRepoArgs(data: VSRepoResolveArgsData<T, K>): VSRepoArgs<T> {
+    private resolveVSRepoArgs(
+        data: VSRepoResolveArgsData<T, K>,
+        relationsOptionsResolver: RelationsOptionsResolver<T>,
+    ): VSRepoArgs<T> {
         const {
             instance: _,
             options,
@@ -677,7 +680,7 @@ export class DynamicMethodsResolver<T, K> {
                     ? specificWhere
                     : this.mergeWheresResolver.resolve(
                           options.see,
-                          this.relationsOptionsResolver.resolveWhere(specificWhere, options.relationsOptions),
+                          relationsOptionsResolver.resolveWhere(specificWhere, options.relationsOptions),
                       );
         }
 
@@ -688,7 +691,7 @@ export class DynamicMethodsResolver<T, K> {
         if (!withoutSelect) {
             vsrepoArgs.options.select = specificSelect ?? options.select;
             vsrepoArgs.options.relations = options.relations;
-            vsrepoArgs.options.relationsOptions = this.relationsOptionsResolver.resolve({
+            vsrepoArgs.options.relationsOptions = relationsOptionsResolver.resolve({
                 select: vsrepoArgs.options.select,
                 relations: options.relations,
                 relationsOptions: options.relationsOptions,
@@ -883,7 +886,11 @@ export class DynamicMethodsResolver<T, K> {
                 ...(dynamicMethodCustomization.orderByRefs ?? []),
             ]);
 
-            const cacheFn = (args: any[], methodOptions?: MethodOptions<T, any>): VSRepoArgs<T> => {
+            const cacheFn = (
+                args: any[],
+                methodOptions?: MethodOptions<T, any>,
+                relationsOptionsResolver = this.relationsOptionsResolver,
+            ): VSRepoArgs<T> => {
                 const options = methodOptions ?? {};
 
                 const vsrepoResolveArgsData: VSRepoResolveArgsData<T, K> = {
@@ -930,7 +937,7 @@ export class DynamicMethodsResolver<T, K> {
                             : {};
                 }
 
-                return this.resolveVSRepoArgs(vsrepoResolveArgsData);
+                return this.resolveVSRepoArgs(vsrepoResolveArgsData, relationsOptionsResolver);
             };
 
             // * If para evitar cálculo desnecessário
@@ -941,18 +948,28 @@ export class DynamicMethodsResolver<T, K> {
                     argsSimulation.push(DEBUG_ARG_SYMBOL);
                 }
 
-                // Passa db como DEBUG_ARG_SYMBOL para não dar problemar ao tentar carregar o dbClient na construção
-                const vsrepoArgs = cacheFn(argsSimulation, { db: DEBUG_ARG_SYMBOL });
+                const previewTarget = `${originalKey}${method.proxyTo !== undefined ? ` (proxyTo: ${method.proxyTo})` : ""}`;
 
-                const { db: _, ...options } = vsrepoArgs.options ?? {};
+                try {
+                    // Passa db como DEBUG_ARG_SYMBOL para não dar problemar ao tentar carregar o dbClient na construção
+                    const vsrepoArgs = cacheFn(
+                        argsSimulation,
+                        { db: DEBUG_ARG_SYMBOL },
+                        this.relationsOptionsResolver.withoutLogs(),
+                    );
 
-                this.logger.logDebug(
-                    `Args preview for ${originalKey}${method.proxyTo !== undefined ? ` (proxyTo: ${method.proxyTo})` : ""}:`,
-                    {
+                    const { db: _, ...options } = vsrepoArgs.options ?? {};
+
+                    this.logger.logDebug(`Args preview for ${previewTarget}:`, {
                         ...vsrepoArgs,
                         options,
-                    },
-                );
+                    });
+                } catch (error) {
+                    // * O repository da relação pode ainda não ter sido criado, o que só importa quando o método roda
+                    if (!(error instanceof VSRepoError) || error.type !== VSRepoErrorType.RELATIONS) throw error;
+
+                    this.logger.logDebug(`Args preview for ${previewTarget} not available yet: ${error.message}`);
+                }
             }
 
             (instance as any)[originalKey] = async (...args: any[]) => {

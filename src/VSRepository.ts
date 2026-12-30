@@ -148,6 +148,8 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         let dynamicMethodsCount: number | undefined;
         let queryMethodsCount: number | undefined;
 
+        if (config.registerEntity ?? true) this.registerEntity(registeredEntity);
+
         this.lazyDynamicMethods = config.lazyDynamicMethods ?? this.context.globalConfig.lazyDynamicMethods;
 
         if (!this.lazyDynamicMethods) {
@@ -155,8 +157,6 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             dynamicMethodsCount = result.dynamicMethodsCount;
             queryMethodsCount = result.queryMethodsCount;
         }
-
-        if (config.registerEntity ?? true) this.registerEntity(registeredEntity);
 
         this.logger.logInfo(
             `${this.constructor.name} ready (${this.lazyDynamicMethods ? "Resolution of dynamic methods postponed" : `${dynamicMethodsCount} dynamic method(s), ${queryMethodsCount} query method(s) resolved`})`,
