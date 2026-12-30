@@ -110,6 +110,33 @@ describe("VSql", () => {
         });
     });
 
+    describe("sql with an invalid escape sequence", () => {
+        it.each<[string, () => VSql]>([
+            ["the only chunk", () => VSql.sql`delete from t where name ~ '(.)\1'`],
+            ["the first chunk", () => VSql.sql`update t set path = 'C:\users' where id = ${1}`],
+            ["a middle chunk", () => VSql.sql`update t set a = ${1}, path = 'C:\users' where id = ${2}`],
+            ["the last chunk", () => VSql.sql`update t set a = ${1} where path = 'C:\xyz'`],
+        ])("should throw VSRepoError with type VSRepoErrorType.VSQL when it is in %s", (_chunk, build) => {
+            let thrown: any;
+
+            try {
+                build();
+            } catch (error) {
+                thrown = error;
+            }
+
+            expect(thrown).toBeInstanceOf(VSRepoError);
+            expect(thrown.type).toBe(VSRepoErrorType.VSQL);
+        });
+
+        it("should keep accepting valid escape sequences", () => {
+            const result = VSql.sql`select '\\users'\nfrom t where id = ${1}`.compile();
+
+            expect(result.query).toBe("select '\\users'\nfrom t where id = ?1");
+            expect(result.args).toEqual([1]);
+        });
+    });
+
     describe("raw", () => {
         it("should compile an sql with no placeholders", () => {
             const id = crypto.randomUUID();

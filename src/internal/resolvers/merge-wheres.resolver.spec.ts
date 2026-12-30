@@ -120,6 +120,16 @@ describe("MergeWheresResolver", () => {
             expect(asObject).toEqual({ name: "a", AND: { age: 1 } });
         });
 
+        it.each(["active", "all"] as const)("should keep a field called 'constructor' (%s)", see => {
+            const where = { constructor: "Ferrari", team: { _with: { constructor: { not: "Audi" } } } };
+
+            const result: any = new MergeWheresResolver<any>("removedAt").resolve(see, where);
+
+            expect(Object.hasOwn(result, "constructor")).toBe(true);
+            expect(result).toEqual(see === "all" ? where : { ...where, AND: [{ removedAt: null }] });
+            expect(where).not.toHaveProperty("AND");
+        });
+
         it("should not replace any filter on the softDeleteField", () => {
             const where = { age: { gt: 18 }, removedAt: { gt: new Date() } };
 

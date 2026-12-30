@@ -57,6 +57,8 @@ await userRepository.transaction(async tx => {
 });
 ```
 
+`withDb(undefined)` roda no client padrão, então um método que recebe uma transação opcional pode sempre passar `withDb(tx)`. Não passe um `undefined` solto no lugar dele.
+
 Isso vale apenas para campos declarados com `@QueryMethod`. O `query()` mantém o seu próprio objeto de options `{ args, db? }`.
 
 ## Queries raw pontuais com `query()`
@@ -121,9 +123,20 @@ const users = await userRepository.query<User[]>('SELECT * FROM "user" WHERE ema
 > [!NOTE]
 >
 > - O mesmo índice pode aparecer mais de uma vez (`?1 ... ?1`) para reutilizar o mesmo argumento — cada ocorrência vira seu próprio par placeholder/valor na saída compilada.
-> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo). Edge cases: - Não existe mecanismo de escape **fora** de um literal: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSql`. - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
+> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) ou de um identificador com aspas duplas (ex.: `"is ?1"`), ou de um comentário (`-- ...` ou `/* ... */`), **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo), nem `""` dentro de aspas duplas. Edge cases: - Não existe mecanismo de escape **fora** deles: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSql`. - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
 > - `?1` é compilado via `getPlaceholder()` do adapter.
 > - Isso é independente dos fragmentos `VSql`: um `VSql` passado para `query()` sempre compila através do `getPlaceholder()`, independentemente dessa option.
+
+> [!WARNING]
+> Só `'...'`, `"..."`, `-- ...` e `/* ... */` são reconhecidos. A sintaxe que só alguns bancos têm é lida como SQL comum, então uma aspa sem par nela é tomada como o início de um literal, o que esconde os `?N` até a próxima aspa:
+>
+> - aspas escapadas com barra invertida (`'it\'s'`): use `'it''s'` no lugar;
+> - nomes entre crases ou colchetes (`[owner's id]`), e o `$$...$$` do PostgreSQL;
+> - comentários com `#` do MySQL, e comentários de bloco aninhados.
+>
+> Quando há um `?N` entre aspas e sobra uma aspa sem par, um `VSRepoError` é lançado. Isso não cobre todos os casos: com uma quantidade par dessas aspas, o `?N` escondido chega ao banco como está, e o valor dele não é enviado. A maioria dos bancos recusa a query, mas o SQLite também tem o `?1` como sintaxe nativa: a query pode rodar **com o valor de outro parâmetro**, sem nenhum erro. Use um fragmento `VSql` quando precisar de algum dos casos acima: ele não passa por essa leitura.
+>
+> No MySQL, `5--?1` é uma subtração de um número negativo, mas aqui o `--` sempre inicia um comentário, e o `?1` seria ignorado. Separe os sinais com um espaço: `5 - -?1`.
 
 ## Fragmentos parametrizados com `VSql`
 

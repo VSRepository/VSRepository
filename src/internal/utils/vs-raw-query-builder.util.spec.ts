@@ -505,7 +505,7 @@ describe("VSRawQueryBuilder", () => {
         it("should return a sql with de provided order", () => {
             const result = qb.from("user").orderBy("id", "ASC").toSql();
 
-            expect(result).toBe("select * from user order by id ASC");
+            expect(result).toBe("select * from user order by id asc");
         });
 
         it("should work with no direction provided", () => {
@@ -520,19 +520,19 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy(VSql.sql`id`, "DESC")
                 .toSql();
 
-            expect(result).toBe("select * from user order by id DESC");
+            expect(result).toBe("select * from user order by id desc");
         });
 
         it.each([
-            { direction: "asc", uppercased: "ASC" },
-            { direction: "desc", uppercased: "DESC" },
-        ] as const)("should convert $direction to $uppercased", ({ direction, uppercased }) => {
+            { direction: "ASC", lowercased: "asc" },
+            { direction: "DESC", lowercased: "desc" },
+        ] as const)("should convert $direction to $lowercased", ({ direction, lowercased }) => {
             const result = qb
                 .from("user")
                 .orderBy(VSql.sql`id`, direction)
                 .toSql();
 
-            expect(result).toBe(`select * from user order by id ${uppercased}`);
+            expect(result).toBe(`select * from user order by id ${lowercased}`);
         });
 
         it("should throw VSRepoError with type VSRepoErrorType.QUERY_BUILDER", () => {
@@ -549,6 +549,30 @@ describe("VSRawQueryBuilder", () => {
             expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
         });
 
+        it.each([
+            ["an unknown direction", "sideways"],
+            ["an empty string", ""],
+            ["an injected SQL", "asc limit (select 1 from secret)"],
+            ["a valid direction followed by SQL", "desc; drop table user"],
+        ])("should throw VSRepoError with type VSRepoErrorType.QUERY_BUILDER for %s", (_case, direction) => {
+            const calls = [() => qb.orderBy("id", direction as any), () => qb.orderBy([["id", direction as any]])];
+
+            for (const call of calls) {
+                let thrown: any;
+
+                try {
+                    call();
+                } catch (error) {
+                    thrown = error;
+                }
+
+                expect(thrown).toBeInstanceOf(VSRepoError);
+                expect(thrown.type).toBe(VSRepoErrorType.QUERY_BUILDER);
+            }
+
+            expect(qb.from("user").toSql()).toBe("select * from user");
+        });
+
         it("should combine with an pre-existing orderBy", () => {
             const result = qb
                 .from("user")
@@ -557,7 +581,7 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy(VSql.sql`age`)
                 .toSql();
 
-            expect(result).toBe("select * from user order by name, id DESC, age");
+            expect(result).toBe("select * from user order by name, id desc, age");
         });
 
         it("should accept OrderTuple array as the first param", () => {
@@ -566,7 +590,43 @@ describe("VSRawQueryBuilder", () => {
                 .orderBy([["name", "asc"], [VSql.sql`id`, "DESC"], [VSql.sql`age`]])
                 .toSql();
 
-            expect(result).toBe("select * from user order by name ASC, id DESC, age");
+            expect(result).toBe("select * from user order by name asc, id desc, age");
+        });
+    });
+
+    describe("after a call that throws", () => {
+        it.each<[string, () => unknown]>([
+            ["withRecursive with an invalid name", () => qb.withRecursive("", VSql.empty)],
+            ["withRecursive with an invalid column", () => qb.withRecursive("b", VSql.empty, ["id", ""])],
+            [
+                "withRecursive with a query that throws",
+                () =>
+                    qb.withRecursive("b", () => {
+                        throw new Error("failed");
+                    }),
+            ],
+            [
+                "orderBy with an invalid direction after a valid one",
+                () =>
+                    qb.orderBy([
+                        ["name", "asc"],
+                        ["age", "up" as any],
+                    ]),
+            ],
+            [
+                "orderBy with an empty column after a valid one",
+                () =>
+                    qb.orderBy([
+                        ["name", "asc"],
+                        ["", "asc"],
+                    ]),
+            ],
+        ])("should keep the builder as it was: %s", (_, call) => {
+            qb.with("a", VSql.raw("select 1")).from("user").orderBy("id");
+            const before = qb.toSql();
+
+            expect(call).toThrow();
+            expect(qb.toSql()).toBe(before);
         });
     });
 

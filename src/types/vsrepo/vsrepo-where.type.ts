@@ -10,14 +10,14 @@ type VSRepoNullable<V> = undefined extends V ? V | null : V;
  */
 export type VSRepoFieldOperators<V> = {
     /** Matches records where the field equals `V`. */
-    equals?: V;
+    equals?: VSRepoNullable<V>;
     /** Negates the given value or operator object. */
     not?: VSRepoNullable<V> | VSRepoFieldOperators<V>;
 } & (NonNullable<V> extends infer U
     ? (U extends number | bigint | Date | DecimalLike
           ? {
                 /** Matches records where the field is between the given `[min, max]` tuple, inclusive. */
-                between?: [Exclude<V, null | undefined>, Exclude<V, null | undefined>];
+                between?: readonly [Exclude<V, null | undefined>, Exclude<V, null | undefined>];
             }
           : {}) &
           (U extends string
@@ -39,9 +39,9 @@ export type VSRepoFieldOperators<V> = {
         ? {}
         : {
               /** Matches records where the field is one of the given values. */
-              in?: NonNullable<V>[];
+              in?: readonly NonNullable<V>[];
               /** Matches records where the field is none of the given values. */
-              notIn?: NonNullable<V>[];
+              notIn?: readonly NonNullable<V>[];
               /** Matches records where the field is greater than the given value. */
               gt?: NonNullable<V>;
               /** Matches records where the field is greater than or equal to the given value. */

@@ -497,6 +497,27 @@ describe("VSRawQueryBuilder", () => {
             expect(adapter.findMany).toHaveBeenCalledWith(undefined, { db: db2 });
         });
 
+        it.each<["getResultAndCount" | "getCursorResult"]>([["getResultAndCount"], ["getCursorResult"]])(
+            "%s should run the count with the same db and adapterOptions when the builder changes in between",
+            async method => {
+                const adapterOptions = { hint: "a" };
+
+                qb.orderBy({ id: "asc" }).limit(1).adapterOptions(adapterOptions);
+
+                vi.spyOn(adapter, "findMany").mockImplementation(async () => {
+                    qb.setDb({ db: 234 }).adapterOptions({ hint: "b" });
+
+                    return [];
+                });
+                vi.spyOn(mergeWheresResolver, "resolve").mockReturnValue({});
+
+                await qb[method]({ count: true });
+
+                expect(adapter.findMany).toHaveBeenCalledWith({}, expect.objectContaining({ db, adapterOptions }));
+                expect(adapter.count).toHaveBeenCalledWith({}, { db, adapterOptions });
+            },
+        );
+
         it("should return the adapter's instance", () => {
             const db2 = { db: 234 };
 

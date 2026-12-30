@@ -27,12 +27,18 @@ import { VSLogger } from "../utils/vs-logger.util.js";
 import { MergeWheresResolver } from "./merge-wheres.resolver.js";
 import { RelationsOptionsResolver } from "./relations-options.resolver.js";
 import { VSRepoEntityFields } from "../../types/adapter/vsrepo-entity-fields.type.js";
-import merge from "deepmerge";
 import { VSRepoErrorType } from "../enums/vsrepo-error-type.enum.js";
 import { DEBUG_ARG_SYMBOL } from "../constants/debug-arg-symbol.constant.js";
 import { DbArg } from "../utils/db-arg.util.js";
-import { isMergeableObject } from "../utils/is-mergeable-object.util.js";
+import { addCondition } from "../utils/add-condition.util.js";
 import { VSPlaceholdersParser } from "../utils/vs-placeholder-parser.util.js";
+
+type FieldOperator = {
+    regex: RegExp;
+    pushProperty: string;
+    autoInjectVal?: boolean | null;
+    nullMode?: "is" | "not";
+};
 
 export class DynamicMethodsResolver<T, K> {
     constructor(
@@ -45,46 +51,61 @@ export class DynamicMethodsResolver<T, K> {
         private readonly validateDynamicMethods: VSRepoValidateDynamicMethods = false,
     ) {}
 
-    private static keywordTemplate = (keyword: string, allowAtTheEnd = false, allowIs = false, requirePrefix = false) =>
+    private static keywordTemplate = (keyword: string, allowAtTheEnd = false, requirePrefix = false) =>
         new RegExp(
-            `${requirePrefix ? "(?<!^)" : ""}${allowIs ? "(?:Is)?" : ""}${keyword}(?=[\\p{Lu}]|[^\\p{ASCII}]${allowAtTheEnd ? "|$" : ""})`,
+            `${requirePrefix ? "(?<!^)" : ""}${keyword}(?=[\\p{Lu}]|[^\\p{ASCII}]${allowAtTheEnd ? "|$" : ""})`,
             "u",
         );
 
-    private static fieldModifiers = {
-        IsNull: this.keywordTemplate("Null", true, true),
-        IsNotNull: this.keywordTemplate("NotNull", true, true),
-        IsTrue: this.keywordTemplate("True", true, true),
-        IsFalse: this.keywordTemplate("False", true, true),
-        IgnoreCase: this.keywordTemplate("(IgnoreCase|IgnoringCase)", true),
-        NotBetween: this.keywordTemplate("NotBetween", true, true),
-        Between: this.keywordTemplate("Between", true, true),
-        NotStartsWith: this.keywordTemplate("(NotStartsWith|NotStartingWith)", true, true),
-        StartsWith: this.keywordTemplate("(StartsWith|StartingWith)", true, true),
-        NotEndsWith: this.keywordTemplate("(NotEndsWith|NotEndingWith)", true, true),
-        EndsWith: this.keywordTemplate("(EndsWith|EndingWith)", true, true),
-        NotContains: this.keywordTemplate("(NotContains|NotContaining)", true, true),
-        Contains: this.keywordTemplate("(Contains|Containing)", true, true),
-        NotLike: this.keywordTemplate("NotLike", true, true),
-        Like: this.keywordTemplate("Like", true, true),
-        LessThanEqual: this.keywordTemplate("(LessThanEqual|Lte)", true, true),
-        LessThan: this.keywordTemplate("(LessThan|Lt)", true, true),
-        GreaterThanEqual: this.keywordTemplate("(GreaterThanEqual|Gte)", true, true),
-        GreaterThan: this.keywordTemplate("(GreaterThan|Gt)", true, true),
-        After: this.keywordTemplate("After", true, true),
-        Before: this.keywordTemplate("Before", true, true),
-        NotIn: this.keywordTemplate("NotIn", true, true),
-        In: this.keywordTemplate("In", true, true),
-        Not: this.keywordTemplate("Not", true, true),
-        Is: this.keywordTemplate("Is", true),
-        Equals: this.keywordTemplate("(Equals|Equal)", true, true),
-        NotEquals: this.keywordTemplate("(NotEquals|NotEqual)", true, true),
-        Without: this.keywordTemplate("Without", true, false, true),
-        With: this.keywordTemplate("With", true, false, true),
-        Some: this.keywordTemplate("Some", true, false, true),
-        Every: this.keywordTemplate("Every", true, false, true),
-        None: this.keywordTemplate("None", true, false, true),
+    private static relationModifiers = {
+        Without: this.keywordTemplate("Without", true, true),
+        With: this.keywordTemplate("With", true, true),
+        Some: this.keywordTemplate("Some", true, true),
+        Every: this.keywordTemplate("Every", true, true),
+        None: this.keywordTemplate("None", true, true),
     };
+
+    private static ignoreCaseRegex = /(?:IgnoreCase|IgnoringCase)$/;
+
+    // Only matches at the end of the name, so a keyword that is part of the field name isn't mistaken for an operator:
+    // `LikeCountGreaterThan` is `likeCount` + `GreaterThan`, and `InStock` is just `inStock`
+    private static fieldOperator = (
+        keywords: string,
+        pushProperty: string,
+        fixedValue?: Pick<FieldOperator, "autoInjectVal" | "nullMode">,
+    ): FieldOperator => ({ regex: new RegExp(`(?:Is)?(?:${keywords})$`), pushProperty, ...fixedValue });
+
+    /** An operator that ends with another one (`NotIn` and `In`, `LessThanEqual` and `Equal`) comes before it. */
+    private static fieldOperators = [
+        // Already carry their value, so they don't take an argument
+        this.fieldOperator("NotNull", "not", { autoInjectVal: null, nullMode: "not" }),
+        this.fieldOperator("Null", "$$$", { autoInjectVal: null, nullMode: "is" }),
+        this.fieldOperator("True", "$$$", { autoInjectVal: true }),
+        this.fieldOperator("False", "$$$", { autoInjectVal: false }),
+
+        this.fieldOperator("NotBetween", "not.between"),
+        this.fieldOperator("Between", "between"),
+        this.fieldOperator("NotStartsWith|NotStartingWith", "not.startsWith"),
+        this.fieldOperator("StartsWith|StartingWith", "startsWith"),
+        this.fieldOperator("NotEndsWith|NotEndingWith", "not.endsWith"),
+        this.fieldOperator("EndsWith|EndingWith", "endsWith"),
+        this.fieldOperator("NotContains|NotContaining", "not.contains"),
+        this.fieldOperator("Contains|Containing", "contains"),
+        this.fieldOperator("NotLike", "not.like"),
+        this.fieldOperator("Like", "like"),
+        this.fieldOperator("LessThanEqual|Lte", "lte"),
+        this.fieldOperator("LessThan|Lt", "lt"),
+        this.fieldOperator("GreaterThanEqual|Gte", "gte"),
+        this.fieldOperator("GreaterThan|Gt", "gt"),
+        this.fieldOperator("NotEquals|NotEqual", "not"),
+        this.fieldOperator("Equals|Equal", "$$$"),
+        this.fieldOperator("After", "gt"),
+        this.fieldOperator("Before", "lt"),
+        this.fieldOperator("NotIn", "notIn"),
+        this.fieldOperator("In", "in"),
+        this.fieldOperator("Not", "not"),
+        this.fieldOperator("Is", "$$$"),
+    ];
 
     private static operators = {
         And: this.keywordTemplate("And"),
@@ -106,8 +127,13 @@ export class DynamicMethodsResolver<T, K> {
         throw new VSRepoError(errorMessage, VSRepoErrorType.RESOLVER);
     }
 
-    private getValue<R>(args: any[], positionIndex: number): R {
+    private getValue<R>(args: any[], positionIndex: number, requiredArg?: string): R {
         const value = args.at(positionIndex);
+
+        if (requiredArg && value == null) {
+            throw new VSRepoError(`The '${requiredArg}' argument must be provided`, VSRepoErrorType.DYNAMIC);
+        }
+
         if (value === DEBUG_ARG_SYMBOL) {
             return `<args>[${positionIndex < 0 ? args.length + positionIndex : positionIndex}]` as R;
         }
@@ -133,8 +159,11 @@ export class DynamicMethodsResolver<T, K> {
             argsCount: argsCount ?? 1,
         });
 
+        // The infix can't contain a separator, so the one used is always the first one in the name
+        const notSeparator = "(?!(?:By|Where)(?!\\p{Ll}))";
+
         const methodWithInfixRegex = (prefix: string, suffix: "By" | "Where") =>
-            new RegExp(`^${prefix}(?:\\p{Lu}.*?)??${suffix}(?!\\p{Ll})`, "u");
+            new RegExp(`^${prefix}(?:${notSeparator}\\p{Lu}(?:${notSeparator}.)*)?${suffix}(?!\\p{Ll})`, "u");
 
         const getVariants = (
             methodName: string,
@@ -391,122 +420,42 @@ export class DynamicMethodsResolver<T, K> {
 
     private resolveUglyWhere(keySplitedAnd: string) {
         const uglyWhere: VSRepoUglyWhere = { name: "", pushProperty: "$$$" };
-        let nullMode: "is" | "not" | undefined = undefined;
         let operatorMatch: { text: string; index: number } | undefined;
 
-        // Removes the operator keyword from the name, remembering what it was and where it was,
-        // so a validation error can hint that the keyword may have been part of a field name (`inStock`).
-        const stripOperator = (value: string, regex: RegExp) => {
-            const match = regex.exec(value);
+        const { fieldOperators, ignoreCaseRegex } = DynamicMethodsResolver;
 
-            if (match) operatorMatch = { text: match[0], index: match.index };
+        // `IgnoreCase` can come after or before the operator (`NameContainsIgnoreCase` or `NameIgnoreCaseContains`)
+        const stripIgnoreCase = () => {
+            if (!ignoreCaseRegex.test(keySplitedAnd)) return;
 
-            return value.replace(regex, "");
+            uglyWhere.properties = { ignoreCase: true };
+            keySplitedAnd = keySplitedAnd.replace(ignoreCaseRegex, "");
         };
 
-        if (DynamicMethodsResolver.fieldModifiers.IsNotNull.test(keySplitedAnd)) {
-            uglyWhere.pushProperty = "not";
-            uglyWhere.autoInjectVal = null;
-            nullMode = "not";
-            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsNotNull);
-        } else if (DynamicMethodsResolver.fieldModifiers.IsNull.test(keySplitedAnd)) {
-            uglyWhere.pushProperty = "$$$";
-            uglyWhere.autoInjectVal = null;
-            nullMode = "is";
-            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsNull);
-        } else if (DynamicMethodsResolver.fieldModifiers.IsTrue.test(keySplitedAnd)) {
-            uglyWhere.pushProperty = "$$$";
-            uglyWhere.autoInjectVal = true;
-            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsTrue);
-        } else if (DynamicMethodsResolver.fieldModifiers.IsFalse.test(keySplitedAnd)) {
-            uglyWhere.pushProperty = "$$$";
-            uglyWhere.autoInjectVal = false;
-            keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.IsFalse);
-        } else {
-            if (DynamicMethodsResolver.fieldModifiers.IgnoreCase.test(keySplitedAnd)) {
-                uglyWhere.properties = {};
-                uglyWhere.properties.ignoreCase = true;
-                keySplitedAnd = keySplitedAnd.replace(DynamicMethodsResolver.fieldModifiers.IgnoreCase, "");
-            }
+        stripIgnoreCase();
 
-            if (DynamicMethodsResolver.fieldModifiers.NotBetween.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not";
-                uglyWhere.betweenMode = true;
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotBetween);
-            } else if (DynamicMethodsResolver.fieldModifiers.Between.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "$$$";
-                uglyWhere.betweenMode = true;
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Between);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotStartsWith.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not.startsWith";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotStartsWith);
-            } else if (DynamicMethodsResolver.fieldModifiers.StartsWith.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "startsWith";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.StartsWith);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotEndsWith.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not.endsWith";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotEndsWith);
-            } else if (DynamicMethodsResolver.fieldModifiers.EndsWith.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "endsWith";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.EndsWith);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotContains.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not.contains";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotContains);
-            } else if (DynamicMethodsResolver.fieldModifiers.Contains.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "contains";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Contains);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotLike.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not.like";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotLike);
-            } else if (DynamicMethodsResolver.fieldModifiers.Like.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "like";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Like);
-            } else if (DynamicMethodsResolver.fieldModifiers.LessThanEqual.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "lte";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.LessThanEqual);
-            } else if (DynamicMethodsResolver.fieldModifiers.LessThan.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "lt";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.LessThan);
-            } else if (DynamicMethodsResolver.fieldModifiers.GreaterThanEqual.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "gte";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.GreaterThanEqual);
-            } else if (DynamicMethodsResolver.fieldModifiers.GreaterThan.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "gt";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.GreaterThan);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotEquals.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotEquals);
-            } else if (DynamicMethodsResolver.fieldModifiers.Equals.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "$$$";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Equals);
-            } else if (DynamicMethodsResolver.fieldModifiers.After.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "gt";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.After);
-            } else if (DynamicMethodsResolver.fieldModifiers.Before.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "lt";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Before);
-            } else if (DynamicMethodsResolver.fieldModifiers.NotIn.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "notIn";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.NotIn);
-            } else if (DynamicMethodsResolver.fieldModifiers.In.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "in";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.In);
-            } else if (DynamicMethodsResolver.fieldModifiers.Not.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "not";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Not);
-            } else if (DynamicMethodsResolver.fieldModifiers.Is.test(keySplitedAnd)) {
-                uglyWhere.pushProperty = "$$$";
-                keySplitedAnd = stripOperator(keySplitedAnd, DynamicMethodsResolver.fieldModifiers.Is);
-            } else {
-                uglyWhere.pushProperty = "$$$";
-            }
+        const operator = fieldOperators.find(({ regex }) => regex.test(keySplitedAnd));
+        const nullMode = operator?.nullMode;
+
+        if (operator) {
+            const { 0: text, index } = operator.regex.exec(keySplitedAnd)!;
+
+            uglyWhere.pushProperty = operator.pushProperty;
+            uglyWhere.autoInjectVal = operator.autoInjectVal;
+            keySplitedAnd = keySplitedAnd.slice(0, index);
+
+            // Remembers what the operator was and where it was, so a validation error can hint that
+            // the keyword may have been part of a field name (`checkIn`)
+            operatorMatch = { text, index };
+
+            if (operator.autoInjectVal === undefined) stripIgnoreCase();
         }
 
         const afterOperator = keySplitedAnd;
         let relationOp: DynamicMethodRelationOp | undefined;
         let relMatch: RegExpExecArray | null;
 
-        if ((relMatch = DynamicMethodsResolver.fieldModifiers.Without.exec(keySplitedAnd))) {
+        if ((relMatch = DynamicMethodsResolver.relationModifiers.Without.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
             if (!specificField) {
                 if (nullMode) {
@@ -522,7 +471,7 @@ export class DynamicMethodsResolver<T, K> {
 
             relationOp = "without";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
-        } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.With.exec(keySplitedAnd))) {
+        } else if ((relMatch = DynamicMethodsResolver.relationModifiers.With.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
             if (!specificField) {
                 if (nullMode) {
@@ -538,7 +487,7 @@ export class DynamicMethodsResolver<T, K> {
 
             relationOp = "with";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
-        } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.Some.exec(keySplitedAnd))) {
+        } else if ((relMatch = DynamicMethodsResolver.relationModifiers.Some.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
             if (!specificField) {
                 uglyWhere.pushProperty = "_some";
@@ -550,7 +499,7 @@ export class DynamicMethodsResolver<T, K> {
 
             relationOp = "some";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
-        } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.Every.exec(keySplitedAnd))) {
+        } else if ((relMatch = DynamicMethodsResolver.relationModifiers.Every.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
             if (!specificField) {
                 uglyWhere.pushProperty = "_every";
@@ -562,7 +511,7 @@ export class DynamicMethodsResolver<T, K> {
 
             relationOp = "every";
             keySplitedAnd = keySplitedAnd.slice(0, relMatch.index);
-        } else if ((relMatch = DynamicMethodsResolver.fieldModifiers.None.exec(keySplitedAnd))) {
+        } else if ((relMatch = DynamicMethodsResolver.relationModifiers.None.exec(keySplitedAnd))) {
             const specificField = keySplitedAnd.slice(relMatch.index + relMatch[0].length);
             if (!specificField) {
                 uglyWhere.pushProperty = "_none";
@@ -693,7 +642,6 @@ export class DynamicMethodsResolver<T, K> {
                 otherProps,
                 argName,
                 autoVal: arg.autoInjectVal,
-                betweenMode: arg.betweenMode,
             };
         });
 
@@ -797,7 +745,7 @@ export class DynamicMethodsResolver<T, K> {
                     } else if (typeof context[i] === "number") {
                         modeIdx = context[i] as number;
                     } else {
-                        if (!current[context[i]!]) current[context[i]!] = {};
+                        if (!Object.hasOwn(current, context[i]!)) current[context[i]!] = {};
                         current = current[context[i]!];
                     }
                 } else {
@@ -810,14 +758,7 @@ export class DynamicMethodsResolver<T, K> {
 
                     const arg = args[j - adjust] === DEBUG_ARG_SYMBOL ? `<args>[${j - adjust}]` : args[j - adjust];
 
-                    // ? Avaliar necessidade dessa validação; era usada por compatibilidade direta com o prisma
-                    if (currentWhereRslvd.betweenMode && arg !== undefined) {
-                        current[context[i]!] = { between: arg };
-                        // current[context[i]!]["gte"] = arg[0];
-                        // current[context[i]!]["lte"] = arg[1];
-                    } else {
-                        current[context[i]!] = arg;
-                    }
+                    current[context[i]!] = arg;
                 }
             }
 
@@ -827,22 +768,18 @@ export class DynamicMethodsResolver<T, K> {
 
             if (ormode) {
                 if (!OR) OR = [];
-                if (!OR[modeIdx!]) OR[modeIdx!] = {};
-                OR[modeIdx!] = merge(OR[modeIdx!], path, { isMergeableObject });
-                // Object.assign(OR[modeIdx!], path);
+                OR[modeIdx!] = addCondition(OR[modeIdx!] ?? {}, path);
             } else if (andmode) {
                 if (!AND) AND = [];
-                if (!AND[modeIdx!]) AND[modeIdx!] = {};
-                AND[modeIdx!] = merge(AND[modeIdx!], path, { isMergeableObject });
-                // Object.assign(AND[modeIdx!], path);
+                AND[modeIdx!] = addCondition(AND[modeIdx!] ?? {}, path);
             } else {
-                specificWhere = merge(specificWhere, path, { isMergeableObject });
-                // Object.assign(specificWhere, path);
+                specificWhere = addCondition(specificWhere, path);
             }
         }
 
         if (OR) specificWhere.OR = OR.filter(x => x !== undefined);
-        if (AND) specificWhere.AND = AND.filter(x => x !== undefined);
+        // `addCondition` may have already put conditions on repeated fields there
+        if (AND) specificWhere.AND = [...AND.filter(x => x !== undefined), ...(specificWhere.AND ?? [])];
 
         return specificWhere;
     }
@@ -956,22 +893,27 @@ export class DynamicMethodsResolver<T, K> {
                     specificSelect: undefined, // ? Avaliar quando vai precisar
                     withoutSelect: dynamicMethodInfo.ignoreSelect,
                     ordering:
-                        dynamicMethodCustomization.orderPosition !== undefined
+                        (dynamicMethodCustomization.orderPosition !== undefined
                             ? this.getValue(args, dynamicMethodCustomization.orderPosition)
-                            : (options.order ?? dynamicMethodCustomization.injectOrdering ?? this.defaultOrdering),
+                            : undefined) ??
+                        options.order ??
+                        dynamicMethodCustomization.injectOrdering ??
+                        this.defaultOrdering,
                     pagination:
-                        dynamicMethodCustomization.paginationPosition !== undefined
+                        (dynamicMethodCustomization.paginationPosition !== undefined
                             ? this.getValue(args, dynamicMethodCustomization.paginationPosition)
-                            : options.pagination,
+                            : undefined) ?? options.pagination,
                     dataPayload:
-                        dynamicMethodInfo.dataIndex !== undefined ? args.at(dynamicMethodInfo.dataIndex) : undefined,
+                        dynamicMethodInfo.dataIndex !== undefined
+                            ? this.getValue(args, dynamicMethodInfo.dataIndex, "data")
+                            : undefined,
                     createPayload:
                         dynamicMethodInfo.createIndex !== undefined
-                            ? args.at(dynamicMethodInfo.createIndex)
+                            ? this.getValue(args, dynamicMethodInfo.createIndex, "create")
                             : undefined,
                     updatePayload:
                         dynamicMethodInfo.updateIndex !== undefined
-                            ? args.at(dynamicMethodInfo.updateIndex)
+                            ? this.getValue(args, dynamicMethodInfo.updateIndex, "update")
                             : undefined,
                     withOrderingAndPagination: !dynamicMethodInfo.ignoreOrderByAndPagination,
                 };
@@ -984,7 +926,7 @@ export class DynamicMethodsResolver<T, K> {
                 } else if (dynamicMethodInfo.onlyBaseWheres) {
                     vsrepoResolveArgsData.specificWhere =
                         dynamicMethodInfo.whereIndex !== undefined
-                            ? this.getValue(args, dynamicMethodInfo.whereIndex)
+                            ? this.getValue(args, dynamicMethodInfo.whereIndex, "where")
                             : {};
                 }
 

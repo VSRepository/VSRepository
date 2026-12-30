@@ -594,6 +594,82 @@ describe("VSRepository", () => {
             expect(result.count).toBe(sentinel2);
         });
 
+        describe("without a where", () => {
+            describe.each([undefined, null])("%s", where => {
+                it.each<[string, (repo: SoftUserRepository, where: any) => Promise<unknown>]>([
+                    ["delete", (repo, where) => repo.delete(where)],
+                    ["deleteMany", (repo, where) => repo.deleteMany(where)],
+                    ["deleteManyReturning", (repo, where) => repo.deleteManyReturning(where)],
+                    ["upsert", (repo, where) => repo.upsert(where, { name: "Ana" }, { age: 1 })],
+                    ["update", (repo, where) => repo.update(where, { age: 1 })],
+                    ["updateMany", (repo, where) => repo.updateMany(where, { age: 1 })],
+                    ["updateManyReturning", (repo, where) => repo.updateManyReturning(where, { age: 1 })],
+                    ["merge", (repo, where) => repo.merge(where, { age: 1 })],
+                    ["softDelete", (repo, where) => repo.softDelete(where)],
+                    ["softDeleteMany", (repo, where) => repo.softDeleteMany(where)],
+                    ["softDeleteManyReturning", (repo, where) => repo.softDeleteManyReturning(where)],
+                    ["restore", (repo, where) => repo.restore(where)],
+                    ["restoreMany", (repo, where) => repo.restoreMany(where)],
+                    ["restoreManyReturning", (repo, where) => repo.restoreManyReturning(where)],
+                    ["increment", (repo, where) => repo.increment("age", 2, where)],
+                    ["incrementMany", (repo, where) => repo.incrementMany("age", 2, where)],
+                    ["incrementManyReturning", (repo, where) => repo.incrementManyReturning("age", 2, where)],
+                    ["decrement", (repo, where) => repo.decrement("age", 2, where)],
+                    ["decrementMany", (repo, where) => repo.decrementMany("age", 2, where)],
+                    ["decrementManyReturning", (repo, where) => repo.decrementManyReturning("age", 2, where)],
+                    ["multiply", (repo, where) => repo.multiply("age", 2, where)],
+                    ["multiplyMany", (repo, where) => repo.multiplyMany("age", 2, where)],
+                    ["multiplyManyReturning", (repo, where) => repo.multiplyManyReturning("age", 2, where)],
+                    ["divide", (repo, where) => repo.divide("age", 2, where)],
+                    ["divideMany", (repo, where) => repo.divideMany("age", 2, where)],
+                    ["divideManyReturning", (repo, where) => repo.divideManyReturning("age", 2, where)],
+                ])("%s should reject without calling the adapter", async (_method, call) => {
+                    const error = await catchAsyncError(() => call(makeSoft(), where));
+
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("'where' must be provided");
+
+                    for (const method of ADAPTER_METHODS) expect(mocks[method]).not.toHaveBeenCalled();
+                });
+            });
+
+            it("should accept an empty where to affect every record", async () => {
+                await make().deleteMany({});
+
+                expect(mocks.deleteMany).toHaveBeenCalledWith({}, DB);
+            });
+        });
+
+        describe("without a primary key", () => {
+            describe.each([undefined, null])("%s", pk => {
+                it.each<[string, (repo: SoftUserRepository, id: any) => Promise<unknown>]>([
+                    ["get", (repo, id) => repo.get(id)],
+                    ["getOrThrow", (repo, id) => repo.getOrThrow(id)],
+                    ["has", (repo, id) => repo.has(id)],
+                    ["patch", (repo, id) => repo.patch(id, { name: "Ana" })],
+                    ["combine", (repo, id) => repo.combine(id, { name: "Ana" })],
+                    ["remove", (repo, id) => repo.remove(id)],
+                    ["softRemove", (repo, id) => repo.softRemove(id)],
+                    ["recover", (repo, id) => repo.recover(id)],
+                ])("%s should reject without calling the adapter", async (_method, call) => {
+                    const error = await catchAsyncError(() => call(makeSoft(), pk));
+
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("primary key 'id'");
+
+                    for (const method of ADAPTER_METHODS) expect(mocks[method]).not.toHaveBeenCalled();
+                });
+            });
+
+            it.each([0, "", false])("should accept the falsy value %j", async pk => {
+                await make().get(pk as any);
+
+                expect(mocks.findOne).toHaveBeenCalledWith({ id: pk }, DB);
+            });
+        });
+
         describe("merge", () => {
             const stored: User = { id: "1", name: "Ana", age: 20, score: 0, deletedAt: null };
 
@@ -723,7 +799,9 @@ describe("VSRepository", () => {
                         VSRepository.setGlobalConfig({ mergeConfig: { nullBehavior: "ignore" } });
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 
@@ -766,6 +844,18 @@ describe("VSRepository", () => {
                         expect(result).toEqual({ ...stored, age: undefined });
                     });
 
+                    it("should inherit the properties set to undefined in the method", async () => {
+                        const repo = make({ mergeConfig: { nullBehavior: "ignore" } });
+
+                        const result = await repo.merge(
+                            W,
+                            { name: null as any },
+                            { mergeConfig: { nullBehavior: undefined } },
+                        );
+
+                        expect(result).toEqual(stored);
+                    });
+
                     it("should inherit the global config through the repository", async () => {
                         VSRepository.setGlobalConfig({ mergeConfig: { nullBehavior: "ignore" } });
                         const repo = make({ mergeConfig: { undefinedBehavior: "ignore" } });
@@ -806,7 +896,9 @@ describe("VSRepository", () => {
                     it("should combine the fields of the repository and of the method", async () => {
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 
@@ -818,7 +910,7 @@ describe("VSRepository", () => {
                                     fields: {
                                         score: {
                                             strategy: "custom",
-                                            customFn: (target, source) => target + source * 2,
+                                            customFn: (target, source) => (target ?? 0) + source * 2,
                                         },
                                     },
                                 },
@@ -831,7 +923,9 @@ describe("VSRepository", () => {
                     it("should prefer the method's strategy for a field configured in both", async () => {
                         const repo = make({
                             mergeConfig: {
-                                fields: { age: { strategy: "custom", customFn: (target, source) => target + source } },
+                                fields: {
+                                    age: { strategy: "custom", customFn: (target, source) => (target ?? 0) + source },
+                                },
                             },
                         });
 
@@ -1517,13 +1611,18 @@ describe("VSRepository", () => {
             });
         });
 
-        it("should reject with a BASE error for an invalid query when vsPlaceholders is disabled", async () => {
-            const error = await catchAsyncError(() => make({ vsPlaceholders: false }).query(123 as any));
+        describe.each([true, false])("with vsPlaceholders: %s", vsPlaceholders => {
+            it.each([undefined, null, 123, {}])(
+                "should reject with a BASE error for the invalid query %j",
+                async query => {
+                    const error = await catchAsyncError(() => make({ vsPlaceholders }).query(query as any));
 
-            expect(error).toBeInstanceOf(VSRepoError);
-            expect(error.type).toBe(VSRepoErrorType.BASE);
-            expect(error.message).toContain("'query' must be a valid string or a 'VSql' fragment");
-            expect(mocks.query).not.toHaveBeenCalled();
+                    expect(error).toBeInstanceOf(VSRepoError);
+                    expect(error.type).toBe(VSRepoErrorType.BASE);
+                    expect(error.message).toContain("'query' must be a valid string or a 'VSql' fragment");
+                    expect(mocks.query).not.toHaveBeenCalled();
+                },
+            );
         });
 
         it("should return the adapter result as-is by default", async () => {

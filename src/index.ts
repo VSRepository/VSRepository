@@ -8,6 +8,7 @@ export { VSRepoAdapterError } from "./errors/VSRepoAdapterError.js";
 export { DbArg } from "./internal/utils/db-arg.util.js";
 export { VSQueryBuilder } from "./internal/utils/vs-query-builder.util.js";
 export { VSRawQueryBuilder } from "./internal/utils/vs-raw-query-builder.util.js";
+export { VSBrackets } from "./internal/utils/vs-brackets.util.js";
 export { VSql } from "./internal/utils/vs-sql.util.js";
 
 // Decorators
@@ -80,6 +81,7 @@ export type { NumericKeys } from "./types/utils/numeric-keys.type.js";
 export type { NumericLike } from "./types/utils/numeric-like.type.js";
 export type { RestrictMethodOptions } from "./types/utils/restrict-method-options.type.js";
 export type { VSRawQueryBuilderTarget } from "./types/vsrepo/vs-raw-query-builder-target.type.js";
+export type { VSRawQueryBuilderCondition } from "./types/vsrepo/vs-raw-query-builder-condition.type.js";
 export type { VSRawQueryBuilderCteQuery } from "./types/vsrepo/vs-raw-query-builder-cte-query.type.js";
 export type { GetPlaceholderFn } from "./types/utils/get-placeholder-fn.type.js";
 export type { OrderTuple } from "./types/utils/order-tuple.type.js";

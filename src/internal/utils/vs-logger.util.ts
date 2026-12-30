@@ -51,20 +51,33 @@ export class VSLogger {
         return `${ansiColor}${text}${ANSI.reset}`;
     }
 
+    /** Never throws: a log can't make the operation being logged fail, nor hide its error. */
     private stringfy(obj: any): string {
-        return JSON.stringify(
-            obj,
-            (_key, value) => {
-                if (typeof value === "bigint") return `${value.toString()}n`;
+        // Objects from the root to the current one: an object that is only repeated isn't a cycle
+        const ancestors: object[] = [];
 
-                if (value instanceof Error) {
-                    return { name: value.name, message: value.message, stack: value.stack };
-                }
+        const replacer = function (this: unknown, _key: string, value: unknown) {
+            if (typeof value === "bigint") return `${value.toString()}n`;
+            if (typeof value !== "object" || value === null) return value;
 
-                return value;
-            },
-            2,
-        );
+            // `this` is the object that holds the value
+            while (ancestors.length > 0 && ancestors.at(-1) !== this) ancestors.pop();
+
+            if (ancestors.includes(value)) return "[Circular]";
+
+            const resolved =
+                value instanceof Error ? { name: value.name, message: value.message, stack: value.stack } : value;
+
+            ancestors.push(resolved);
+
+            return resolved;
+        };
+
+        try {
+            return JSON.stringify(obj, replacer, 2);
+        } catch (err) {
+            return `[Unserializable: ${err instanceof Error ? err.message : "unknown error"}]`;
+        }
     }
 
     private buildPrefix(level: VSLogLevel): string {

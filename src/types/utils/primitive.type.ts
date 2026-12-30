@@ -5,4 +5,5 @@ import { DecimalLike } from "./decimal-like.type.js";
  *
  * @publicApi
  */
-export type Primitive = string | number | boolean | bigint | symbol | undefined | null | Date | DecimalLike;
+export type Primitive =
+    string | number | boolean | bigint | symbol | undefined | null | Date | DecimalLike | ArrayBuffer | ArrayBufferView;

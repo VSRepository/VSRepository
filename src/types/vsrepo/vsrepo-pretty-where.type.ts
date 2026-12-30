@@ -3,5 +3,4 @@ export interface VSRepoPrettyWhere {
     argName: string;
     autoVal?: boolean | {} | null;
     otherProps?: Record<string, unknown>;
-    betweenMode?: boolean;
 }

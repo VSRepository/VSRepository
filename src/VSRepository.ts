@@ -33,7 +33,7 @@ import { WithIgnoreConflicts } from "./types/utils/with-ignore-conflicts.type.js
 import { PaginatedResult } from "./types/utils/paginated-result.type.js";
 import { MergeConfig, MergeOptions } from "./types/utils/merge-config.type.js";
 import { MergeEntitiesResolver } from "./internal/resolvers/merge-entities.resolver.js";
-import merge from "deepmerge";
+import { deepMerge } from "./internal/utils/deep-merge.util.js";
 import { RelationsOptionsResolver } from "./internal/resolvers/relations-options.resolver.js";
 import { VSRepoEntityFields } from "./types/adapter/vsrepo-entity-fields.type.js";
 import { VSRepoContext, VSRepoRegisteredEntity } from "./types/vsrepo/vsrepo-context.type.js";
@@ -134,7 +134,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
 
         this.mergeConfig =
             config.mergeConfig && this.context.globalConfig.mergeConfig
-                ? merge(this.context.globalConfig.mergeConfig, config.mergeConfig)
+                ? deepMerge(this.context.globalConfig.mergeConfig, config.mergeConfig)
                 : (config.mergeConfig ?? this.context.globalConfig.mergeConfig);
 
         this.logger.logInfo(
@@ -284,6 +284,10 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     private wherePk(pk: PKType): VSRepoWhere<Entity> {
+        if (pk == undefined) {
+            this.fail(`The primary key '${String(this.pkName)}' must be provided`, VSRepoErrorType.BASE);
+        }
+
         return { [this.pkName]: pk } as VSRepoWhere<Entity>;
     }
 
@@ -294,21 +298,25 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
         ) => Promise<R>,
         methodName: string,
         options: MethodOptions<Entity, OrmTypes> = {},
-        merging = false,
+        internalOptions?: { merging?: boolean; requiredWhere?: boolean },
     ): Promise<R> {
         const resolvedOptions = { ...options };
         resolvedOptions.db ??= this.getDbClient();
 
-        resolvedOptions.relationsOptions = this.relationsOptionsResolver.resolve(options, merging);
+        resolvedOptions.relationsOptions = this.relationsOptionsResolver.resolve(options, internalOptions?.merging);
 
         this.logger.logDebug(`Running BaseMethod '${methodName}'`);
 
-        return await fn(resolvedOptions, (where, defaultSee) =>
-            this.mergeWheresResolver.resolve(
+        return await fn(resolvedOptions, (where, defaultSee) => {
+            if (internalOptions?.requiredWhere && where == null) {
+                this.fail(`The 'where' must be provided`, VSRepoErrorType.BASE);
+            }
+
+            return this.mergeWheresResolver.resolve(
                 options.see ?? defaultSee,
                 this.relationsOptionsResolver.resolveWhere(where, options.relationsOptions),
-            ),
-        );
+            );
+        });
     }
 
     /**
@@ -423,24 +431,22 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     /** Runs a `VSql` fragment. Parameters come from the fragment itself, so `options.args` isn't accepted. */
     async query<T = any>(sql: VSql, options?: Omit<VSRepoQueryOptions<OrmTypes>, "args">): Promise<T>;
     async query<T = any>(queryOrSql: string | VSql, options?: VSRepoQueryOptions<OrmTypes>): Promise<T> {
+        if (typeof queryOrSql !== "string" && !(queryOrSql instanceof VSql)) {
+            this.fail("'query' must be a valid string or a 'VSql' fragment", VSRepoErrorType.BASE);
+        }
+
         let query: string;
         let args: any[] | undefined = options?.args;
 
-        const sqlFragment: VSql | undefined =
-            queryOrSql instanceof VSql
-                ? queryOrSql
-                : this.vsPlaceholders
-                  ? VSPlaceholdersParser.parse(queryOrSql, args)
-                  : undefined;
-
-        if (sqlFragment) {
-            const compiled = sqlFragment.compile(index => this.adapter.getPlaceholder(index));
-            query = compiled.query;
-            args = compiled.args;
-        } else if (typeof queryOrSql === "string") {
+        if (typeof queryOrSql === "string" && !this.vsPlaceholders) {
             query = queryOrSql;
         } else {
-            this.fail("'query' must be a valid string or a 'VSql' fragment", VSRepoErrorType.BASE);
+            const sqlFragment =
+                typeof queryOrSql === "string" ? VSPlaceholdersParser.parse(queryOrSql, args) : queryOrSql;
+            const compiled = sqlFragment.compile(index => this.adapter.getPlaceholder(index));
+
+            query = compiled.query;
+            args = compiled.args;
         }
 
         const queryOptions = { ...options, args };
@@ -589,6 +595,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.delete(resolveWhere(where), opt),
             "delete",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -607,6 +614,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.deleteMany(resolveWhere(where), opt),
             "deleteMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -619,6 +627,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.deleteManyReturning(resolveWhere(where), opt),
             "deleteManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -633,6 +642,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.upsert(resolveWhere(where), create, update, opt),
             "upsert",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -646,6 +656,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.update(resolveWhere(where), obj, opt),
             "update",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -672,6 +683,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where), obj, opt),
             "updateMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -685,6 +697,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where), obj, opt),
             "updateManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -706,13 +719,13 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
                     entity,
                     obj,
                     mergeConfig && this.mergeConfig
-                        ? merge(this.mergeConfig, mergeConfig)
+                        ? deepMerge(this.mergeConfig, mergeConfig)
                         : (mergeConfig ?? this.mergeConfig),
                 );
             },
             "merge",
             options,
-            true,
+            { requiredWhere: true, merging: true },
         );
     }
 
@@ -737,13 +750,13 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
                     entity,
                     obj,
                     mergeConfig && this.mergeConfig
-                        ? merge(this.mergeConfig, mergeConfig)
+                        ? deepMerge(this.mergeConfig, mergeConfig)
                         : (mergeConfig ?? this.mergeConfig),
                 );
             },
             "combine",
             options,
-            true,
+            { merging: true },
         );
     }
 
@@ -805,6 +818,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.update(resolveWhere(where, "all"), payload, opt),
             "softDelete",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -830,6 +844,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where, "all"), payload, opt),
             "softDeleteMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -847,6 +862,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where, "all"), payload, opt),
             "softDeleteManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -858,6 +874,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.update(resolveWhere(where, "all"), payload, opt),
             "restore",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -880,6 +897,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateMany(resolveWhere(where, "all"), payload, opt),
             "restoreMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -897,6 +915,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.updateManyReturning(resolveWhere(where, "all"), payload, opt),
             "restoreManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -918,6 +937,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.incrementOne(field, value, resolveWhere(where), opt),
             "increment",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -932,6 +952,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.decrementOne(field, value, resolveWhere(where), opt),
             "decrement",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -946,6 +967,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.multiplyOne(field, value, resolveWhere(where), opt),
             "multiply",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -960,6 +982,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.divideOne(field, value, resolveWhere(where), opt),
             "divide",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -974,6 +997,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.incrementMany(field, value, resolveWhere(where), opt),
             "incrementMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -988,6 +1012,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.incrementManyReturning(field, value, resolveWhere(where), opt),
             "incrementManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1002,6 +1027,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.decrementMany(field, value, resolveWhere(where), opt),
             "decrementMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1016,6 +1042,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.decrementManyReturning(field, value, resolveWhere(where), opt),
             "decrementManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1030,6 +1057,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.multiplyMany(field, value, resolveWhere(where), opt),
             "multiplyMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1044,6 +1072,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.multiplyManyReturning(field, value, resolveWhere(where), opt),
             "multiplyManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1058,6 +1087,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.divideMany(field, value, resolveWhere(where), opt),
             "divideMany",
             options,
+            { requiredWhere: true },
         );
     }
 
@@ -1072,6 +1102,7 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
             (opt, resolveWhere) => this.adapter.divideManyReturning(field, value, resolveWhere(where), opt),
             "divideManyReturning",
             options,
+            { requiredWhere: true },
         );
     }
 

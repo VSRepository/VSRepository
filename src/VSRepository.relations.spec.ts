@@ -522,6 +522,42 @@ describe("VSRepository - soft delete in relations", () => {
             expect(receivedWhere()).toEqual(expected);
         });
 
+        it.each<[VSRepoWhere<Post>]>([
+            [{ title: { contains: undefined } }],
+            [{ title: { contains: undefined, ignoreCase: true } }],
+            [{ title: { not: { contains: undefined } } }],
+            [{ title: {} }],
+            [{ AND: [] }],
+            [{ AND: [{}, { title: undefined }] }],
+            [{ AND: { title: { contains: undefined } } }],
+            [{ NOT: {} }],
+            [{ NOT: [] }],
+            [{ NOT: [{ AND: [{ title: {} }] }] }],
+            [{ tags: { _some: undefined } }],
+        ])("should treat %j as an empty filter", async filter => {
+            await makeUser({ relationsConfig: ACTIVE_POSTS }).find({ posts: { _every: filter, _some: filter } });
+
+            expect(receivedWhere()).toEqual({ posts: { _every: filter, _some: ACTIVE } });
+        });
+
+        it.each<[VSRepoWhere<Post>]>([
+            [{ OR: [] }],
+            [{ OR: [{}] }],
+            [{ title: { in: [] } }],
+            [{ removedAt: { not: null } }],
+            [{ title: { contains: "" } }],
+            [{ removedAt: null }],
+            [{ removedAt: new Date() }],
+            [{ tags: { _some: {} } }],
+            [{ tags: { _every: {} } }],
+            [{ AND: [{}, TITLE] }],
+            [{ NOT: TITLE }],
+        ])("should not treat %j as an empty filter", async filter => {
+            await makeUser({ relationsConfig: ACTIVE_POSTS }).find({ posts: { _every: filter } });
+
+            expect(receivedWhere()).toEqual({ posts: { _every: { OR: [filter, REMOVED] } } });
+        });
+
         it("should apply it to _with and _without", async () => {
             const repo = makeUser({ relationsConfig: { profile: { whereSee: "active" } } });
 

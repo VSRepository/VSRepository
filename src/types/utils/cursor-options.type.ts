@@ -2,7 +2,7 @@ import { CollectionLike } from "./collection-like.type.js";
 import { FieldKind, FieldType } from "./field-kind.type.js";
 
 /**
- * Values of an entity's scalar, non-array fields. It is the object form of a cursor (`after`/`before`)
+ * Values of an entity's scalar fields, except arrays and binaries. It is the object form of a cursor (`after`/`before`)
  * of `VSQueryBuilder.getCursorResult()`: it needs a value for every field of the `orderBy`, and any other
  * key is ignored, so the last item of a page can be passed as is.
  *
@@ -11,11 +11,11 @@ import { FieldKind, FieldType } from "./field-kind.type.js";
 export type CursorValues<T> = {
     [
         P in keyof T as FieldKind<T[P]> extends "scalar"
-            ? NonNullable<FieldType<T[P]>> extends readonly unknown[] | CollectionLike
+            ? NonNullable<FieldType<T[P]>> extends readonly unknown[] | CollectionLike | ArrayBuffer | ArrayBufferView
                 ? never
                 : P
             : never
-    ]?: NonNullable<FieldType<T[P]>>;
+    ]?: FieldType<T[P]>;
 };
 
 /**

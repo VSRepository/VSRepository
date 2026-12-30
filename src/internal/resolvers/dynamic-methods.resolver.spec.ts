@@ -528,6 +528,157 @@ describe("DynamicMethodsResolver", () => {
                 expect(adapter.findMany).toHaveBeenCalledWith({ age: { gte: 18 } }, { db: "default-db" });
             });
 
+            describe("keywords in the field name", () => {
+                it.each<[string, any[], object]>([
+                    ["findByLikeCountEquals", [1], { likeCount: 1 }],
+                    ["findByLikeCountNotEquals", [1], { likeCount: { not: 1 } }],
+                    ["findByLikeCountGreaterThan", [1], { likeCount: { gt: 1 } }],
+                    ["findByLikeCountLessThanEqual", [1], { likeCount: { lte: 1 } }],
+                    ["findByLikeCountIsNull", [], { likeCount: null }],
+                    ["findByCheckInDateNot", [1], { checkInDate: { not: 1 } }],
+                    ["findByCheckInDateBetween", [[1, 2]], { checkInDate: { between: [1, 2] } }],
+                    ["findByInStockIn", [[1]], { inStock: { in: [1] } }],
+                    ["findByInStockIsTrue", [], { inStock: true }],
+                    ["findByNullCountEquals", [1], { nullCount: 1 }],
+                    ["findByIsTrueStoryNot", [1], { isTrueStory: { not: 1 } }],
+                    ["findByEqualPayIsTrue", [], { equalPay: true }],
+                    ["findByEqualPayIn", [[1]], { equalPay: { in: [1] } }],
+                    ["findByContainsSugarLikeIgnoreCase", ["a"], { containsSugar: { like: "a", ignoreCase: true } }],
+                    ["findByPostsSomeLikeCountGreaterThan", [1], { posts: { _some: { likeCount: { gt: 1 } } } }],
+                    ["findByLikeCount", [1], { likeCount: 1 }],
+                    ["findByIsActive", [true], { isActive: true }],
+                    ["findByIgnoreCaseFlagNot", [1], { ignoreCaseFlag: { not: 1 } }],
+                    ["findByNameIgnoreCaseContains", ["a"], { name: { contains: "a", ignoreCase: true } }],
+                    // * No final, a palavra-chave é sempre lida como operador
+                    ["findByCheckIn", [[1]], { check: { in: [1] } }],
+                ])("%s", async (method, args, expectedWhere) => {
+                    const repo = buildRepo(method);
+
+                    await repo[method]!(...args);
+
+                    expect(adapter.findMany).toHaveBeenCalledWith(expectedWhere, { db: "default-db" });
+                });
+            });
+
+            it.each<[string, any[], object]>([
+                ["findByConstructor", ["Ferrari"], { constructor: "Ferrari" }],
+                ["findByConstructorGreaterThan", [1], { constructor: { gt: 1 } }],
+                ["findByConstructorWithName", ["Ferrari"], { constructor: { _with: { name: "Ferrari" } } }],
+                ["findByNameOrConstructorNot", ["a", "b"], { OR: [{ name: "a" }, { constructor: { not: "b" } }] }],
+            ])("%s should filter by the field instead of the inherited 'constructor'", async (method, args, where) => {
+                const inherited = Object.keys(Object);
+
+                await buildRepo(method)[method]!(...args);
+
+                expect(adapter.findMany).toHaveBeenCalledWith(where, { db: "default-db" });
+                expect(Object.hasOwn(vi.mocked(adapter.findMany).mock.lastCall![0]!, Object.keys(where)[0]!)).toBe(
+                    true,
+                );
+                expect(Object.keys(Object)).toEqual(inherited);
+            });
+
+            describe("repeated fields", () => {
+                it.each<[string, any[], object]>([
+                    ["findByNameNotAndNameNot", ["a", "b"], { name: { not: "a" }, AND: [{ name: { not: "b" } }] }],
+                    [
+                        "findByNameNotAndNameNotAndNameNot",
+                        ["a", "b", "c"],
+                        { name: { not: "a" }, AND: [{ name: { not: "b" } }, { name: { not: "c" } }] },
+                    ],
+                    [
+                        "findByNameContainsAndNameContains",
+                        ["a", "b"],
+                        { name: { contains: "a" }, AND: [{ name: { contains: "b" } }] },
+                    ],
+                    [
+                        "findByIdInAndIdIn",
+                        [
+                            ["1", "2"],
+                            ["2", "3"],
+                        ],
+                        { id: { in: ["1", "2"] }, AND: [{ id: { in: ["2", "3"] } }] },
+                    ],
+                    [
+                        "findByNameNotStartsWithAndNameNotEndsWith",
+                        ["a", "b"],
+                        { name: { not: { startsWith: "a" } }, AND: [{ name: { not: { endsWith: "b" } } }] },
+                    ],
+                    ["findByAgeGreaterThanAndAgeLessThan", [18, 30], { age: { gt: 18 }, AND: [{ age: { lt: 30 } }] }],
+                    [
+                        "findByNameContainsIgnoreCaseAndNameStartsWith",
+                        ["a", "b"],
+                        { name: { contains: "a", ignoreCase: true }, AND: [{ name: { startsWith: "b" } }] },
+                    ],
+                    ["findByNameIsNotNullAndNameNot", ["a"], { name: { not: null }, AND: [{ name: { not: "a" } }] }],
+                    // * Uma condição undefined não pode apagar a outra
+                    ["findByNameAndName", ["a", undefined], { name: "a", AND: [{ name: undefined }] }],
+                    // * Cada grupo do OR tem o próprio AND
+                    [
+                        "findByNameNotAndNameNotOrAge",
+                        ["a", "b", 20],
+                        { OR: [{ name: { not: "a" }, AND: [{ name: { not: "b" } }] }, { age: 20 }] },
+                    ],
+                    // * Com AND (maiúsculo)
+                    [
+                        "findByNameNotAndNameNotANDAge",
+                        ["a", "b", 20],
+                        { name: { not: "a" }, AND: [{ age: 20 }, { name: { not: "b" } }] },
+                    ],
+                    [
+                        "findByAgeANDNameNotAndNameNot",
+                        [20, "a", "b"],
+                        { age: 20, AND: [{ name: { not: "a" }, AND: [{ name: { not: "b" } }] }] },
+                    ],
+                    // * Relations: o mesmo operador continua valendo para o mesmo registro
+                    [
+                        "findByPostsSomeTitleAndPostsSomeDraftIsTrue",
+                        ["a"],
+                        { posts: { _some: { title: "a", draft: true } } },
+                    ],
+                    [
+                        "findByPostsSomeTitleAndPostsNoneDraftIsTrue",
+                        ["a"],
+                        { posts: { _some: { title: "a" }, _none: { draft: true } } },
+                    ],
+                    [
+                        "findByPostsSomeTitleContainsAndPostsSomeTitleContains",
+                        ["a", "b"],
+                        { posts: { _some: { title: { contains: "a" }, AND: [{ title: { contains: "b" } }] } } },
+                    ],
+                    [
+                        "findByPostsNoneAndPostsNoneTitle",
+                        ["a"],
+                        { posts: { _none: {} }, AND: [{ posts: { _none: { title: "a" } } }] },
+                    ],
+                ])("%s", async (method, args, expectedWhere) => {
+                    const repo = buildRepo(method);
+
+                    await repo[method]!(...args);
+
+                    expect(adapter.findMany).toHaveBeenCalledWith(expectedWhere, { db: "default-db" });
+                });
+
+                it("should keep every condition on deleteMany", async () => {
+                    const repo = buildRepo("deleteManyByNameNotAndNameNot");
+
+                    await repo.deleteManyByNameNotAndNameNot!("admin", "owner");
+
+                    expect(adapter.deleteMany).toHaveBeenCalledWith(
+                        { name: { not: "admin" }, AND: [{ name: { not: "owner" } }] },
+                        { db: "default-db" },
+                    );
+                });
+
+                it("should not modify the arguments", async () => {
+                    const repo = buildRepo("findByPostsAndPostsSomeTitle");
+                    const posts = { _some: { draft: true } };
+
+                    await repo.findByPostsAndPostsSomeTitle!(posts, "a");
+
+                    expect(posts).toEqual({ _some: { draft: true } });
+                });
+            });
+
             describe("relations", () => {
                 it.each<[string, any[], object]>([
                     ["findByPostsSome", [], { posts: { _some: {} } }],
@@ -722,6 +873,33 @@ describe("DynamicMethodsResolver", () => {
                     await repo.findUsersByWhereName!("Ana");
 
                     expect(adapter.findMany).toHaveBeenCalledWith({ whereName: "Ana" }, { db: "default-db" });
+                });
+
+                it.each<[string, "findMany" | "findOne", object]>([
+                    ["findWhereOrderByAge", "findMany", { age: "ASC" }],
+                    ["findWhereOrderByAgeDesc", "findMany", { age: "DESC" }],
+                    ["findUsersWhereOrderByAgeDesc", "findMany", { age: "DESC" }],
+                    ["findOneWhereOrderByAge", "findOne", { age: "ASC" }],
+                ])(
+                    "should use the Where as the separator when it comes before a By: %s",
+                    async (method, target, order) => {
+                        const repo = buildRepo(method);
+
+                        await repo[method]!({ name: "Ana" });
+
+                        expect(adapter[target]).toHaveBeenCalledWith(
+                            { name: "Ana" },
+                            { db: "default-db", order: [order] },
+                        );
+                    },
+                );
+
+                it("should not use a Where in the field name as the separator", async () => {
+                    const repo = buildRepo("deleteManyByWhereClauseEquals");
+
+                    await repo.deleteManyByWhereClauseEquals!("a");
+
+                    expect(adapter.deleteMany).toHaveBeenCalledWith({ whereClause: "a" }, { db: "default-db" });
                 });
 
                 it("should resolve the prefix with precedence over the infix (findOne vs find)", async () => {
@@ -1001,6 +1179,56 @@ describe("DynamicMethodsResolver", () => {
             });
         });
 
+        describe("required arguments", () => {
+            describe.each([undefined, null])("%s", empty => {
+                it.each<[string, any[], string]>([
+                    ["updateByName", ["Ana", empty], "data"],
+                    ["updateManyByName", ["Ana", empty], "data"],
+                    ["updateManyReturningByName", ["Ana", empty], "data"],
+                    ["updateManyWhere", [{ name: "Ana" }, empty], "data"],
+                    ["upsertByName", ["Ana", empty, { age: 2 }], "create"],
+                    ["upsertByName", ["Ana", { age: 1 }, empty], "update"],
+                    ["findWhere", [empty], "where"],
+                    ["findAndCountWhere", [empty], "where"],
+                    ["deleteWhere", [empty], "where"],
+                    ["deleteManyWhere", [empty], "where"],
+                    ["updateManyWhere", [empty, { age: 1 }], "where"],
+                    ["upsertWhere", [empty, { age: 1 }, { age: 2 }], "where"],
+                ])("%s(%j) should reject without calling the adapter", async (method, args, name) => {
+                    const repo = buildRepo(method);
+
+                    // with and without the options, since they change the position of the arguments
+                    for (const callArgs of [args, [...args, { db: "tx" }]]) {
+                        const error = await catchAsyncError(() => repo[method]!(...callArgs));
+
+                        expect(error).toBeInstanceOf(VSRepoError);
+                        expect(error.type).toBe(VSRepoErrorType.DYNAMIC);
+                        expect(error.message).toContain(`The '${name}' argument must be provided`);
+                    }
+
+                    for (const fn of Object.values(adapter)) {
+                        if (fn !== adapter.getDbClient) expect(fn).not.toHaveBeenCalled();
+                    }
+                });
+            });
+
+            it("should accept an empty where", async () => {
+                const repo = buildRepo("deleteManyWhere");
+
+                await repo.deleteManyWhere!({});
+
+                expect(adapter.deleteMany).toHaveBeenCalledWith({}, { db: "default-db" });
+            });
+
+            it("should accept undefined in the conditions of a By", async () => {
+                const repo = buildRepo("deleteManyByName");
+
+                await repo.deleteManyByName!(undefined);
+
+                expect(adapter.deleteMany).toHaveBeenCalledWith({ name: undefined }, { db: "default-db" });
+            });
+        });
+
         describe("ordering and pagination", () => {
             const defaultOrdering = [{ name: "ASC" }] as any;
 
@@ -1105,6 +1333,25 @@ describe("DynamicMethodsResolver", () => {
                 expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", order });
             });
 
+            it("should use the order and the pagination of the options when the positional ones are undefined", async () => {
+                const repo = buildRepo("findByNamePaginatedAndOrdered");
+                const pagination = { limit: 3 };
+                const order = [{ id: "ASC" }];
+
+                await repo.findByNamePaginatedAndOrdered!("Ana", undefined, undefined, { order, pagination });
+
+                expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", order, pagination });
+            });
+
+            it("should prefer the positional pagination over the one in the options", async () => {
+                const repo = buildRepo("findByNamePaginated");
+                const pagination = { limit: 3 };
+
+                await repo.findByNamePaginated!("Ana", pagination, { pagination: { limit: 10 } });
+
+                expect(adapter.findMany).toHaveBeenCalledWith({ name: "Ana" }, { db: "default-db", pagination });
+            });
+
             it("should support ordering by name together with a positional pagination suffix", async () => {
                 const repo = buildRepo("findByNameOrderByAgeDescPaginated");
                 const pagination = { page: 1, size: 3 };
@@ -1133,6 +1380,31 @@ describe("DynamicMethodsResolver", () => {
                     expect(adapter.findMany).toHaveBeenCalledWith(
                         { name: "Ana" },
                         { db: "default-db", order: defaultOrdering },
+                    );
+                });
+
+                it("should fall back to the injected and default orderings when the positional order is undefined", async () => {
+                    resolver = new DynamicMethodsResolver(
+                        logger,
+                        adapter,
+                        mergeWheresResolver,
+                        relationsOptionsResolver,
+                        defaultOrdering,
+                    );
+                    const injectOrdering = [{ age: "DESC" }] as any;
+
+                    await buildRepo("findByNameOrdered").findByNameOrdered!("Ana", undefined);
+                    await buildRepo("findByNameOrdered", { injectOrdering }).findByNameOrdered!("Ana", undefined);
+
+                    expect(adapter.findMany).toHaveBeenNthCalledWith(
+                        1,
+                        { name: "Ana" },
+                        { db: "default-db", order: defaultOrdering },
+                    );
+                    expect(adapter.findMany).toHaveBeenNthCalledWith(
+                        2,
+                        { name: "Ana" },
+                        { db: "default-db", order: injectOrdering },
                     );
                 });
 
@@ -1458,6 +1730,26 @@ describe("DynamicMethodsResolver", () => {
             });
         });
 
+        it("should use the default db when the DbArg wraps undefined, without sending it as a query arg", async () => {
+            resolver = new DynamicMethodsResolver(
+                logger,
+                adapter,
+                mergeWheresResolver,
+                relationsOptionsResolver,
+                undefined,
+                false,
+            );
+            const { repo } = buildQueryRepo("findByName", "select * from user where name = $1");
+
+            await repo.findByName!("Ana", new DbArg(undefined));
+
+            expect(adapter.query).toHaveBeenCalledWith("select * from user where name = $1", {
+                db: "default-db",
+                args: ["Ana"],
+                modifying: false,
+            });
+        });
+
         it("should pass the modifying flag to the adapter", async () => {
             const { repo } = buildQueryRepo("deactivate", "update user set active = false where id = ?1", {
                 modifying: true,
@@ -1517,6 +1809,96 @@ describe("DynamicMethodsResolver", () => {
                 modifying: false,
                 singleResult: true,
             });
+        });
+    });
+
+    describe("replacing the decorator of an inherited method", () => {
+        const SQL = "select * from user where name = ?1";
+
+        const run = async (Repository: new () => object, method = "findByName") => {
+            const repo = new Repository() as any;
+
+            vi.mocked(adapter.findMany).mockClear();
+            vi.mocked(adapter.query).mockClear();
+            resolver.resolve(repo);
+            resolver.resolveQueries(repo);
+            await repo[method]("Ana");
+
+            return {
+                dynamic: vi.mocked(adapter.findMany).mock.calls.length,
+                query: vi.mocked(adapter.query).mock.calls.length,
+            };
+        };
+
+        it("should replace the parent's @QueryMethod with the child's @DynamicMethod, without changing the parent", async () => {
+            class Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+            class Child extends Parent {
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class Grandchild extends Child {}
+
+            await expect(run(Child)).resolves.toEqual({ dynamic: 1, query: 0 });
+            await expect(run(Grandchild)).resolves.toEqual({ dynamic: 1, query: 0 });
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 0, query: 1 });
+        });
+
+        it("should replace it whether the child's other @QueryMethod comes before or after", async () => {
+            class Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+            class Before extends Parent {
+                @QueryMethod(SQL)
+                declare other: any;
+
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class After extends Parent {
+                @DynamicMethod()
+                declare findByName: any;
+
+                @QueryMethod(SQL)
+                declare other: any;
+            }
+
+            for (const Child of [Before, After]) {
+                await expect(run(Child)).resolves.toEqual({ dynamic: 1, query: 0 });
+                await expect(run(Child, "other")).resolves.toEqual({ dynamic: 0, query: 1 });
+            }
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 0, query: 1 });
+        });
+
+        it("should replace the parent's @DynamicMethod with the child's @QueryMethod, without changing the parent", async () => {
+            class Parent {
+                @DynamicMethod()
+                declare findByName: any;
+            }
+            class Child extends Parent {
+                @QueryMethod(SQL)
+                declare findByName: any;
+            }
+
+            await expect(run(Child)).resolves.toEqual({ dynamic: 0, query: 1 });
+            expect(resolver.resolve(new Child() as any)).toBe(0);
+            await expect(run(Parent)).resolves.toEqual({ dynamic: 1, query: 0 });
+        });
+
+        it("should not resolve the name of a @DynamicMethod that was replaced", async () => {
+            class Parent {
+                @DynamicMethod()
+                declare customSearch: any;
+            }
+            class Child extends Parent {
+                @QueryMethod(SQL)
+                declare customSearch: any;
+            }
+
+            await expect(run(Child, "customSearch")).resolves.toEqual({ dynamic: 0, query: 1 });
         });
     });
 });

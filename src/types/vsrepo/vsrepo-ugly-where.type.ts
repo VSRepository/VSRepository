@@ -6,7 +6,6 @@ export type VSRepoUglyWhere = {
     properties?: {
         ignoreCase?: boolean;
     };
-    betweenMode?: boolean;
     name: string;
     nestedField?: string;
     /** Field referenced by this part of the method name, used to validate it against the entity. */

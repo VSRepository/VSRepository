@@ -37,7 +37,7 @@ interface User {
 const entityFields: VSRepoEntityFields = {
     scalarFields: ["id", "name", "age", "inStock", "checkIn", "isActive"],
     relations: {
-        address: { kind: "to-one", scalarFields: () => ["city", "zip", "isPrimary"] },
+        address: { kind: "to-one", scalarFields: () => ["city", "zip", "isPrimary", "optIn"] },
         orders: { kind: "to-many", scalarFields: () => ["total", "status"] },
     },
 };
@@ -96,6 +96,13 @@ describe("DynamicMethodsResolver - fields validation", () => {
         adapter = { getEntityFields, getDbClient: vi.fn(), getPlaceholder: vi.fn() } as any;
     });
 
+    it.each(["findByConstructor", "findByConstructorWithName", "findByNameOrderByConstructor"])(
+        "should report the field of %s as not found instead of taking the inherited 'constructor'",
+        method => {
+            expect(build({ [method]: undefined }, true)).toThrow(/'constructor' was not found/);
+        },
+    );
+
     describe("valid method names", () => {
         it("should resolve names that match the entity", () => {
             const resolve = build(
@@ -126,6 +133,20 @@ describe("DynamicMethodsResolver - fields validation", () => {
             );
 
             expect(resolve()).toBe(3);
+        });
+
+        it("should accept a keyword that isn't at the end of the field name", () => {
+            const resolve = build(
+                {
+                    findByInStock: undefined,
+                    findByInStockIsTrue: undefined,
+                    findByIsActive: undefined,
+                    findByAddressWithIsPrimary: undefined,
+                },
+                true,
+            );
+
+            expect(resolve()).toBe(4);
         });
     });
 
@@ -188,24 +209,18 @@ describe("DynamicMethodsResolver - fields validation", () => {
         });
 
         it("should hint to use Equals when the name was read as an operator", () => {
-            const error = catchError(
-                build({ findByInStock: undefined, findByCheckIn: undefined, findByIsActive: undefined }, true),
-            );
+            const error = catchError(build({ findByCheckIn: undefined }, true));
 
-            expect(error.message).toContain("(3 problem(s))");
-            expect(error.message).toContain("the field 'stock' was not found");
-            expect(error.message).toContain("'InStockEquals'");
+            expect(error.message).toContain("(1 problem(s))");
             expect(error.message).toContain("the field 'check' was not found");
             expect(error.message).toContain("'CheckInEquals'");
-            expect(error.message).toContain("the field 'active' was not found");
-            expect(error.message).toContain("'IsActiveEquals'");
         });
 
         it("should hint to use Equals for an operator-like field of a relation", () => {
-            const error = catchError(build({ findByAddressWithIsPrimary: undefined }, true));
+            const error = catchError(build({ findByAddressWithOptIn: undefined }, true));
 
-            expect(error.message).toContain("the field 'primary' was not found in the relation 'address'");
-            expect(error.message).toContain("'IsPrimaryEquals'");
+            expect(error.message).toContain("the field 'opt' was not found in the relation 'address'");
+            expect(error.message).toContain("'OptInEquals'");
         });
 
         it("should mention proxyTo in the problem", () => {
