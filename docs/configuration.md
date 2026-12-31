@@ -39,6 +39,8 @@ VSRepository.setGlobalConfig({
 });
 ```
 
+Each call **replaces** the whole previous configuration of the same [context](#contexts), it isn't merged with it: a field left out of the second call goes back to its default.
+
 | Field                    | Description                                                                                                                                                                                                 |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `softDeleteField`        | Soft-delete field used by `@EnableSoftDelete()` when it doesn't specify one itself.                                                                                                                         |

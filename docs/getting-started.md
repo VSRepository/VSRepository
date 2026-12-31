@@ -297,7 +297,7 @@ If you use Git, add `node_modules`, `dist`, `dev.db` and, with Prisma, `src/gene
 The repository of both options has the same three parts:
 
 - **The generics**, in `VSRepository<User, string, OrmTypes>`: the type of the entity, the type of its primary key, and the types of your ORM. The third one is optional, but without it the transaction, the `db` option and `getDbClient()` are typed as `any`.
-- **The adapter**, passed to `super()`: it translates the calls of the repository to your ORM. It is the only part that changes from one ORM to another.
+- **The adapter**, passed to `super()`: it translates the calls of the repository to your ORM.
 - **The dynamic methods**: `findOneByEmail` has no body, because VSRepository creates it from its name.
 
 > [!IMPORTANT]
@@ -333,14 +333,14 @@ Methods such as `save`, `find`, `patch` and `remove` come ready with the reposit
 ## Next steps
 
 - [Base methods](./base-methods.md): everything that is ready in the repository.
-- [Soft-delete](./soft-delete.md) and [Configuration](./configuration.md): how to enable soft-delete and adjust the repository.
 - [Filters](./where.md): every operator of the `where`, such as `gte`, `contains` and `OR`.
-- [Dynamic methods](./dynamic-methods.md): the names you can use, such as `findByNameContains`.
 - [`select` and `relations`](./select-and-relations.md): choosing fields and loading relations.
+- [Dynamic methods](./dynamic-methods.md): the names you can use, such as `findByNameContains`.
+- [Soft-delete](./soft-delete.md): hiding records instead of deleting them.
 - [Transactions](./transactions.md): several operations that succeed or fail together.
+- [Error handling](./error-handling.md): which errors are thrown and how to identify them.
+- [Configuration](./configuration.md): the options of the repository and the global defaults.
 - [NestJS integration](./nestjs.md): using the repositories with dependency injection.
 - The documentation of your adapter: [Prisma 7](https://github.com/VSRepository/VSRepoPrisma7Adapter) or [MikroORM](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
-
-[prisma-limitations]: https://github.com/VSRepository/VSRepoPrisma7Adapter#provider-specific-limitations
 
 [⬆️ Back to the top](#top)

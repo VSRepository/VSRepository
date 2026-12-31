@@ -297,7 +297,7 @@ Se você usa Git, coloque `node_modules`, `dist`, `dev.db` e, com o Prisma, `src
 O repository das duas opções tem as mesmas três partes:
 
 - **Os generics**, em `VSRepository<User, string, OrmTypes>`: o tipo da entidade, o tipo da chave primária dela e os tipos do seu ORM. O terceiro é opcional, mas sem ele a transação, a option `db` e o `getDbClient()` são tipados como `any`.
-- **O adapter**, passado para o `super()`: ele traduz as chamadas do repository para o seu ORM. É a única parte que muda de um ORM para outro.
+- **O adapter**, passado para o `super()`: ele traduz as chamadas do repository para o seu ORM.
 - **Os métodos dinâmicos**: o `findOneByEmail` não tem corpo, porque o VSRepository o cria a partir do nome.
 
 > [!IMPORTANT]
@@ -333,14 +333,14 @@ O [VSRepoExample](https://github.com/VSRepository/VSRepoExample) é uma API de l
 ## Próximos passos
 
 - [Métodos base](./base-methods.pt-BR.md): tudo o que já vem pronto no repository.
-- [Soft-delete](./soft-delete.pt-BR.md) e [Configuração](./configuration.pt-BR.md): como habilitar o soft-delete e ajustar o repository.
 - [Filtros](./where.pt-BR.md): todos os operadores do `where`, como `gte`, `contains` e `OR`.
-- [Métodos dinâmicos](./dynamic-methods.pt-BR.md): os nomes que você pode usar, como `findByNameContains`.
 - [`select` e `relations`](./select-and-relations.pt-BR.md): escolher campos e carregar relações.
+- [Métodos dinâmicos](./dynamic-methods.pt-BR.md): os nomes que você pode usar, como `findByNameContains`.
+- [Soft-delete](./soft-delete.pt-BR.md): esconder registros em vez de apagá-los.
 - [Transações](./transactions.pt-BR.md): várias operações que dão certo ou falham juntas.
+- [Tratamento de erros](./error-handling.pt-BR.md): quais erros são lançados e como identificá-los.
+- [Configuração](./configuration.pt-BR.md): as options do repository e os padrões globais.
 - [Integração com NestJS](./nestjs.pt-BR.md): usar os repositories com injeção de dependência.
 - A documentação do seu adapter: [Prisma 7](https://github.com/VSRepository/VSRepoPrisma7Adapter) ou [MikroORM](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
-
-[prisma-limitations]: https://github.com/VSRepository/VSRepoPrisma7Adapter#provider-specific-limitations
 
 [⬆️ Voltar ao topo](#top)

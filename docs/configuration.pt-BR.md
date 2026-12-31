@@ -39,6 +39,8 @@ VSRepository.setGlobalConfig({
 });
 ```
 
+Cada chamada **substitui** por completo a configuração anterior do mesmo [contexto](#contextos), sem mesclar as duas: um campo que ficar de fora da segunda chamada volta ao padrão.
+
 | Campo                    | Descrição                                                                                                                                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `softDeleteField`        | Campo de soft-delete usado pelo `@EnableSoftDelete()` quando ele não especifica um próprio.                                                                                                                                            |
