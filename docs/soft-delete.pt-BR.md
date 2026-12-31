@@ -38,6 +38,8 @@ Isso libera oito métodos extras:
 
 Chamar qualquer um deles num repository sem `@EnableSoftDelete` lança um `VSRepoError`. `delete`, `remove` e os outros métodos de remoção continuam **permanentes**, mesmo com o soft-delete habilitado.
 
+Se nenhum registro for encontrado, `softDelete`, `softRemove`, `restore` e `recover` lançam o mesmo erro `NOT_FOUND` do `update` — veja [Quando nenhum registro é encontrado](./base-methods.pt-BR.md#quando-nenhum-registro-é-encontrado).
+
 Todos os métodos aceitam uma option `see` que controla a visibilidade de registros com soft-delete — inclusive os oito métodos acima:
 
 ```typescript

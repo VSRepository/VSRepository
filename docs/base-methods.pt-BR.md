@@ -83,6 +83,19 @@ await userRepository.update({ email: "maria@email.com" }, { active: false });
 await userRepository.deleteMany({ active: false });
 ```
 
+### Quando nenhum registro é encontrado
+
+| Métodos                                                                                                               | Resultado                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `findOne`, `get`, `merge`, `combine`, `sum`, `average`, `min`, `max`                                                  | `null`                                                                                                          |
+| `find`, `updateManyReturning`, `deleteManyReturning` e os outros `*ManyReturning`                                     | `[]`                                                                                                            |
+| `count`, `updateMany`, `deleteMany` e os outros `*Many`                                                               | `0`                                                                                                             |
+| `exists`, `has`                                                                                                       | `false`                                                                                                         |
+| `save`, `upsert`                                                                                                      | Criam o registro.                                                                                               |
+| `findOneOrThrow`, `getOrThrow`, `update`, `patch`, `delete`, `remove`, `increment`, `decrement`, `multiply`, `divide` | Lançam um `VSRepoAdapterError` com o código `NOT_FOUND`. Veja [Tratamento de erros](./error-handling.pt-BR.md). |
+
+Com o [soft-delete](./soft-delete.pt-BR.md) habilitado, um registro removido conta como não encontrado por padrão; use o `see` para mudar isso. A exceção é o `save`, que olha só a chave primária e atualiza o registro mesmo que ele esteja removido.
+
 ### Buscando registros e o total
 
 `findAndCount(where?, options?)` busca os registros que baterem em `where` **e** o total de registros que batem, em uma única chamada — a base de uma listagem paginada. Ele resolve para um [`PaginatedResult`](./utility-types.pt-BR.md): `{ result: Entity[]; count: number }`.

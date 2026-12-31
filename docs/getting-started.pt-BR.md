@@ -296,7 +296,7 @@ Se você usa Git, coloque `node_modules`, `dist`, `dev.db` e, com o Prisma, `src
 
 O repository das duas opções tem as mesmas três partes:
 
-- **Os generics**, em `VSRepository<User, string, OrmTypes>`: o tipo da entidade, o tipo da chave primária dela e os tipos do seu ORM. O terceiro é opcional, mas sem ele a transação, a option `db` e o `getDbClient()` são tipados como `any`.
+- **Os generics**, em `VSRepository<User, string, OrmTypes>`: o tipo da entidade, o tipo da chave primária dela e os tipos do seu ORM. O terceiro é opcional, mas sem ele a transação, as options `db` e `adapterOptions` e o `getDbClient()` são tipados como `any`.
 - **O adapter**, passado para o `super()`: ele traduz as chamadas do repository para o seu ORM.
 - **Os métodos dinâmicos**: o `findOneByEmail` não tem corpo, porque o VSRepository o cria a partir do nome.
 

@@ -13,18 +13,18 @@
 
 🇺🇸 You're reading the English version. [🇧🇷 Ler em português](./README.pt-BR.md)
 
-VSRepository is an **ORM-agnostic repository pattern library for TypeScript**. Inspired by **Spring Data JPA**, it provides a consistent abstraction layer with support for **derived query methods**, **query builders**, **native soft-delete**, **raw SQL query methods**, **atomic and aggregate operations** and **native ORM transactions**. All of this is powered by **adapters**, allowing VSRepository to work with different ORMs.
+VSRepository is an **ORM-agnostic repository pattern library for TypeScript**, inspired by **Spring Data JPA**. You write the repository once, and an **adapter** connects it to your ORM.
 
 VSRepository lets you create typed repositories with:
 
-- Automatic **base methods**: `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow`, `save`, `create`, `createMany`, `update`, `updateMany`, `upsert`, `patch`, `merge`, `combine`, `delete`, `deleteMany`, `remove`, `count`, `exists`, `has`, plus atomic (`increment`, `decrement`, ...) and aggregate (`sum`, `max`, ...) methods
-- **Native soft-delete** with `@EnableSoftDelete`: `softDelete`, `softRemove`, `softDeleteMany`, `softDeleteManyReturning`, `restore`, `recover`, `restoreMany`, `restoreManyReturning`
-- **Dynamic methods** inferred from a `declare` field name via the `@DynamicMethod` decorator: `findOneByEmail`, `findByStatusPaginated`, `updateById`
-- **Raw SQL query methods** via the `@QueryMethod` decorator, parameterized `VSql` fragments for ad-hoc `query()` calls, and agnostic `?1`, `?2` placeholders
-- Ad-hoc **`select`/`relations`** per call
-- Strong **TypeScript** typing across the repository API
-- Native ORM **transactions**, shared across repositories
-- An **ORM-agnostic core** — the same repository class works with any `VSRepoAdapter` implementation
+- Ready-made **base methods**: CRUD, batch, atomic (`increment`) and aggregate (`sum`) operations
+- **Dynamic methods** created from their name, such as `findOneByEmail`
+- **Native soft-delete** with `@EnableSoftDelete`
+- **`select` and `relations`** on each call
+- **Query builders** for queries assembled at runtime
+- **Raw SQL** with `@QueryMethod` and placeholders that work on any database
+- Native ORM **transactions**, shared between repositories
+- An **ORM-agnostic core**: the same API with any adapter
 
 ---
 
@@ -51,11 +51,11 @@ The example below assumes a project that already has Prisma 7 set up, with a `Us
 ```typescript
 // src/repositories/user.repository.ts
 import { VSRepository, DynamicMethod } from "vsrepo";
-import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
+import { Prisma7Adapter, type Prisma7OrmTypes } from "@vsrepo/prisma7-adapter";
 import prisma from "../configs/db.js";
-import type { User } from "../../generated/prisma/client.js";
+import type { PrismaClient, User } from "../../generated/prisma/client.js";
 
-class UserRepository extends VSRepository<User, string> {
+class UserRepository extends VSRepository<User, string, Prisma7OrmTypes<PrismaClient>> {
     constructor() {
         super({
             adapter: new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" }),
@@ -71,6 +71,16 @@ class UserRepository extends VSRepository<User, string> {
 
 export default new UserRepository();
 ```
+
+`VSRepository` takes three generics:
+
+| Generic    | In the example                  | What it is                                                                                         |
+| ---------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Entity`   | `User`                          | The type of the entity, used in filters, data and return values.                                   |
+| `PKType`   | `string`                        | The type of the primary key, used in methods such as `get(id)` and `remove(id)`.                   |
+| `OrmTypes` | `Prisma7OrmTypes<PrismaClient>` | The types of your ORM, exported by the adapter. On MikroORM, it is `MikroOrmTypes<EntityManager>`. |
+
+`OrmTypes` is optional, but without it `getDbClient()`, the transaction, `db` and `adapterOptions` are typed as `any`.
 
 > The core API (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums and types) is imported from the single `vsrepo` entry point. The concrete adapter comes from a **separate** package (`@vsrepo/*-adapter`). On Prisma 7, install the published [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter); on MikroORM 7, the published [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
 

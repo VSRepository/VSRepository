@@ -38,6 +38,8 @@ This unlocks eight extra methods:
 
 Calling any of them on a repository without `@EnableSoftDelete` throws a `VSRepoError`. `delete`, `remove` and the other delete methods stay **permanent**, even with soft-delete enabled.
 
+If no record is found, `softDelete`, `softRemove`, `restore` and `recover` throw the same `NOT_FOUND` error as `update` — see [When no record is found](./base-methods.md#when-no-record-is-found).
+
 Every method accepts a `see` option controlling visibility of soft-deleted rows — including the eight methods above:
 
 ```typescript

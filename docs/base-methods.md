@@ -83,6 +83,19 @@ await userRepository.update({ email: "maria@email.com" }, { active: false });
 await userRepository.deleteMany({ active: false });
 ```
 
+### When no record is found
+
+| Methods                                                                                                               | Result                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `findOne`, `get`, `merge`, `combine`, `sum`, `average`, `min`, `max`                                                  | `null`                                                                                             |
+| `find`, `updateManyReturning`, `deleteManyReturning` and the other `*ManyReturning`                                   | `[]`                                                                                               |
+| `count`, `updateMany`, `deleteMany` and the other `*Many`                                                             | `0`                                                                                                |
+| `exists`, `has`                                                                                                       | `false`                                                                                            |
+| `save`, `upsert`                                                                                                      | Create the record.                                                                                 |
+| `findOneOrThrow`, `getOrThrow`, `update`, `patch`, `delete`, `remove`, `increment`, `decrement`, `multiply`, `divide` | Throw a `VSRepoAdapterError` with the code `NOT_FOUND`. See [Error handling](./error-handling.md). |
+
+With [soft-delete](./soft-delete.md) enabled, a removed record counts as not found by default; use `see` to change that. The exception is `save`, which looks only at the primary key and updates the record even if it is removed.
+
 ### Finding records and their total
 
 `findAndCount(where?, options?)` fetches the records matching `where` **and** the total number of matching records in a single call — the usual building block of a paginated listing. It resolves to a [`PaginatedResult`](./utility-types.md): `{ result: Entity[]; count: number }`.

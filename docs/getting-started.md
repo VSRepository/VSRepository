@@ -296,7 +296,7 @@ If you use Git, add `node_modules`, `dist`, `dev.db` and, with Prisma, `src/gene
 
 The repository of both options has the same three parts:
 
-- **The generics**, in `VSRepository<User, string, OrmTypes>`: the type of the entity, the type of its primary key, and the types of your ORM. The third one is optional, but without it the transaction, the `db` option and `getDbClient()` are typed as `any`.
+- **The generics**, in `VSRepository<User, string, OrmTypes>`: the type of the entity, the type of its primary key, and the types of your ORM. The third one is optional, but without it the transaction, the `db` and `adapterOptions` options and `getDbClient()` are typed as `any`.
 - **The adapter**, passed to `super()`: it translates the calls of the repository to your ORM.
 - **The dynamic methods**: `findOneByEmail` has no body, because VSRepository creates it from its name.
 
