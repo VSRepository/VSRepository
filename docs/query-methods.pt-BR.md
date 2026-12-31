@@ -103,7 +103,7 @@ const linhasAfetadas = await userRepository.query<number>(
 | `modifying`    | `boolean`                       | `false`                     | Quando `true`, retorna o número de linhas afetadas.                                                                                                                                                                                                                                                                  |
 | `singleResult` | `boolean`                       | `false`                     | Quando `true`, transforma um resultado em array no seu primeiro elemento (`null` se vazio). Não tem efeito em resultados que não são array (ex.: o número de linhas afetadas de uma query `modifying`).                                                                                                              |
 
-Assim como os métodos base, dinâmicos e query, `query()` aceita `db` em `options` para participar de um bloco `transaction()`.
+Assim como os métodos base e dinâmicos, `query()` aceita `db` em `options` para participar de um bloco `transaction()`.
 
 ## Placeholders agnósticos com `vsPlaceholders`
 

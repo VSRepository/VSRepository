@@ -69,7 +69,7 @@ Os contextos não herdam uns dos outros: um repository de `"analytics"` ignora a
 
 ## Métodos base
 
-Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um filtro [`VSRepoWhere`](./utility-types.pt-BR.md) — o mesmo usado pelos métodos dinâmicos e pelo query builder.
+Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um filtro [`VSRepoWhere`](./where.pt-BR.md) — o mesmo usado pelos métodos dinâmicos e pelo query builder. Veja todos os operadores em [Filtros](./where.pt-BR.md).
 
 **Leitura**
 

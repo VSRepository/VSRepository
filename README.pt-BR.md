@@ -42,6 +42,10 @@ npm i vsrepo@dev @vsrepo/prisma7-adapter@dev
 
 ## Uso básico
 
+> **Chegou agora?** Siga os [Primeiros passos](./docs/getting-started.pt-BR.md): de uma pasta vazia até um repository funcionando, com **Prisma 7** ou **MikroORM 7**. Para ver uma aplicação completa, veja o [VSRepoExample](https://github.com/VSRepository/VSRepoExample).
+
+O exemplo abaixo supõe um projeto que já tem o Prisma 7 configurado, com um model `User`.
+
 ### Criando um repository
 
 ```typescript
@@ -99,9 +103,11 @@ As seções acima (instalação, uso básico) são o essencial para começar. Tu
 
 | Guia                                                                     | Cobre                                                                                                                                                                           |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Primeiros passos](./docs/getting-started.pt-BR.md)                      | De uma pasta vazia até um repository funcionando, passo a passo, com Prisma 7 ou MikroORM 7.                                                                                    |
 | [Status dos adapters](./docs/adapters.pt-BR.md)                          | Quais adapters de ORM existem hoje, o que "agnóstico de ORM por design" significa na prática, e como instalar, escrever ou publicar o seu.                                      |
 | [Métodos base, configuração & soft-delete](./docs/base-methods.pt-BR.md) | Config do construtor, configuração global, os métodos CRUD automáticos, soft-delete nativo (`@EnableSoftDelete`), e os métodos atômicos/de agregação (`increment`, `sum`, ...). |
 | [`select` e `relations`](./docs/select-and-relations.pt-BR.md)           | Seleção de campos e carregamento de relações ad-hoc em qualquer chamada, e o `InferMethodReturn` para estreitar o tipo de retorno de acordo.                                    |
+| [Filtros (`where`)](./docs/where.pt-BR.md)                               | Todos os operadores de filtro, `AND`/`OR`/`NOT`, filtros de relation, e como `null` e filtros vazios se comportam.                                                              |
 | [Métodos dinâmicos](./docs/dynamic-methods.pt-BR.md)                     | Métodos no estilo `findByEmail`, resolvidos a partir de um nome de método `declare`d: prefixos, filtros de campo, operadores lógicos, filtros de relação, ordenação/paginação.  |
 | [Query methods (SQL raw)](./docs/query-methods.pt-BR.md)                 | SQL raw via `@QueryMethod`, fragmentos parametrizados `VSql` e os placeholders agnósticos `?1`/`?2` (`vsPlaceholders`).                                                         |
 | [Query builder](./docs/query-builder.pt-BR.md)                           | A API fluente `createQueryBuilder()` para queries montadas em tempo de execução.                                                                                                |

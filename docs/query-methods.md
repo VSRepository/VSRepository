@@ -102,7 +102,7 @@ const affectedRows = await userRepository.query<number>(VSql.sql`UPDATE "user" S
 | `modifying`    | `boolean`                       | `false`                     | When `true`, returns the number of affected rows.                                                                                                                                                                                                                                                                 |
 | `singleResult` | `boolean`                       | `false`                     | When `true`, collapses an array result into its first element (`null` if empty). Has no effect on non-array results (e.g. a `modifying` query's affected-row count).                                                                                                                                              |
 
-Just like base, dynamic and query methods, `query()` accepts `db` in `options` to participate in a `transaction()` block.
+Just like base and dynamic methods, `query()` accepts `db` in `options` to participate in a `transaction()` block.
 
 ## Agnostic placeholders with `vsPlaceholders`
 

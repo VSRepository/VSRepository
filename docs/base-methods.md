@@ -69,7 +69,7 @@ Contexts don't inherit from each other: a repository of `"analytics"` ignores th
 
 ## Base methods
 
-Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoWhere`](./utility-types.md) filter — the same one used by dynamic methods and the query builder.
+Available automatically on every `VSRepository` subclass. `where` is a [`VSRepoWhere`](./where.md) filter — the same one used by dynamic methods and the query builder. See [Filters](./where.md) for every operator.
 
 **Reading**
 

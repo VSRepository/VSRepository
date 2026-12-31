@@ -42,6 +42,10 @@ npm i vsrepo@dev @vsrepo/prisma7-adapter@dev
 
 ## Basic usage
 
+> **New here?** Follow [Getting started](./docs/getting-started.md): from an empty folder to a working repository, with **Prisma 7** or **MikroORM 7**. To see a complete application, check out [VSRepoExample](https://github.com/VSRepository/VSRepoExample).
+
+The example below assumes a project that already has Prisma 7 set up, with a `User` model.
+
 ### Creating a repository
 
 ```typescript
@@ -99,9 +103,11 @@ The sections above (installation, basic usage) are the essentials to get you sta
 
 | Guide                                                               | Covers                                                                                                                                                                      |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Getting started](./docs/getting-started.md)                        | From an empty folder to a working repository, step by step, with Prisma 7 or MikroORM 7.                                                                                    |
 | [Adapter status](./docs/adapters.md)                                | Which ORM adapters exist today, what "ORM-agnostic by design" means in practice, and how to install, write or publish your own.                                             |
 | [Base methods, configuration & soft-delete](./docs/base-methods.md) | Constructor config, global configuration, the automatic CRUD methods, native soft-delete (`@EnableSoftDelete`), and the atomic/aggregate methods (`increment`, `sum`, ...). |
 | [`select` and `relations`](./docs/select-and-relations.md)          | Ad-hoc field selection and eager relation loading on any call, and `InferMethodReturn` to narrow the return type accordingly.                                               |
+| [Filters (`where`)](./docs/where.md)                                | Every filter operator, `AND`/`OR`/`NOT`, relation filters, and how `null` and empty filters behave.                                                                         |
 | [Dynamic methods](./docs/dynamic-methods.md)                        | `findByEmail`-style methods parsed from a `declare`d method name: prefixes, field filters, logical operators, relation filters, ordering/pagination.                        |
 | [Query methods (raw SQL)](./docs/query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                      |
 | [Query builder](./docs/query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime.                                                                                                     |

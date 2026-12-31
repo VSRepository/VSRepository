@@ -6,13 +6,24 @@
 
 # Transações
 
-Todos os métodos (base, dinâmicos e de query) aceitam `options.db` para participar de uma transação compartilhada:
+Os métodos base, os métodos dinâmicos e o `query()` aceitam `db` em `options` para participar de uma transação compartilhada:
 
 ```typescript
 await userRepository.transaction(async tx => {
     const usuario = await userRepository.save({ name: "Maria", email: "maria@email.com" }, { db: tx });
 
     await userLogsRepository.save({ action: "Usuário criado", data: { userId: usuario.id } }, { db: tx });
+});
+```
+
+Os métodos declarados com `@QueryMethod` não têm um argumento `options`: passe `withDb(tx)` como último argumento (veja [Argumentos e transações](./query-methods.pt-BR.md#argumentos-e-transações)):
+
+```typescript
+import { withDb } from "vsrepo";
+
+await userRepository.transaction(async tx => {
+    await userRepository.patch(id, { active: true }, { db: tx }); // método base
+    await userRepository.findByEmailAndType("joao@email.com", "admin", withDb(tx)); // @QueryMethod
 });
 ```
 

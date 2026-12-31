@@ -4,13 +4,15 @@
 
 [← Back to the main README](../README.md)
 
-Detailed guides for each VSRepository feature. For the quickstart and adapter status, see the [main README](../README.md).
+Detailed guides for each VSRepository feature. New to the library? Start with [Getting started](./getting-started.md). For an overview and the adapter status, see the [main README](../README.md); for a complete application, see [VSRepoExample](https://github.com/VSRepository/VSRepoExample).
 
 | Guide                                                          | Covers                                                                                                                                                                      |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Getting started](./getting-started.md)                        | From an empty folder to a working repository, step by step, with Prisma 7 or MikroORM 7.                                                                                    |
 | [Adapter status](./adapters.md)                                | Which ORM adapters exist today and what "ORM-agnostic by design" means in practice.                                                                                         |
 | [Base methods, configuration & soft-delete](./base-methods.md) | Constructor config, global configuration, the automatic CRUD methods, native soft-delete (`@EnableSoftDelete`), and the atomic/aggregate methods (`increment`, `sum`, ...). |
 | [`select` and `relations`](./select-and-relations.md)          | Ad-hoc field selection and eager relation loading on any call, and `InferMethodReturn` to narrow the return type accordingly.                                               |
+| [Filters (`where`)](./where.md)                                | Every filter operator, `AND`/`OR`/`NOT`, relation filters, and how `null` and empty filters behave.                                                                         |
 | [Dynamic methods](./dynamic-methods.md)                        | `findByEmail`-style methods parsed from a `declare`d method name: prefixes, field filters, logical operators, relation filters, ordering/pagination.                        |
 | [Query methods (raw SQL)](./query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                      |
 | [Query builder](./query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime.                                                                                                     |
