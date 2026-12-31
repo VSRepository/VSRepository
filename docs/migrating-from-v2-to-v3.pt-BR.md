@@ -2,7 +2,7 @@
 
 🇧🇷 Português | [🇺🇸 English](./migrating-from-v2-to-v3.md)
 
-[← Voltar para o índice da documentação](./README.pt-BR.md)
+[← Voltar para o Sumário](./README.pt-BR.md)
 
 # Migrando da v2 para a v3
 
@@ -19,7 +19,7 @@ Se você vem da v1, leia antes [Migrando da v1 para a v2](./migrating-from-v1-to
 | Área                   | v2                                                       | v3                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Node.js                | 18+                                                      | **22+**                                                                                                                                                                                                                                                                                                                                    |
-| Formato de módulo      | Pacote CommonJS                                          | **Pacote ESM** (`"type": "module"`)..                                                                                                                                                                                                                                                                                                      |
+| Formato de módulo      | Pacote CommonJS                                          | **Pacote ESM** (`"type": "module"`).                                                                                                                                                                                                                                                                                                       |
 | Validação em runtime   | `valibot` validava options, argumentos e objetos `where` | **Removida** para options/argumentos/`where` — essa validação agora é apenas em nível de tipos, e o `valibot` deixou de ser dependência. Os tipos de erro `DECORATOR` e `VALIDATOR` saíram junto. A única checagem nova em runtime é a validação dos nomes de campos dos métodos dinâmicos (veja [Métodos dinâmicos](#métodos-dinâmicos)). |
 | Logs de operação lenta | `logSlowThresholdMs` e linhas `WARN` de operação lenta   | **Removidos** — as operações não são mais cronometradas (os "perform logs" foram descontinuados), então não há linhas de duração nem avisos de operação lenta.                                                                                                                                                                             |
 
@@ -112,11 +112,11 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 ## Configuração, logging e erros
 
 - `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` define padrões compartilhados — veja [Configuração global](./base-methods.pt-BR.md#configuração-global). Ele aceita um `contextName` opcional, para manter vários bancos separados.
-- O `relationsConfig` (construtor) e o `see` do `relationsOptions` escondem os registros com soft-delete das relations carregadas, que por padrão vêm todos — veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas).
+- O `relationsConfig` (construtor) e o `see` do `relationsOptions` escondem os registros com soft-delete das relações carregadas, que por padrão vêm todos — veja [Soft-delete nas relações carregadas](./base-methods.pt-BR.md#soft-delete-nas-relações-carregadas).
 - Uma entidade só pode ter uma classe de repository por contexto, a menos que as outras definam `registerEntity: false` — veja [Entidades registradas](./base-methods.pt-BR.md#entidades-registradas).
 - `VSLogLevel.NONE` desativa o logging por completo; `logSlowThresholdMs` foi removido.
 - `TransactionIsolationLevel` foi renomeado para **`VSRepoIsolationLevel`**, e `isolationLevel` também aceita os valores string do enum (`"Serializable"`).
-- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` e `VALIDATION` (nomes de campos de métodos dinâmicos que não batem com a entidade) foram adicionados, junto com `RELATIONS` (soft-delete que não pode ser aplicado a uma relation carregada), e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).
+- `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` e `VALIDATION` (nomes de campos de métodos dinâmicos que não batem com a entidade) foram adicionados, junto com `RELATIONS` (soft-delete que não pode ser aplicado a uma relação carregada), e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).
 - O `resolveDynamicMethods()` só emite o aviso uma vez quando chamado mais de uma vez, e o resolver só loga os métodos que resolve quando há pelo menos um.
 - Novos tipos utilitários: `ClientOrTransaction`, `SimpleMethodOptions`, `VSRepoGlobalConfig`, `VSRepoLogicalOperators`, `GetPlaceholderFn`, `MergeConfig`, `MergeFieldConfig`, `MergeFields`, `MergeOptions`, `VSRepoEntityFields`, `VSRepoRelationField`, `VSRepoRelationsConfig`, `VSRepoRelationConfig`, `VSRepoValidateDynamicMethods`. A tipagem do `VSRepoWhere` foi reformulada.
 
@@ -126,7 +126,7 @@ O contrato do `VSRepoAdapter` mudou, então **adapters feitos para a v2 precisam
 
 1. `getPlaceholder(index)` — agora **obrigatório** (retorne um dos helpers exportados, ou o seu).
 2. Os métodos novos/alterados: `findOne`/`findOneOrThrow`/`findMany` recebem `order` e `pagination` (e não recebem mais `distinct`); `incrementMany`, `decrementMany`, `multiplyMany` e `divideMany`, mais as variantes `incrementManyReturning`, `decrementManyReturning`, `multiplyManyReturning` e `divideManyReturning`; e options tipadas por `AdapterMethodOptions`, `SimpleAdapterMethodOptions` e `RestrictAdapterMethodOptions`.
-3. `getEntityFields()` — opcional no contrato, mas um requisito novo na prática: como o `validateDynamicMethods` vem habilitado por padrão, um repository com métodos dinâmicos lança na construção (ou no `resolveDynamicMethods()`, com `lazyDynamicMethods: true`) se o adapter não o implementar, inclusive no modo `"warn"`. Informe o `entityReference` de cada relation, para que o soft-delete possa ser aplicado a ela.
+3. `getEntityFields()` — opcional no contrato, mas um requisito novo na prática: como o `validateDynamicMethods` vem habilitado por padrão, um repository com métodos dinâmicos lança na construção (ou no `resolveDynamicMethods()`, com `lazyDynamicMethods: true`) se o adapter não o implementar, inclusive no modo `"warn"`. Informe o `entityReference` de cada relação, para que o soft-delete possa ser aplicado a ela.
 4. `getEntityReference()` — novo e **obrigatório**: retorna um valor que identifica a entidade (ex.: a classe dela ou o nome do model). Sem ele, o construtor do repository lança um erro.
 
 `createMany`, `updateMany`, `deleteMany` e os métodos numéricos `*Many` agora retornam `Promise<number>` (a contagem de afetados) em vez de `Promise<CountResult>` — desembrulhe o resultado do seu ORM no adapter (ex.: o `{ count }` do Prisma vira só o número).

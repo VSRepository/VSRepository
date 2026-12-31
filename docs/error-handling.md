@@ -12,10 +12,10 @@ The error model is built around a single base `VSRepoError` class carrying a `ty
 import { VSRepoError } from "vsrepo";
 
 try {
-    await userRepository.get(id);
+    await userRepository.getOrThrow(id);
 } catch (error) {
-    if (error instanceof VSRepoError) {
-        console.error(`[${error.type}] ${error.message}`);
+    if (error instanceof VSRepoError && error.code === AdapterErrorCode.NOT_FOUND) {
+        console.error("User not found");
     }
 }
 ```

@@ -2,7 +2,7 @@
 
 🇧🇷 Português | [🇺🇸 English](./migrating-from-v1-to-v2.md)
 
-[← Voltar para o índice da documentação](./README.pt-BR.md)
+[← Voltar para o Sumário](./README.pt-BR.md)
 
 # Migrando da v1 para a v2
 

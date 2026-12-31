@@ -74,6 +74,8 @@ export class UserRepository extends VSRepositoryBase<User, string>() {
 O `@Transactional()` roda um método dentro de uma transação nativa do ORM. Todo repository do contexto usado enquanto o método executa participa dela, sem `{ db: tx }`:
 
 ```typescript
+import { Transactional } from "@vsrepo/nestjs";
+
 @Injectable()
 export class OrderService {
     constructor(

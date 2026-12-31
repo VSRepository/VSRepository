@@ -13,15 +13,15 @@ await userRepository.find({ active: true, age: { gte: 18 } }); // ativo E com 18
 ```
 
 > [!NOTE]
+>
 > - Campos lado a lado precisam bater **todos**, assim como operadores lado a lado no mesmo campo.
 > - Um campo com valor `undefined` é **ignorado**.
 
 - [Operadores](#operadores)
 - [Combinando condições](#combinando-condições)
-- [Filtrando por relations](#filtrando-por-relations)
+- [Filtrando por relações](#filtrando-por-relações)
 - [`null` nos filtros](#null-nos-filtros)
 - [Filtros vazios](#filtros-vazios)
-- [Montando um filtro em tempo de execução](#montando-um-filtro-em-tempo-de-execução)
 - [Diferenças entre bancos e adapters](#diferenças-entre-bancos-e-adapters)
 
 Os exemplos usam estas entidades:
@@ -34,8 +34,8 @@ interface User {
     age: number | null;
     active: boolean;
     createdAt: Date;
-    company: Company | null; // relation to-one
-    posts: Post[]; // relation to-many
+    company: Company | null; // relação to-one
+    posts: Post[]; // relação to-many
 }
 
 interface Company {
@@ -121,17 +121,17 @@ await userRepository.find({
 });
 ```
 
-## Filtrando por relations
+## Filtrando por relações
 
-O filtro dentro de uma relation é um `where` completo da entidade relacionada. A relation não precisa ser carregada com `relations`.
+O filtro dentro de uma relação é um `where` completo da entidade relacionada. A relação não precisa ser carregada com `relations`.
 
-| Operador   | Relation | Bate quando...                                                  |
-| ---------- | -------- | --------------------------------------------------------------- |
-| `_some`    | to-many  | pelo menos um registro relacionado bate                         |
-| `_every`   | to-many  | todos os registros relacionados batem, **ou não existe nenhum** |
-| `_none`    | to-many  | nenhum registro relacionado bate, ou não existe nenhum          |
-| `_with`    | to-one   | o registro relacionado existe e bate                            |
-| `_without` | to-one   | o registro relacionado não bate, **ou não existe**              |
+| Operador   | Relação | Bate quando...                                                  |
+| ---------- | ------- | --------------------------------------------------------------- |
+| `_some`    | to-many | pelo menos um registro relacionado bate                         |
+| `_every`   | to-many | todos os registros relacionados batem, **ou não existe nenhum** |
+| `_none`    | to-many | nenhum registro relacionado bate, ou não existe nenhum          |
+| `_with`    | to-one  | o registro relacionado existe e bate                            |
+| `_without` | to-one  | o registro relacionado não bate, **ou não existe**              |
 
 ```typescript
 // To-many
@@ -165,7 +165,7 @@ await userRepository.find({
 });
 ```
 
-Se a entidade relacionada usa soft-delete, veja [Soft-delete nos filtros de relation](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relation).
+Se a entidade relacionada usa soft-delete, veja [Soft-delete nos filtros de relação](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relação).
 
 ## `null` nos filtros
 

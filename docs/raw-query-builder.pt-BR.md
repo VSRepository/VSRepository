@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-[🇺🇸 English](./raw-query-builder.md) | 🇧🇷 Você está lendo a versão em português
+🇧🇷 Português | [🇺🇸 English](./raw-query-builder.md)
 
-[← Voltar ao índice](./README.pt-BR.md)
+[← Voltar para o Sumário](./README.pt-BR.md)
 
 # Raw query builder
 

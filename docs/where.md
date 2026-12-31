@@ -13,6 +13,7 @@ await userRepository.find({ active: true, age: { gte: 18 } }); // active AND 18 
 ```
 
 > [!NOTE]
+>
 > - Fields side by side must **all** match, and so must operators side by side in the same field.
 > - A field whose value is `undefined` is **ignored**.
 
@@ -21,7 +22,6 @@ await userRepository.find({ active: true, age: { gte: 18 } }); // active AND 18 
 - [Filtering by relations](#filtering-by-relations)
 - [`null` in filters](#null-in-filters)
 - [Empty filters](#empty-filters)
-- [Building a filter at runtime](#building-a-filter-at-runtime)
 - [Differences between databases and adapters](#differences-between-databases-and-adapters)
 
 The examples use these entities:

@@ -42,7 +42,7 @@ await userRepository.transaction(
 );
 ```
 
-| Option           | Type                   | Descrição                                                                                       |
+| Option           | Tipo                   | Descrição                                                                                       |
 | ---------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | `isolationLevel` | `VSRepoIsolationLevel` | Nível de isolamento usado na transação. O padrão é o default do ORM por trás dela.              |
 | `timeoutMs`      | `number`               | Tempo máximo (em ms) que a transação pode rodar antes de ser abortada.                          |

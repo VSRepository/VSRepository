@@ -12,25 +12,25 @@ O modelo de erros é construído em torno de uma única classe base `VSRepoError
 import { VSRepoError } from "vsrepo";
 
 try {
-    await userRepository.get(id);
+    await userRepository.getOrThrow(id);
 } catch (error) {
-    if (error instanceof VSRepoError) {
-        console.error(`[${error.type}] ${error.message}`);
+    if (error instanceof VSRepoError && error.code === AdapterErrorCode.NOT_FOUND) {
+        console.error("Usuário não encontrado");
     }
 }
 ```
 
-| `VSRepoErrorType` | Quando é lançado                                                                                                                                                                                                                                                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RESOLVER`        | A biblioteca falhou ao resolver a configuração de um método dinâmico/de query em um método chamável (ex.: um nome de método desconhecido).                                                                                                                                                                                 |
-| `VALIDATION`      | Os nomes de campo de um ou mais métodos dinâmicos não batem com a entidade (veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos)). O erro lista todos os problemas encontrados, com uma sugestão quando há um nome parecido.                                                     |
-| `DYNAMIC`         | Um dynamic/query method já resolvido falhou em tempo de execução (ex.: argumentos faltando).                                                                                                                                                                                                                               |
-| `VS_PLACEHOLDERS` | Falha ao resolver os placeholders do VSRepository (`?1`, `?2`, ...) numa query raw — ex.: um índice sem argumento correspondente.                                                                                                                                                                                          |
-| `BASE`            | Uso inválido de um método base (`get`, `save`, `remove`, etc), ou configuração inválida do repository (ex.: `pkName` ausente quando o adapter não tem `getPkName()`).                                                                                                                                                      |
-| `ADAPTER`         | Um `VSRepoAdapter` falhou ao falar com o ORM/banco subjacente — sempre é lançado como `VSRepoAdapterError`.                                                                                                                                                                                                                |
-| `QUERY_BUILDER`   | Um argumento inválido foi passado para um método do [query builder](./query-builder.pt-BR.md#validação-e-erros) (ex.: um `limit` negativo).                                                                                                                                                                                |
-| `VSQL`            | Uso inválido da classe `VSql` (ex.: `VSql.join()` com lista vazia, ou `VSql.raw()` com um valor que não é string).                                                                                                                                                                                                         |
-| `RELATIONS`       | A visibilidade de soft-delete (`see` ou `whereSee`) de uma relation carregada ou filtrada não pode ser aplicada, ex.: o repository da entidade relacionada não está registrado ou não tem `@EnableSoftDelete` (veja [Soft-delete nas relations carregadas](./base-methods.pt-BR.md#soft-delete-nas-relations-carregadas)). |
+| `VSRepoErrorType` | Quando é lançado                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESOLVER`        | A biblioteca falhou ao resolver a configuração de um método dinâmico/de query em um método chamável (ex.: um nome de método desconhecido).                                                                                                                                                                              |
+| `VALIDATION`      | Os nomes de campo de um ou mais métodos dinâmicos não batem com a entidade (veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos)). O erro lista todos os problemas encontrados, com uma sugestão quando há um nome parecido.                                                  |
+| `DYNAMIC`         | Um dynamic/query method já resolvido falhou em tempo de execução (ex.: argumentos faltando).                                                                                                                                                                                                                            |
+| `VS_PLACEHOLDERS` | Falha ao resolver os placeholders do VSRepository (`?1`, `?2`, ...) numa query raw — ex.: um índice sem argumento correspondente.                                                                                                                                                                                       |
+| `BASE`            | Uso inválido de um método base (`get`, `save`, `remove`, etc), ou configuração inválida do repository (ex.: `pkName` ausente quando o adapter não tem `getPkName()`).                                                                                                                                                   |
+| `ADAPTER`         | Um `VSRepoAdapter` falhou ao falar com o ORM/banco subjacente — sempre é lançado como `VSRepoAdapterError`.                                                                                                                                                                                                             |
+| `QUERY_BUILDER`   | Um argumento inválido foi passado para um método do [query builder](./query-builder.pt-BR.md#validação-e-erros) (ex.: um `limit` negativo).                                                                                                                                                                             |
+| `VSQL`            | Uso inválido da classe `VSql` (ex.: `VSql.join()` com lista vazia, ou `VSql.raw()` com um valor que não é string).                                                                                                                                                                                                      |
+| `RELATIONS`       | A visibilidade de soft-delete (`see` ou `whereSee`) de uma relação carregada ou filtrada não pode ser aplicada, ex.: o repository da entidade relacionada não está registrado ou não tem `@EnableSoftDelete` (veja [Soft-delete nas relações carregadas](./base-methods.pt-BR.md#soft-delete-nas-relações-carregadas)). |
 
 ## `VSRepoAdapterError` e `AdapterErrorCode`
 
@@ -88,7 +88,7 @@ console.log(AdapterErrorCode.UNIQUE_CONSTRAINT_VIOLATION); // "UNIQUE_CONSTRAINT
 | `TRANSACTION_ROLLED_BACK`     | Alguns adapters podem usar esse código para rollbacks forçados de transações (como o `tx.rollback()` do Drizzle) |
 | `MISSING_DB_CLIENT`           | Cliente de banco (ou pool de conexões) não fornecido ou que não pôde ser resolvido.                              |
 | `CONNECTION_FAILED`           | Não foi possível alcançar/conectar ao banco, ou uma conexão estabelecida foi perdida/terminada.                  |
-| `CONNECTION_POOL_EXHAUSTED`   | Pool de conexões esgotado/depletado — nenhuma conexão disponível, todas ocupadas ou o limite foi atingido.       |
+| `CONNECTION_POOL_EXHAUSTED`   | Pool de conexões esgotado — nenhuma conexão disponível, todas ocupadas ou o limite foi atingido.                 |
 | `TIMEOUT`                     | O banco não respondeu a tempo; uma query excedeu o timeout permitido.                                            |
 | `UNIQUE_CONSTRAINT_VIOLATION` | Violação de constraint unique (chave duplicada). Ex.: Postgres/SQLite `23505`, MySQL `1062`.                     |
 | `FOREIGN_KEY_VIOLATION`       | Violação de constraint de foreign key (linha referenciada não existe).                                           |
@@ -98,7 +98,7 @@ console.log(AdapterErrorCode.UNIQUE_CONSTRAINT_VIOLATION); // "UNIQUE_CONSTRAINT
 | `NOT_FOUND`                   | Registro solicitado não encontrado (ex.: uma operação tipo `findOneOrThrow`).                                    |
 | `INVALID_DATA`                | Valor de campo inválido para o tipo/tamanho, ou um valor obrigatório ausente.                                    |
 | `VALUE_TOO_LONG`              | Valor fornecido excede o limite de tamanho da coluna/campo.                                                      |
-| `CONVERSION_ERROR`            | Um valor não pôde ser convertido/convertido para o tipo alvo. Ex.: Postgres `22P02`, MySQL `1366`.               |
+| `CONVERSION_ERROR`            | Um valor não pôde ser convertido para o tipo alvo. Ex.: Postgres `22P02`, MySQL `1366`.                          |
 | `INVALID_QUERY`               | A query/stored procedure SQL está malformada ou é inválida.                                                      |
 | `TABLE_OR_COLUMN_NOT_FOUND`   | A tabela/coluna/relação referenciada não existe.                                                                 |
 | `DEADLOCK`                    | Operação abortada por timeout de lock ou deadlock entre transações concorrentes.                                 |

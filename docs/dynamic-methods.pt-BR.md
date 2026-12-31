@@ -166,7 +166,7 @@ declare findByDeletedAtIsNull: () => Promise<User[]>;
 
 Regras do `AND` (em capslock): só é permitido **um** `AND` por nome de método; todo campo conectado por `And` depois dele é aninhado dentro de `AND: []`; `Or` não pode aparecer depois de um `AND` — usar dessa forma lança um `VSRepoError` (`RESOLVER`) ao construir o repository. Veja [Tratamento de erros](./error-handling.pt-BR.md#tratamento-de-erros).
 
-Um campo pode aparecer mais de uma vez: todas as condições precisam ser atendidas, então `findByNameNotStartsWithAndNameNotEndsWith` exclui os nomes que atendem a qualquer uma delas. Em relations, as condições com a mesma palavra-chave valem para o mesmo registro relacionado: `findByPostsSomeTitleAndPostsSomeDraftIsTrue` exige um único post com aquele título que também seja rascunho, e `findByPostsNoneTitleAndPostsNoneDraftIsTrue` só exclui quem tem um post assim.
+Um campo pode aparecer mais de uma vez: todas as condições precisam ser atendidas, então `findByNameNotStartsWithAndNameNotEndsWith` exclui os nomes que atendem a qualquer uma delas. Em relações, as condições com a mesma palavra-chave valem para o mesmo registro relacionado: `findByPostsSomeTitleAndPostsSomeDraftIsTrue` exige um único post com aquele título que também seja rascunho, e `findByPostsNoneTitleAndPostsNoneDraftIsTrue` só exclui quem tem um post assim.
 
 ## Filtros de relação
 
@@ -361,7 +361,7 @@ A validação é controlada por `validateDynamicMethods`, na config do repositor
 
 Tanto `true` quanto `"warn"` exigem que o adapter implemente `getEntityFields()`; se não, a resolução dos métodos dinâmicos lança um `VSRepoError` explicativo (no `resolveDynamicMethods()` com `lazyDynamicMethods: true`, ou no construtor nos outros casos). Para evitar isso, desligue a validação de todos os métodos dinâmicos do repository.
 
-**Quando o adapter omite `relations`:** se o `getEntityFields()` retorna só `scalarFields`, um campo simples desconhecido poderia ser uma relation, então ele não é reportado — `findByNmae` passa — e os modificadores de relação (`With`/`Some`/...) não são checados. Só são validados o `OrderBy` e modificadores de relação usados em campos escalares conhecidos.
+**Quando o adapter omite `relations`:** se o `getEntityFields()` retorna só `scalarFields`, um campo simples desconhecido poderia ser uma relação, então ele não é reportado — `findByNmae` passa — e os modificadores de relação (`With`/`Some`/...) não são checados. Só são validados o `OrderBy` e modificadores de relação usados em campos escalares conhecidos.
 
 ### Nomes que parecem um operador
 
@@ -429,7 +429,7 @@ class UserRepository extends VSRepository<User, string> {
 
     // sem "declare"
     @DynamicMethod()
-    findByEmail: (email: string) => Promise<User[]>;
+    findByEmail!: (email: string) => Promise<User[]>;
 }
 ```
 

@@ -429,7 +429,7 @@ class UserRepository extends VSRepository<User, string> {
 
     // no "declare" needed
     @DynamicMethod()
-    findByEmail: (email: string) => Promise<User[]>;
+    findByEmail!: (email: string) => Promise<User[]>;
 }
 ```
 
