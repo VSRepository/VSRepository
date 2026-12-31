@@ -172,18 +172,18 @@ A field can appear more than once: every condition must match, so `findByNameNot
 
 Filter by fields of related entities. Internally these map to the `_some`/`_every`/`_none`/`_with`/`_without` operators of `VSRepoWhere` (see [`select` and `relations`](./select-and-relations.md#select-and-relations) for the eager-loading counterpart).
 
-| Suffix         | Meaning                                         | Restriction                                                |
-| -------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| `Some`         | at least one related record matches             | to-many relations only                                     |
-| `SomeField`    | filters within the related records              | to-many relations only                                     |
-| `Every`        | every related record matches                    | to-many relations only (needs `Field` to be a real filter) |
-| `EveryField`   | filters within the related records              | to-many relations only                                     |
-| `None`         | no related record matches                       | to-many relations only                                     |
-| `NoneField`    | filters within the related records              | to-many relations only                                     |
-| `With`         | related record exists                           | to-one relations only                                      |
-| `WithField`    | filters a field within the related record       | to-one relations only                                      |
-| `Without`      | related record does not exist                   | to-one relations only                                      |
-| `WithoutField` | negated filter on a field of the related record | to-one relations only                                      |
+| Suffix         | Meaning                                         | Restriction                                                                          |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Some`         | at least one related record matches             | to-many relations only                                                               |
+| `SomeField`    | filters within the related records              | to-many relations only                                                               |
+| `Every`        | every related record matches                    | to-many relations only (without a `Field`, it filters nothing: every record matches) |
+| `EveryField`   | filters within the related records              | to-many relations only                                                               |
+| `None`         | no related record matches                       | to-many relations only                                                               |
+| `NoneField`    | filters within the related records              | to-many relations only                                                               |
+| `With`         | related record exists                           | to-one relations only                                                                |
+| `WithField`    | filters a field within the related record       | to-one relations only                                                                |
+| `Without`      | related record does not exist                   | to-one relations only                                                                |
+| `WithoutField` | negated filter on a field of the related record | to-one relations only                                                                |
 
 ```typescript
 @DynamicMethod()

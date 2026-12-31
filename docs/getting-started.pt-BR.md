@@ -19,7 +19,7 @@ Este guia vai de uma pasta vazia até um repository que salva, busca, atualiza e
 
 ## 1. Crie o projeto
 
-Você precisa do Node.js 22 ou mais recente. O `vsrepo` é um pacote **ESM**, então o projeto é criado com `"type": "module"`:
+Você precisa do Node.js 22.12 ou mais recente. Este guia usa ESM, então o projeto é criado com `"type": "module"`:
 
 ```bash
 mkdir my-app

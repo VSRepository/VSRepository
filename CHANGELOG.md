@@ -8,11 +8,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** The minimum Node.js version is now **22.12** (it was 22), the first one where a CommonJS project can load the package with `require()` without a flag
+
 ### Fixed
 
 - With `logLevel: DEBUG`, creating a repository no longer throws a `VSRepoError` of type `RELATIONS` when a dynamic method filters by a relation with `see`/`whereSee` in the `relationsConfig` whose repository wasn't created yet, or by a relation of the entity with itself. The error came from the preview of the args, which is only logged
 
 ## [Unreleased] (Português)
+
+### Alterado
+
+- **BREAKING:** A versão mínima do Node.js agora é a **22.12** (era a 22), a primeira em que um projeto CommonJS consegue carregar o pacote com `require()` sem uma flag
 
 ### Corrigido
 

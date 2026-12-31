@@ -26,7 +26,7 @@
 
 ### Global configuration
 
-`VSRepository.setGlobalConfig()` sets defaults shared by every repository. Per-repository config take precedence, and only repositories created **after** the call are affected, so call it once at startup, before instantiating any repository:
+`VSRepository.setGlobalConfig()` sets defaults shared by every repository. Per-repository config takes precedence, and only repositories created **after** the call are affected, so call it once at startup, before instantiating any repository:
 
 ```typescript
 VSRepository.setGlobalConfig({

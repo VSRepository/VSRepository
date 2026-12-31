@@ -37,7 +37,7 @@ Registre o contexto uma vez, no módulo raiz:
 import { Module } from "@nestjs/common";
 import { VSRepositoryModule } from "@vsrepo/nestjs";
 import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
-import { prisma } from "./prisma";
+import { prisma } from "./prisma.js";
 
 @Module({
     imports: [VSRepositoryModule.forRoot({ adapter: Prisma7Adapter, dbClient: prisma }), UserModule],

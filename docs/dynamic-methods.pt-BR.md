@@ -172,18 +172,18 @@ Um campo pode aparecer mais de uma vez: todas as condições precisam ser atendi
 
 Filtram por campos de entidades relacionadas. Internamente, mapeiam para os operadores `_some`/`_every`/`_none`/`_with`/`_without` de `VSRepoWhere` (veja [`select` e `relations`](./select-and-relations.pt-BR.md#select-e-relations) para o equivalente de eager loading).
 
-| Sufixo         | Significado                                       | Restrição                                                               |
-| -------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `Some`         | pelo menos um registro relacionado corresponde    | apenas relações to-many                                                 |
-| `SomeField`    | filtra dentro dos registros relacionados          | apenas relações to-many                                                 |
-| `Every`        | todo registro relacionado corresponde             | apenas relações to-many (precisa de `Field` para ser um filtro efetivo) |
-| `EveryField`   | filtra dentro dos registros relacionados          | apenas relações to-many                                                 |
-| `None`         | nenhum registro relacionado corresponde           | apenas relações to-many                                                 |
-| `NoneField`    | filtra dentro dos registros relacionados          | apenas relações to-many                                                 |
-| `With`         | o registro relacionado existe                     | apenas relações to-one                                                  |
-| `WithField`    | filtra um campo dentro do registro relacionado    | apenas relações to-one                                                  |
-| `Without`      | o registro relacionado não existe                 | apenas relações to-one                                                  |
-| `WithoutField` | filtro negado em um campo do registro relacionado | apenas relações to-one                                                  |
+| Sufixo         | Significado                                       | Restrição                                                                                  |
+| -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Some`         | pelo menos um registro relacionado corresponde    | apenas relações to-many                                                                    |
+| `SomeField`    | filtra dentro dos registros relacionados          | apenas relações to-many                                                                    |
+| `Every`        | todo registro relacionado corresponde             | apenas relações to-many (sem um `Field`, não filtra nada: todos os registros correspondem) |
+| `EveryField`   | filtra dentro dos registros relacionados          | apenas relações to-many                                                                    |
+| `None`         | nenhum registro relacionado corresponde           | apenas relações to-many                                                                    |
+| `NoneField`    | filtra dentro dos registros relacionados          | apenas relações to-many                                                                    |
+| `With`         | o registro relacionado existe                     | apenas relações to-one                                                                     |
+| `WithField`    | filtra um campo dentro do registro relacionado    | apenas relações to-one                                                                     |
+| `Without`      | o registro relacionado não existe                 | apenas relações to-one                                                                     |
+| `WithoutField` | filtro negado em um campo do registro relacionado | apenas relações to-one                                                                     |
 
 ```typescript
 @DynamicMethod()

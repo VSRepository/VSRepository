@@ -122,7 +122,9 @@ const users = await userRepository.query<User[]>('SELECT * FROM "user" WHERE ema
 > [!NOTE]
 >
 > - The same index may appear more than once (`?1 ... ?1`) to reuse the same argument — each occurrence becomes its own placeholder/value pair in the compiled output.
-> - A `?N` inside a single-quoted string literal (e.g. `SELECT ... WHERE note = 'use ?1 literally'`) or a double-quoted identifier (e.g. `"is ?1"`), or a comment (`-- ...` or `/* ... */`), is **not** treated as a placeholder — it is passed through to the SQL untouched and consumes no `args` entry. Standard SQL escapes are respected, so `''` inside a literal does not end it (`'it''s ?1'` is fully skipped), and neither does `""` inside double quotes. Edge cases: - There is no escape mechanism **outside** them: if a query needs literal `?` + digits text in an unquoted context, build that part with a `VSql` fragment instead. - Matching only triggers on `?` immediately followed by a digit, so operators like PostgreSQL's `?` (JSONB key existence), `?|` and `?&` are unaffected.
+> - A `?N` inside a single-quoted string literal (e.g. `SELECT ... WHERE note = 'use ?1 literally'`) or a double-quoted identifier (e.g. `"is ?1"`), or a comment (`-- ...` or `/* ... */`), is **not** treated as a placeholder — it is passed through to the SQL untouched and consumes no `args` entry. Standard SQL escapes are respected, so `''` inside a literal does not end it (`'it''s ?1'` is fully skipped), and neither does `""` inside double quotes. Edge cases:
+>     - There is no escape mechanism **outside** them: if a query needs literal `?` + digits text in an unquoted context, build that part with a `VSql` fragment instead.
+>     - Matching only triggers on `?` immediately followed by a digit, so operators like PostgreSQL's `?` (JSONB key existence), `?|` and `?&` are unaffected.
 > - `?1` is compiled through the adapter's `getPlaceholder()`.
 > - This is independent of `VSql` fragments: a `VSql` passed to `query()` always compiles through `getPlaceholder()`, whatever this option says.
 

@@ -19,7 +19,7 @@ This guide goes from an empty folder to a repository that saves, finds, updates 
 
 ## 1. Create the project
 
-You need Node.js 22 or later. `vsrepo` is an **ESM** package, so the project is created with `"type": "module"`:
+You need Node.js 22.12 or later. This guide uses ESM, so the project is created with `"type": "module"`:
 
 ```bash
 mkdir my-app

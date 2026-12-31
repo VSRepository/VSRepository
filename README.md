@@ -52,8 +52,8 @@ The example below assumes a project that already has Prisma 7 set up, with a `Us
 // src/repositories/user.repository.ts
 import { VSRepository, DynamicMethod } from "vsrepo";
 import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
-import prisma from "../configs/db";
-import type { User } from "../../generated/prisma/client";
+import prisma from "../configs/db.js";
+import type { User } from "../../generated/prisma/client.js";
 
 class UserRepository extends VSRepository<User, string> {
     constructor() {
@@ -77,7 +77,7 @@ export default new UserRepository();
 ### Using the repository
 
 ```typescript
-import userRepository from "./repositories/user.repository";
+import userRepository from "./repositories/user.repository.js";
 
 const user = await userRepository.save({
     name: "Joao",
@@ -141,7 +141,8 @@ The full status and how to install each one: [Adapter status](./docs/adapters.md
 
 ## Requirements
 
-- Node.js 22+
+- Node.js 22.12+
+- In a CommonJS project with TypeScript, use `"module": "nodenext"` or `"node20"`
 - TypeScript, with **legacy/experimental decorators** enabled (required by `@DynamicMethod`/`@QueryMethod`):
 
 ```json
