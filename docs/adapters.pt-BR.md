@@ -39,7 +39,7 @@ npm i vsrepo@dev @mikro-orm/core @mikro-orm/postgresql @vsrepo/mikro-orm-adapter
 Você nunca precisa esperar por um pacote oficial: `VSRepoAdapter` é uma classe abstrata comum, e implementá-la é o ponto de extensão oficialmente suportado.
 
 - **[Escrevendo seu próprio adapter](./writing-an-adapter.pt-BR.md)** — o passo a passo completo: o que você vai implementar, o contrato `VSRepoAdapter`, os hooks opcionais, e como logar a partir do seu adapter no mesmo formato do core.
-- **[Métodos base, configuração & soft-delete](./base-methods.pt-BR.md#métodos-atômicos-e-de-agregação)** — como as operações atômicas/de agregação devem se comportar no seu ORM, e o que um adapter precisa retornar para elas.
+- **[Métodos base](./base-methods.pt-BR.md#métodos-atômicos-e-de-agregação)** — como as operações atômicas/de agregação devem se comportar no seu ORM, e o que um adapter precisa retornar para elas.
 - **[Transações](./transactions.pt-BR.md)** — o que `runInTransaction()` precisa devolver para o `transaction()` funcionar.
 
 ## Publicando um adapter

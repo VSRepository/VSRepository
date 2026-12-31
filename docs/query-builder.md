@@ -156,7 +156,7 @@ How it works and what to keep in mind:
 
 ## Soft-delete with `see()`
 
-On a repository with [soft-delete enabled](./base-methods.md#soft-delete) (`@EnableSoftDelete`), the builder only sees non-deleted records by default, like every other method. Use `see()` to change that — it applies to every terminal method (both queries of `getResultAndCount()` included):
+On a repository with [soft-delete enabled](./soft-delete.md) (`@EnableSoftDelete`), the builder only sees non-deleted records by default, like every other method. Use `see()` to change that — it applies to every terminal method (both queries of `getResultAndCount()` included):
 
 ```typescript
 await userRepository.createQueryBuilder().getResult(); // default — only non-deleted records
@@ -166,7 +166,7 @@ await userRepository.createQueryBuilder().see("all").getResult(); // everything,
 
 Repositories without `@EnableSoftDelete` ignore `see()`.
 
-`see()` doesn't affect the related records loaded by `select`/`relations`: use `relationsConfig` or the `see` of `relationsOptions()` for them (see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations)). The same goes for the relation filters of `where()`, which also have `whereSee` (see [Soft-delete in relation filters](./base-methods.md#soft-delete-in-relation-filters)).
+`see()` doesn't affect the related records loaded by `select`/`relations`: use `relationsConfig` or the `see` of `relationsOptions()` for them (see [Soft-delete in loaded relations](./soft-delete.md#soft-delete-in-loaded-relations)). The same goes for the relation filters of `where()`, which also have `whereSee` (see [Soft-delete in relation filters](./soft-delete.md#soft-delete-in-relation-filters)).
 
 ## Transactions and `setDb()`
 
@@ -225,7 +225,7 @@ The builder uses the repository's logger, so it follows the same `logLevel` (see
 For example, `.where({ active: true }).orderBy({ createdAt: "desc" }).limit(20).getResultAndCount()` on a repository with soft-delete enabled prints this at `DEBUG`:
 
 ```text
-[DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
+2026-09-21T05:02:02.089Z [DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
 {
   "see": "active",
   "where": {

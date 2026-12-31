@@ -156,7 +156,7 @@ Como funciona e o que ter em mente:
 
 ## Soft-delete com `see()`
 
-Em um repository com [soft-delete habilitado](./base-methods.pt-BR.md#soft-delete) (`@EnableSoftDelete`), o builder só enxerga registros não removidos por padrão, como todos os outros métodos. Use `see()` para mudar isso — vale para todos os métodos terminais (inclusive as duas queries do `getResultAndCount()`):
+Em um repository com [soft-delete habilitado](./soft-delete.pt-BR.md) (`@EnableSoftDelete`), o builder só enxerga registros não removidos por padrão, como todos os outros métodos. Use `see()` para mudar isso — vale para todos os métodos terminais (inclusive as duas queries do `getResultAndCount()`):
 
 ```typescript
 await userRepository.createQueryBuilder().getResult(); // padrão — apenas registros não removidos
@@ -166,7 +166,7 @@ await userRepository.createQueryBuilder().see("all").getResult(); // todos, igno
 
 Repositories sem `@EnableSoftDelete` ignoram o `see()`.
 
-O `see()` não afeta os registros relacionados carregados por `select`/`relations`: para eles, use o `relationsConfig` ou o `see` do `relationsOptions()` (veja [Soft-delete nas relações carregadas](./base-methods.pt-BR.md#soft-delete-nas-relações-carregadas)). O mesmo vale para os filtros de relação do `where()`, que também têm o `whereSee` (veja [Soft-delete nos filtros de relação](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relação)).
+O `see()` não afeta os registros relacionados carregados por `select`/`relations`: para eles, use o `relationsConfig` ou o `see` do `relationsOptions()` (veja [Soft-delete nas relações carregadas](./soft-delete.pt-BR.md#soft-delete-nas-relações-carregadas)). O mesmo vale para os filtros de relação do `where()`, que também têm o `whereSee` (veja [Soft-delete nos filtros de relação](./soft-delete.pt-BR.md#soft-delete-nos-filtros-de-relação)).
 
 ## Transações e `setDb()`
 
@@ -225,7 +225,7 @@ O builder usa o logger do repository, então segue o mesmo `logLevel` (veja [Log
 Por exemplo, `.where({ active: true }).orderBy({ createdAt: "desc" }).limit(20).getResultAndCount()` em um repository com soft-delete habilitado imprime isto em `DEBUG`:
 
 ```text
-[DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
+2026-09-21T05:02:02.089Z [DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
 {
   "see": "active",
   "where": {

@@ -68,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 }
 ```
 
-Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` para compartilhar um único campo entre os repositories. Veja [Soft-delete](./base-methods.pt-BR.md#soft-delete).
+Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` para compartilhar um único campo entre os repositories. Veja [Soft-delete](./soft-delete.pt-BR.md).
 
 ## Métodos dinâmicos
 
@@ -111,9 +111,9 @@ Use `@EnableSoftDelete()` sem argumento junto com `VSRepository.setGlobalConfig(
 
 ## Configuração, logging e erros
 
-- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` define padrões compartilhados — veja [Configuração global](./base-methods.pt-BR.md#configuração-global). Ele aceita um `contextName` opcional, para manter vários bancos separados.
-- O `relationsConfig` (construtor) e o `see` do `relationsOptions` escondem os registros com soft-delete das relações carregadas, que por padrão vêm todos — veja [Soft-delete nas relações carregadas](./base-methods.pt-BR.md#soft-delete-nas-relações-carregadas).
-- Uma entidade só pode ter uma classe de repository por contexto, a menos que as outras definam `registerEntity: false` — veja [Entidades registradas](./base-methods.pt-BR.md#entidades-registradas).
+- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` define padrões compartilhados — veja [Configuração global](./configuration.pt-BR.md#configuração-global). Ele aceita um `contextName` opcional, para manter vários bancos separados.
+- O `relationsConfig` (construtor) e o `see` do `relationsOptions` escondem os registros com soft-delete das relações carregadas, que por padrão vêm todos — veja [Soft-delete nas relações carregadas](./soft-delete.pt-BR.md#soft-delete-nas-relações-carregadas).
+- Uma entidade só pode ter uma classe de repository por contexto, a menos que as outras definam `registerEntity: false` — veja [Entidades registradas](./soft-delete.pt-BR.md#entidades-registradas).
 - `VSLogLevel.NONE` desativa o logging por completo; `logSlowThresholdMs` foi removido.
 - `TransactionIsolationLevel` foi renomeado para **`VSRepoIsolationLevel`**, e `isolationLevel` também aceita os valores string do enum (`"Serializable"`).
 - `VSRepoErrorType.DECORATOR` e `VSRepoErrorType.VALIDATOR` foram removidos; `VS_PLACEHOLDERS` e `VALIDATION` (nomes de campos de métodos dinâmicos que não batem com a entidade) foram adicionados, junto com `RELATIONS` (soft-delete que não pode ser aplicado a uma relação carregada), e `VSSQL` foi renomeado para `VSQL` — veja [Tratamento de erros](./error-handling.pt-BR.md).

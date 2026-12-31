@@ -165,7 +165,7 @@ await userRepository.find({
 });
 ```
 
-Se a entidade relacionada usa soft-delete, veja [Soft-delete nos filtros de relação](./base-methods.pt-BR.md#soft-delete-nos-filtros-de-relação).
+Se a entidade relacionada usa soft-delete, veja [Soft-delete nos filtros de relação](./soft-delete.pt-BR.md#soft-delete-nos-filtros-de-relação).
 
 ## `null` nos filtros
 
@@ -192,7 +192,7 @@ await userRepository.find({ OR: [{ age: { not: 30 } }, { age: null }] }); // inc
 | `OR: []`, `in: []`                 | **nenhum registro**                                    |
 | `OR: [{}, { name: "Ana" }]`        | o item vazio é ignorado: o mesmo que `{ name: "Ana" }` |
 
-Com o [`@EnableSoftDelete`](./base-methods.pt-BR.md#soft-delete), "todos os registros" não inclui os removidos por soft-delete, a não ser que você use o `see`.
+Com o [`@EnableSoftDelete`](./soft-delete.pt-BR.md), "todos os registros" não inclui os removidos por soft-delete, a não ser que você use o `see`.
 
 ## Diferenças entre bancos e adapters
 

@@ -165,7 +165,7 @@ await userRepository.find({
 });
 ```
 
-If the related entity uses soft-delete, see [Soft-delete in relation filters](./base-methods.md#soft-delete-in-relation-filters).
+If the related entity uses soft-delete, see [Soft-delete in relation filters](./soft-delete.md#soft-delete-in-relation-filters).
 
 ## `null` in filters
 
@@ -192,7 +192,7 @@ await userRepository.find({ OR: [{ age: { not: 30 } }, { age: null }] }); // inc
 | `OR: []`, `in: []`                    | **no record**                                            |
 | `OR: [{}, { name: "Ana" }]`           | the empty item is ignored: the same as `{ name: "Ana" }` |
 
-With [`@EnableSoftDelete`](./base-methods.md#soft-delete), "every record" doesn't include the soft-deleted ones, unless you use `see`.
+With [`@EnableSoftDelete`](./soft-delete.md), "every record" doesn't include the soft-deleted ones, unless you use `see`.
 
 ## Differences between databases and adapters
 

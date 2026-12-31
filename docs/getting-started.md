@@ -332,7 +332,8 @@ Methods such as `save`, `find`, `patch` and `remove` come ready with the reposit
 
 ## Next steps
 
-- [Base methods, configuration & soft-delete](./base-methods.md): everything that is ready in the repository.
+- [Base methods](./base-methods.md): everything that is ready in the repository.
+- [Soft-delete](./soft-delete.md) and [Configuration](./configuration.md): how to enable soft-delete and adjust the repository.
 - [Filters](./where.md): every operator of the `where`, such as `gte`, `contains` and `OR`.
 - [Dynamic methods](./dynamic-methods.md): the names you can use, such as `findByNameContains`.
 - [`select` and `relations`](./select-and-relations.md): choosing fields and loading relations.

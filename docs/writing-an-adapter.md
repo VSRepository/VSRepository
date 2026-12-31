@@ -88,7 +88,7 @@ Only `scalarFields` is required. A validation never reports something it can't p
 
 ### Identifying the entity with `getEntityReference()`
 
-`getEntityReference()` is **required**: it returns a value that identifies the entity of the adapter, such as its class or the model name. The repository registers itself under that value, and the `entityReference` of each relation reported by `getEntityFields()` is looked up in that registry to find the repository of the related entity, which knows its soft-delete field (see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations)).
+`getEntityReference()` is **required**: it returns a value that identifies the entity of the adapter, such as its class or the model name. The repository registers itself under that value, and the `entityReference` of each relation reported by `getEntityFields()` is looked up in that registry to find the repository of the related entity, which knows its soft-delete field (see [Soft-delete in loaded relations](./soft-delete.md#soft-delete-in-loaded-relations)).
 
 The values are compared by identity (as a `Map` key), so both must be the same for the same entity, whatever the adapter instance: return a string or the class itself, never an object created on each call.
 
@@ -119,7 +119,7 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 
 This hook is separate from `VSRepository.setGlobalConfig()`, which configures repository behavior such as logging, soft-delete and merge defaults.
 
-`contextName` is the context the configuration applies to; without it, it applies to the default one. An adapter that supports contexts should also implement the optional `getContextName()`, which returns the context the instance was configured with: `VSRepository` uses it when its own config doesn't have a `contextName` (see [Contexts](./base-methods.md#contexts)).
+`contextName` is the context the configuration applies to; without it, it applies to the default one. An adapter that supports contexts should also implement the optional `getContextName()`, which returns the context the instance was configured with: `VSRepository` uses it when its own config doesn't have a `contextName` (see [Contexts](./configuration.md#contexts)).
 
 It must also accept the context as a `contextName` field in the config of its [constructor](#the-adapters-constructor), with exactly that name: `forFeature()` of `@vsrepo/nestjs` creates the adapters with `new Adapter(dbClient, { ...config, contextName })`. The constructor uses it to pick the global configuration of the context, and `getContextName()` returns it. `contextName` is `undefined` in the default context.
 

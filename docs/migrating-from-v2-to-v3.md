@@ -68,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 }
 ```
 
-Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` to share one field across repositories. See [Soft-delete](./base-methods.md#soft-delete).
+Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` to share one field across repositories. See [Soft-delete](./soft-delete.md).
 
 ## Dynamic methods
 
@@ -111,9 +111,9 @@ Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ 
 
 ## Configuration, logging and errors
 
-- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./base-methods.md#global-configuration). It takes an optional `contextName`, to keep several databases apart.
-- `relationsConfig` (constructor) and the `see` of `relationsOptions` hide the soft-deleted records of loaded relations, which are all loaded by default — see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations).
-- An entity can only have one repository class per context, unless the others set `registerEntity: false` — see [Registered entities](./base-methods.md#registered-entities).
+- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./configuration.md#global-configuration). It takes an optional `contextName`, to keep several databases apart.
+- `relationsConfig` (constructor) and the `see` of `relationsOptions` hide the soft-deleted records of loaded relations, which are all loaded by default — see [Soft-delete in loaded relations](./soft-delete.md#soft-delete-in-loaded-relations).
+- An entity can only have one repository class per context, unless the others set `registerEntity: false` — see [Registered entities](./soft-delete.md#registered-entities).
 - `VSLogLevel.NONE` disables logging completely; `logSlowThresholdMs` was removed.
 - `TransactionIsolationLevel` was renamed to **`VSRepoIsolationLevel`**, and `isolationLevel` also accepts the enum's string values (`"Serializable"`).
 - `VSRepoErrorType.DECORATOR` and `VSRepoErrorType.VALIDATOR` were removed; `VS_PLACEHOLDERS` and `VALIDATION` (dynamic-method field names that don't match the entity) were added, along with `RELATIONS` (soft-delete that can't be applied to a loaded relation), and `VSSQL` was renamed to `VSQL` — see [Error handling](./error-handling.md).

@@ -107,7 +107,7 @@ Assim como os métodos base e dinâmicos, `query()` aceita `db` em `options` par
 
 ## Placeholders agnósticos com `vsPlaceholders`
 
-As strings SQL cruas passadas para `query()` e `@QueryMethod` não dependem do dialeto de placeholders do seu adapter/banco: elas usam os placeholders próprios, agnósticos e posicionais do VSRepository — `?1`, `?2`, ... (base 1, estilo Spring Data JPA). Esse é o padrão (`vsPlaceholders: true`); defina como `false` na [config do construtor](./base-methods.pt-BR.md#config-do-construtor) — ou globalmente com `VSRepository.setGlobalConfig()` — para escrever a sintaxe nativa do seu banco.
+As strings SQL cruas passadas para `query()` e `@QueryMethod` não dependem do dialeto de placeholders do seu adapter/banco: elas usam os placeholders próprios, agnósticos e posicionais do VSRepository — `?1`, `?2`, ... (base 1, estilo Spring Data JPA). Esse é o padrão (`vsPlaceholders: true`); defina como `false` na [config do construtor](./configuration.pt-BR.md#config-do-construtor) — ou globalmente com `VSRepository.setGlobalConfig()` — para escrever a sintaxe nativa do seu banco.
 
 ```typescript
 class UserRepository extends VSRepository<User, string> {

@@ -332,7 +332,8 @@ O [VSRepoExample](https://github.com/VSRepository/VSRepoExample) é uma API de l
 
 ## Próximos passos
 
-- [Métodos base, configuração & soft-delete](./base-methods.pt-BR.md): tudo o que já vem pronto no repository.
+- [Métodos base](./base-methods.pt-BR.md): tudo o que já vem pronto no repository.
+- [Soft-delete](./soft-delete.pt-BR.md) e [Configuração](./configuration.pt-BR.md): como habilitar o soft-delete e ajustar o repository.
 - [Filtros](./where.pt-BR.md): todos os operadores do `where`, como `gte`, `contains` e `OR`.
 - [Métodos dinâmicos](./dynamic-methods.pt-BR.md): os nomes que você pode usar, como `findByNameContains`.
 - [`select` e `relations`](./select-and-relations.pt-BR.md): escolher campos e carregar relações.
