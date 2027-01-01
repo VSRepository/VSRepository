@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [3.0.0-dev.17] - 2027-01-01
+
+### Added
+
+- `VSRepository.resetContext(contextName?)`, to discard the global config and the registered entities of a context. With it, a second application in the same process, such as in tests, doesn't inherit the ones of the first, nor fails with "already registered". Repositories that already exist keep the context they were created in
+- Optional static `resetContext(contextName?)` hook in `VSRepoAdapter`, for adapters that keep static state per context besides the global config. The core doesn't call it; `@vsrepo/nestjs` does, once per application
+
+## [3.0.0-dev.17] - 2027-01-01 (Português)
+
+### Adicionado
+
+- `VSRepository.resetContext(contextName?)`, para descartar a config global e as entidades registradas de um contexto. Com ele, uma segunda aplicação no mesmo processo, como em testes, não herda as da primeira, nem falha com "already registered". Os repositories que já existem mantêm o contexto em que foram criados
+- Hook estático opcional `resetContext(contextName?)` no `VSRepoAdapter`, para adapters que guardam estado estático por contexto além da config global. O core não o chama; o `@vsrepo/nestjs` chama, uma vez por aplicação
+
 ## [3.0.0-dev.16] - 2026-12-31
 
 ### Changed
