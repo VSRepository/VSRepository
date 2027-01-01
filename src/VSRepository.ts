@@ -367,6 +367,17 @@ export abstract class VSRepository<Entity, PKType, OrmTypes extends VSRepoOrmTyp
     }
 
     /**
+     * Discards the global config and the registered entities of a context, so the next repositories start
+     * from an empty one. Useful when more than one application is created in the same process, such as in tests.
+     * Repositories that already exist keep the context they were created in.
+     *
+     * @param contextName Context to reset. Without it, resets the default one.
+     */
+    static resetContext(contextName?: string): void {
+        this.contexts.delete(contextName);
+    }
+
+    /**
      * Creates a `VSQueryBuilder` for queries whose shape is only known at runtime. Nothing runs
      * until a terminal method (`getResult`, `getCount`, ...) is called.
      *

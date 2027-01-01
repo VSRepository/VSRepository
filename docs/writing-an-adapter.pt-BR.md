@@ -46,6 +46,7 @@ O contrato é a classe abstrata `VSRepoAdapter<T>`. Esta é a visão geral — a
 | Opcional (não `abstract`) | `getEntityFields?()`                                                                                | Retorna os campos escalares e as relações da entidade, para validar os nomes de campos dos métodos dinâmicos (`validateDynamicMethods`) e aplicar o soft-delete às relações carregadas.                           |
 | Opcional (não `abstract`) | `getContextName?()`                                                                                 | Retorna o contexto com que o adapter foi configurado, usado pelos repositories que não definem um `contextName`.                                                                                                  |
 | Estático opcional         | `setGlobalConfig?(config, contextName?)`                                                            | Configura defaults específicos do adapter compartilhados pelas instâncias. Veja abaixo.                                                                                                                           |
+| Estático opcional         | `resetContext?(contextName?)`                                                                       | Descarta o estado estático que a classe do adapter guarda para um contexto. Veja abaixo.                                                                                                                          |
 | Estático opcional         | `execInTransaction?(db, fn, options?)`                                                              | Abre uma transação diretamente a partir de um client do banco quando o ORM oferece suporte. Veja abaixo.                                                                                                          |
 | Estático opcional         | `detachDbClient?(db)`                                                                               | Retorna um client fora de qualquer transação ativa, para ORMs com contexto de transação implícito. Veja abaixo.                                                                                                   |
 
@@ -118,6 +119,10 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 ```
 
 Esse hook é separado do `VSRepository.setGlobalConfig()`, que configura o comportamento do repository, como logging, soft-delete e defaults de merge.
+
+O hook estático opcional `resetContext(contextName?)` descarta tudo o que a classe do adapter guarda para um contexto, incluindo a configuração global dele. Ele só é necessário se a classe guardar mais do que a configuração, como um registro ou um cache por contexto.
+
+As instâncias que já existem devem continuar funcionando, com o estado com que foram criadas. O core não chama esse método automaticamente, nem no `VSRepository.resetContext()`. O `@vsrepo/nestjs` o chama uma vez por aplicação, antes do `setGlobalConfig()`, para que uma aplicação não herde o que uma anterior deixou no mesmo processo.
 
 O `contextName` é o contexto ao qual a configuração se aplica; sem ele, ela vale para o contexto padrão. Um adapter que suporta contextos também deve implementar o `getContextName()` opcional, que retorna o contexto com que a instância foi configurada: o `VSRepository` o usa quando a própria config não tem um `contextName` (veja [Contextos](./configuration.pt-BR.md#contextos)).
 

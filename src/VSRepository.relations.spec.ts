@@ -469,6 +469,38 @@ describe("VSRepository - soft delete in relations", () => {
             expect(() => new OtherPostRepository({ contextName })).toThrow("already registered by PostRepository");
         });
 
+        it("should let another repository register the entity after resetContext()", () => {
+            new PostRepository({ contextName });
+            VSRepository.resetContext(contextName);
+
+            expect(() => new OtherPostRepository({ contextName })).not.toThrow();
+        });
+
+        it("should discard the global config of the context, and only of it, on resetContext()", () => {
+            const vsPlaceholdersOf = (repository: any) => repository.vsPlaceholders;
+            const otherContext = `${contextName}-other`;
+            VSRepository.setGlobalConfig({ vsPlaceholders: false }, contextName);
+            VSRepository.setGlobalConfig({ vsPlaceholders: false }, otherContext);
+
+            VSRepository.resetContext(contextName);
+
+            expect(vsPlaceholdersOf(new PostRepository({ contextName }))).toBe(true);
+            expect(vsPlaceholdersOf(new PostRepository({ contextName: otherContext }))).toBe(false);
+        });
+
+        it("should keep the entities of the repositories created before resetContext()", async () => {
+            const users = makeUser({ relationsConfig: ACTIVE_POSTS });
+            new PostRepository({ contextName });
+            await users.find({}, { relations: { posts: true } });
+            const before = received();
+
+            VSRepository.resetContext(contextName);
+            await users.find({}, { relations: { posts: true } });
+
+            expect(before).toBeDefined();
+            expect(received()).toEqual(before);
+        });
+
         it("should not replace the registered repository when false", async () => {
             new PostRepository({ contextName });
             new OtherPostRepository({ contextName, registerEntity: false });

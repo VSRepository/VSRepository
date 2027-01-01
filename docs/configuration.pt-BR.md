@@ -67,4 +67,15 @@ class EventRepository extends VSRepository<Event, string> {
 
 Os contextos não herdam uns dos outros: um repository de `"analytics"` ignora a configuração global do contexto padrão. O `contextName` pode ser omitido se o adapter já informar o contexto dele.
 
+#### Redefinindo um contexto
+
+A configuração global e as entidades registradas duram enquanto o processo existir. Se ele cria mais de uma aplicação, como em uma suíte de testes, chame o `resetContext()` antes de criar os repositories de cada uma, para que eles não herdem o que a anterior deixou:
+
+```typescript
+VSRepository.resetContext(); // contexto padrão
+VSRepository.resetContext("analytics"); // contexto "analytics"
+```
+
+Os repositories que já existem não são afetados: eles mantêm o contexto em que foram criados.
+
 [⬆️ Voltar ao topo](#top)

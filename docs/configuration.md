@@ -67,4 +67,15 @@ class EventRepository extends VSRepository<Event, string> {
 
 Contexts don't inherit from each other: a repository of `"analytics"` ignores the global configuration of the default context. `contextName` can be omitted if the adapter already reports its context.
 
+#### Resetting a context
+
+The global configuration and the registered entities live as long as the process. If it creates more than one application, such as in a test suite, call `resetContext()` before creating the repositories of each one, so they don't inherit what the previous one left:
+
+```typescript
+VSRepository.resetContext(); // default context
+VSRepository.resetContext("analytics"); // "analytics" context
+```
+
+Repositories that already exist aren't affected: they keep the context they were created in.
+
 [⬆️ Back to top](#top)
