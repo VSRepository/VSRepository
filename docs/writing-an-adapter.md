@@ -46,6 +46,7 @@ The contract is the abstract class `VSRepoAdapter<T>`. This is an overview — t
 | Optional (not `abstract`) | `getEntityFields?()`                                                                                    | Returns the entity's scalar fields and relations, so the field names of dynamic methods can be validated (`validateDynamicMethods`) and soft-delete can be applied to loaded relations.                              |
 | Optional (not `abstract`) | `getContextName?()`                                                                                     | Returns the context the adapter was configured with, used by the repositories that don't set a `contextName`.                                                                                                        |
 | Optional static           | `setGlobalConfig?(config, contextName?)`                                                                | Configures adapter-specific defaults shared by adapter instances. See below.                                                                                                                                         |
+| Optional static           | `resetContext?(contextName?)`                                                                           | Discards the static state the adapter class keeps for a context. See below.                                                                                                                                          |
 | Optional static           | `execInTransaction?(db, fn, options?)`                                                                  | Opens a transaction directly from a database client when the underlying ORM supports it. See below.                                                                                                                  |
 | Optional static           | `detachDbClient?(db)`                                                                                   | Returns a client outside of any active transaction, for ORMs with an implicit transaction context. See below.                                                                                                        |
 
@@ -118,6 +119,10 @@ MyOrmAdapter.setGlobalConfig({ client, schema: "app" });
 ```
 
 This hook is separate from `VSRepository.setGlobalConfig()`, which configures repository behavior such as logging, soft-delete and merge defaults.
+
+The optional static `resetContext(contextName?)` hook discards everything the adapter class keeps for a context, including its global configuration. You only need it if the class keeps more than the configuration, such as a registry or a cache per context.
+
+Instances that already exist must keep working, with the state they were created with. The core does not call this method automatically, not even in `VSRepository.resetContext()`. `@vsrepo/nestjs` calls it once per application, before `setGlobalConfig()`, so an application doesn't inherit what a previous one in the same process left.
 
 `contextName` is the context the configuration applies to; without it, it applies to the default one. An adapter that supports contexts should also implement the optional `getContextName()`, which returns the context the instance was configured with: `VSRepository` uses it when its own config doesn't have a `contextName` (see [Contexts](./configuration.md#contexts)).
 

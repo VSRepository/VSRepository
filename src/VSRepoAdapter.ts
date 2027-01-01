@@ -28,6 +28,20 @@ export abstract class VSRepoAdapter<T = any> {
     static setGlobalConfig?(config: unknown, contextName?: string): void;
 
     /**
+     * Discards the static state the adapter class keeps for a context, including its global configuration.
+     *
+     * Adapters only need it when they keep more than the configuration, such as a registry or a cache per context:
+     * the configuration alone is already replaced by `setGlobalConfig()`. `@vsrepo/nestjs` calls it once per
+     * application, before `setGlobalConfig()`, so an application doesn't inherit what a previous one in the same
+     * process left.
+     *
+     * Instances that already exist must keep working, with the state they were created with.
+     *
+     * @param contextName Context to reset. Without it, resets the default one.
+     */
+    static resetContext?(contextName?: string): void;
+
+    /**
      * Opens a transaction directly from a database client when the underlying ORM supports it.
      *
      * Adapters should expose this method when their ORM can start a transaction directly from a

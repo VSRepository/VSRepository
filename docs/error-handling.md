@@ -9,12 +9,12 @@
 The error model is built around a single base `VSRepoError` class carrying a `type: VSRepoErrorType`, plus a dedicated `VSRepoAdapterError` subclass (see below) for failures coming from the underlying ORM/database. (If you're migrating from v1, this is covered in [Migrating from v1 to v2](./migrating-from-v1-to-v2.md).)
 
 ```typescript
-import { VSRepoError } from "vsrepo";
+import { VSRepoAdapterError, AdapterErrorCode } from "vsrepo";
 
 try {
     await userRepository.getOrThrow(id);
 } catch (error) {
-    if (error instanceof VSRepoError && error.code === AdapterErrorCode.NOT_FOUND) {
+    if (error instanceof VSRepoAdapterError && error.code === AdapterErrorCode.NOT_FOUND) {
         console.error("User not found");
     }
 }
