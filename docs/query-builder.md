@@ -30,7 +30,7 @@ For manually constructed SQL queries — see the [Raw query builder](./raw-query
 | `select(select)`                     | Fields (and nested relation fields) to select — same shape as in [`select` and `relations`](./select-and-relations.md#select-and-relations). Replaces any previous `select`.                                                                                                                                                                   |
 | `relations(relations)`               | Relations to eagerly load. Replaces any previous `relations`.                                                                                                                                                                                                                                                                                  |
 | `relationsOptions(relationsOptions)` | Filter (`where` and `see`), ordering (`order`) and pagination (`pagination`) of the related records loaded by `select`/`relations` — see [`relationsOptions`](./select-and-relations.md#filtering-ordering-and-paginating-relations-with-relationsoptions). It doesn't load the relations by itself. Replaces any previous `relationsOptions`. |
-| `where(where)`                       | The filter: the same `VSRepoWhere` used by the rest of the library (field operators, relation filters and `AND`/`OR`/`NOT`). Replaces any previous filter.                                                                                                                                                                                     |
+| `where(where)`                       | The filter: the same [`VSRepoWhere`](./where.md) used by the rest of the library (field operators, relation filters and `AND`/`OR`/`NOT`). Replaces any previous filter.                                                                                                                                                                       |
 | `orderBy(order)`                     | An object or an array of objects with `"asc"`/`"desc"` (lower or upper case). Scalar fields and to-one relations (as a nested ordering) can be ordered. Replaces any previous ordering.                                                                                                                                                        |
 | `limit(limit)`                       | Maximum number of records. Must be a non-negative integer.                                                                                                                                                                                                                                                                                     |
 | `offset(offset)`                     | Number of records to skip. Must be a non-negative integer.                                                                                                                                                                                                                                                                                     |
@@ -156,7 +156,7 @@ How it works and what to keep in mind:
 
 ## Soft-delete with `see()`
 
-On a repository with [soft-delete enabled](./base-methods.md#soft-delete) (`@EnableSoftDelete`), the builder only sees non-deleted records by default, like every other method. Use `see()` to change that — it applies to every terminal method (both queries of `getResultAndCount()` included):
+On a repository with [soft-delete enabled](./soft-delete.md) (`@EnableSoftDelete`), the builder only sees non-deleted records by default, like every other method. Use `see()` to change that — it applies to every terminal method (both queries of `getResultAndCount()` included):
 
 ```typescript
 await userRepository.createQueryBuilder().getResult(); // default — only non-deleted records
@@ -166,7 +166,7 @@ await userRepository.createQueryBuilder().see("all").getResult(); // everything,
 
 Repositories without `@EnableSoftDelete` ignore `see()`.
 
-`see()` doesn't affect the related records loaded by `select`/`relations`: use `relationsConfig` or the `see` of `relationsOptions()` for them (see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations)). The same goes for the relation filters of `where()`, which also have `whereSee` (see [Soft-delete in relation filters](./base-methods.md#soft-delete-in-relation-filters)).
+`see()` doesn't affect the related records loaded by `select`/`relations`: use `relationsConfig` or the `see` of `relationsOptions()` for them (see [Soft-delete in loaded relations](./soft-delete.md#soft-delete-in-loaded-relations)). The same goes for the relation filters of `where()`, which also have `whereSee` (see [Soft-delete in relation filters](./soft-delete.md#soft-delete-in-relation-filters)).
 
 ## Transactions and `setDb()`
 
@@ -225,7 +225,7 @@ The builder uses the repository's logger, so it follows the same `logLevel` (see
 For example, `.where({ active: true }).orderBy({ createdAt: "desc" }).limit(20).getResultAndCount()` on a repository with soft-delete enabled prints this at `DEBUG`:
 
 ```text
-[DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
+2026-09-21T05:02:02.089Z [DEBUG] [UserRepositoryLogger] Running VSQueryBuilder's 'getResultAndCount':
 {
   "see": "active",
   "where": {

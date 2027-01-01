@@ -2,7 +2,7 @@
 
 🇧🇷 Português | [🇺🇸 English](./migrating-from-v1-to-v2.md)
 
-[← Voltar para o índice da documentação](./README.pt-BR.md)
+[← Voltar para o Sumário](./README.pt-BR.md)
 
 # Migrando da v1 para a v2
 
@@ -76,7 +76,7 @@ A opção `fbMode` — que permitia o `findBy` da v1 retornar o primeiro registr
 
 | Conceito da v1                                 | Substituição na v2                                                   | Guia atual                                                                                                         |
 | ---------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `setupVSRepo` / `DynamicRepository`            | `extends VSRepository<Entity, PKType, OrmTypes>`                     | [Métodos base, configuração & soft-delete](./base-methods.pt-BR.md)                                                |
+| `setupVSRepo` / `DynamicRepository`            | `extends VSRepository<Entity, PKType, OrmTypes>`                     | [Métodos base](./base-methods.pt-BR.md), [Configuração](./configuration.pt-BR.md)                                  |
 | Config `methods: {...}`                        | Decorator `@DynamicMethod()`                                         | [Métodos dinâmicos](./dynamic-methods.pt-BR.md)                                                                    |
 | `options.select` / `options.include` raw       | `select` / `relations` em cada chamada                               | [`select` e `relations`](./select-and-relations.pt-BR.md)                                                          |
 | `showWorking: true`                            | `logLevel` + `logSlowThresholdMs`                                    | [Logging](./logging.pt-BR.md)                                                                                      |

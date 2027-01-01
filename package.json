@@ -1,6 +1,6 @@
 {
   "name": "vsrepo",
-  "version": "3.0.0-dev.15",
+  "version": "3.0.0-dev.16",
   "description": "ORM-agnostic repository pattern library",
   "homepage": "https://github.com/VSRepository/VSRepository#readme",
   "repository": {
@@ -28,7 +28,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",

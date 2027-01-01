@@ -103,11 +103,11 @@ const linhasAfetadas = await userRepository.query<number>(
 | `modifying`    | `boolean`                       | `false`                     | Quando `true`, retorna o número de linhas afetadas.                                                                                                                                                                                                                                                                  |
 | `singleResult` | `boolean`                       | `false`                     | Quando `true`, transforma um resultado em array no seu primeiro elemento (`null` se vazio). Não tem efeito em resultados que não são array (ex.: o número de linhas afetadas de uma query `modifying`).                                                                                                              |
 
-Assim como os métodos base, dinâmicos e query, `query()` aceita `db` em `options` para participar de um bloco `transaction()`.
+Assim como os métodos base e dinâmicos, `query()` aceita `db` em `options` para participar de um bloco `transaction()`.
 
 ## Placeholders agnósticos com `vsPlaceholders`
 
-As strings SQL cruas passadas para `query()` e `@QueryMethod` não dependem do dialeto de placeholders do seu adapter/banco: elas usam os placeholders próprios, agnósticos e posicionais do VSRepository — `?1`, `?2`, ... (base 1, estilo Spring Data JPA). Esse é o padrão (`vsPlaceholders: true`); defina como `false` na [config do construtor](./base-methods.pt-BR.md#config-do-construtor) — ou globalmente com `VSRepository.setGlobalConfig()` — para escrever a sintaxe nativa do seu banco.
+As strings SQL cruas passadas para `query()` e `@QueryMethod` não dependem do dialeto de placeholders do seu adapter/banco: elas usam os placeholders próprios, agnósticos e posicionais do VSRepository — `?1`, `?2`, ... (base 1, estilo Spring Data JPA). Esse é o padrão (`vsPlaceholders: true`); defina como `false` na [config do construtor](./configuration.pt-BR.md#config-do-construtor) — ou globalmente com `VSRepository.setGlobalConfig()` — para escrever a sintaxe nativa do seu banco.
 
 ```typescript
 class UserRepository extends VSRepository<User, string> {
@@ -123,7 +123,9 @@ const users = await userRepository.query<User[]>('SELECT * FROM "user" WHERE ema
 > [!NOTE]
 >
 > - O mesmo índice pode aparecer mais de uma vez (`?1 ... ?1`) para reutilizar o mesmo argumento — cada ocorrência vira seu próprio par placeholder/valor na saída compilada.
-> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) ou de um identificador com aspas duplas (ex.: `"is ?1"`), ou de um comentário (`-- ...` ou `/* ... */`), **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo), nem `""` dentro de aspas duplas. Edge cases: - Não existe mecanismo de escape **fora** deles: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSql`. - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
+> - Um `?N` dentro de um literal de string com aspas simples (ex.: `SELECT ... WHERE note = 'use ?1 literally'`) ou de um identificador com aspas duplas (ex.: `"is ?1"`), ou de um comentário (`-- ...` ou `/* ... */`), **não** é tratado como placeholder — ele passa intacto para o SQL e não consome nenhuma entrada de `args`. Escapes do SQL padrão são respeitados, então `''` dentro de um literal não o encerra (`'it''s ?1'` é ignorado por completo), nem `""` dentro de aspas duplas. Casos especiais:
+>     - Não existe mecanismo de escape **fora** deles: se uma query precisar de texto literal `?` + dígitos num contexto sem aspas, monte essa parte com um fragmento `VSql`.
+>     - O matching só dispara quando `?` é seguido **imediatamente** de um dígito, então operadores como `?` do PostgreSQL (existência de chave JSONB), `?|` e `?&` não são afetados.
 > - `?1` é compilado via `getPlaceholder()` do adapter.
 > - Isso é independente dos fragmentos `VSql`: um `VSql` passado para `query()` sempre compila através do `getPlaceholder()`, independentemente dessa option.
 

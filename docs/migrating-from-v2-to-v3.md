@@ -18,7 +18,7 @@ If you're coming from v1, read [Migrating from v1 to v2](./migrating-from-v1-to-
 
 | Area                | v2                                                         | v3                                                                                                                                                                                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Node.js             | 18+                                                        | **22+**                                                                                                                                                                                                                                                                                                      |
+| Node.js             | 18+                                                        | **22.12+**                                                                                                                                                                                                                                                                                                   |
 | Module format       | CommonJS package                                           | **ESM package** (`"type": "module"`).                                                                                                                                                                                                                                                                        |
 | Runtime validation  | `valibot` validates options, arguments and `where` objects | **Removed** for options/arguments/`where` — that validation is type-level only, and `valibot` is no longer a dependency. The `DECORATOR` and `VALIDATOR` error types went away with it. The one new runtime check is the field-name validation of dynamic methods (see [Dynamic methods](#dynamic-methods)). |
 | Slow-operation logs | `logSlowThresholdMs` and `WARN` slow-operation lines       | **Removed** — operations are no longer timed (the "perform logs" were discontinued), so there are no duration lines and no slow-operation warnings.                                                                                                                                                          |
@@ -68,7 +68,7 @@ class UserRepository extends VSRepository<User, string> {
 }
 ```
 
-Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` to share one field across repositories. See [Soft-delete](./base-methods.md#soft-delete).
+Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` to share one field across repositories. See [Soft-delete](./soft-delete.md).
 
 ## Dynamic methods
 
@@ -111,9 +111,9 @@ Use `@EnableSoftDelete()` with no argument plus `VSRepository.setGlobalConfig({ 
 
 ## Configuration, logging and errors
 
-- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./base-methods.md#global-configuration). It takes an optional `contextName`, to keep several databases apart.
-- `relationsConfig` (constructor) and the `see` of `relationsOptions` hide the soft-deleted records of loaded relations, which are all loaded by default — see [Soft-delete in loaded relations](./base-methods.md#soft-delete-in-loaded-relations).
-- An entity can only have one repository class per context, unless the others set `registerEntity: false` — see [Registered entities](./base-methods.md#registered-entities).
+- `VSRepository.setGlobalConfig({ softDeleteField, logLevel, lazyDynamicMethods, vsPlaceholders, validateDynamicMethods, mergeConfig })` sets shared defaults — see [Global configuration](./configuration.md#global-configuration). It takes an optional `contextName`, to keep several databases apart.
+- `relationsConfig` (constructor) and the `see` of `relationsOptions` hide the soft-deleted records of loaded relations, which are all loaded by default — see [Soft-delete in loaded relations](./soft-delete.md#soft-delete-in-loaded-relations).
+- An entity can only have one repository class per context, unless the others set `registerEntity: false` — see [Registered entities](./soft-delete.md#registered-entities).
 - `VSLogLevel.NONE` disables logging completely; `logSlowThresholdMs` was removed.
 - `TransactionIsolationLevel` was renamed to **`VSRepoIsolationLevel`**, and `isolationLevel` also accepts the enum's string values (`"Serializable"`).
 - `VSRepoErrorType.DECORATOR` and `VSRepoErrorType.VALIDATOR` were removed; `VS_PLACEHOLDERS` and `VALIDATION` (dynamic-method field names that don't match the entity) were added, along with `RELATIONS` (soft-delete that can't be applied to a loaded relation), and `VSSQL` was renamed to `VSQL` — see [Error handling](./error-handling.md).
@@ -139,7 +139,7 @@ See [Writing your own adapter](./writing-an-adapter.md#the-vsrepoadapter-contrac
 
 ## Migrating a v2 repository to v3
 
-1. **Update** Node.js to 22+ and install the v3-compatible version of your adapter.
+1. **Update** Node.js to 22.12+ and install the v3-compatible version of your adapter.
 2. **Replace** `softRemoveKey: "..."` with `@EnableSoftDelete("...")` (or a global `softDeleteField`).
 3. **Rename** the removed base methods as listed [above](#base-methods): `getAll` → `find`, `getList` → `find` with `in`, `saveList` → `save([...])`, `removeList` → `deleteMany`, `total` → `count`, `softRemoveList` → `softDeleteMany`, `restore(pk)` → `recover(id)`, `restoreList` → `restoreMany`.
 4. **Reorder** the arguments of `increment`/`decrement`/`multiply`/`divide`: `(field, value, where)`.

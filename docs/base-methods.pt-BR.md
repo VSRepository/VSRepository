@@ -1,75 +1,12 @@
 <a id="top"></a>
 
-# Métodos base, configuração & soft-delete
+# Métodos base
 
 🇧🇷 Português | [🇺🇸 English](./base-methods.md)
 
 [← Voltar para o Sumário](./README.pt-BR.md)
 
-## Config do construtor
-
-`VSRepoConfig<Entity, PKType>`, passadas para `super(...)` dentro do construtor do seu repository:
-
-| Option                   | Tipo                            | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `adapter`                | `VSRepoAdapter<Entity>`         | **Obrigatória.** A instância do adapter que traduz as chamadas do repository em chamadas ao ORM/banco subjacente.                                                                                                                                                                                                                                                                                                                    |
-| `pkName`                 | `KeysOfType<Entity, PKType>`    | Opcional. Nome do campo que representa a chave primária da entidade. Quando omitida, o repository usa o `getPkName()` do adapter. Se o adapter também não o implementar, o construtor lança um `VSRepoError`.                                                                                                                                                                                                                        |
-| `defaultOrdering`        | `Ordering<Entity>`              | Opcional. Ordenação padrão aplicada automaticamente às queries que aceitam `order`, a menos que seja sobrescrita na chamada.                                                                                                                                                                                                                                                                                                         |
-| `logLevel`               | `VSLogLevel`                    | Opcional. Severidade mínima impressa pelo logger interno. O padrão é `VSLogLevel.WARN`; use `VSLogLevel.NONE` para desativar os logs por completo.                                                                                                                                                                                                                                                                                   |
-| `lazyDynamicMethods`     | `boolean`                       | Opcional. O padrão é `false`. Quando `true`, adia a resolução dos métodos `@DynamicMethod`/`@QueryMethod` — o próprio repository precisa chamar `resolveDynamicMethods()` manualmente depois. Veja [Resolução lazy dos métodos dinâmicos](./dynamic-methods.pt-BR.md#resolução-lazy-dos-métodos-dinâmicos).                                                                                                                          |
-| `vsPlaceholders`         | `boolean`                       | Opcional. O padrão é `true`. Strings SQL cruas passadas para `query()` e `@QueryMethod` usam os placeholders próprios do VSRepository (`?1`, `?2`, ...) em vez da sintaxe nativa do seu adapter. Passe `false` para escrever a sintaxe nativa. Veja [Placeholders agnósticos com `vsPlaceholders`](./query-methods.pt-BR.md#placeholders-agnósticos-com-vsplaceholders).                                                             |
-| `validateDynamicMethods` | `boolean \| "warn"`             | Opcional. O padrão é `true`. Valida os nomes de campos dos métodos dinâmicos com a entidade (via `getEntityFields()` do adapter) quando eles são resolvidos: `true` lança listando todos os problemas, `"warn"` apenas loga (mas, como o `true`, ainda lança se o adapter não implementar `getEntityFields()`) e `false` desabilita. Veja [Validação dos nomes de campos](./dynamic-methods.pt-BR.md#validação-dos-nomes-de-campos). |
-| `mergeConfig`            | `MergeConfig<Entity>`           | Opcional. Configuração padrão usada pelo `merge()`/`combine()`, mesclada sobre a global; uma chamada pode sobrescrever partes dela com `options.mergeConfig`. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).                                                                                                                                                                                                |
-| `relationsConfig`        | `VSRepoRelationsConfig<Entity>` | Opcional. Comportamento padrão das relations da entidade quando são carregadas ou usadas como filtro, como esconder registros relacionados com soft-delete. Veja [Soft-delete nas relations carregadas](#soft-delete-nas-relations-carregadas).                                                                                                                                                                                      |
-| `registerEntity`         | `boolean`                       | Opcional. O padrão é `true`. Se este repository representa a sua entidade no contexto, para que outros repositories consigam aplicar o soft-delete a ela quando a carregam como relation. Veja [Entidades registradas](#entidades-registradas).                                                                                                                                                                                      |
-| `contextName`            | `string`                        | Opcional. Nome do contexto ao qual o repository pertence. O padrão é o contexto do adapter, ou o contexto padrão se ele não tiver um. Veja [Contextos](#contextos).                                                                                                                                                                                                                                                                  |
-
-### Configuração global
-
-`VSRepository.setGlobalConfig()` define padrões compartilhados por todos os repositories. A config de cada repository têm precedência, e só os repositories criados **depois** da chamada são afetados — então chame uma vez na inicialização, antes de instanciar qualquer repository:
-
-```typescript
-VSRepository.setGlobalConfig({
-    logLevel: VSLogLevel.INFO,
-    softDeleteField: "deletedAt",
-    vsPlaceholders: true,
-    validateDynamicMethods: true,
-    lazyDynamicMethods: false,
-    mergeConfig: { nullBehavior: "ignore" },
-});
-```
-
-| Campo                    | Descrição                                                                                                                                                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `softDeleteField`        | Campo de soft-delete usado pelo `@EnableSoftDelete()` quando ele não especifica um próprio.                                                                                                                     |
-| `logLevel`               | Padrão da option `logLevel`.                                                                                                                                                                                    |
-| `lazyDynamicMethods`     | Padrão da option `lazyDynamicMethods`.                                                                                                                                                                          |
-| `vsPlaceholders`         | Padrão da option `vsPlaceholders`.                                                                                                                                                                              |
-| `validateDynamicMethods` | Padrão da option `validateDynamicMethods`.                                                                                                                                                                      |
-| `mergeConfig`            | Padrão de `undefinedBehavior` e `nullBehavior` do `merge()`/`combine()`. As configs do repository e da chamada são mescladas sobre ele, veja [Mesclando registros com `merge`](#mesclando-registros-com-merge). |
-
-#### Contextos
-
-Cada contexto tem a sua própria configuração global e as suas próprias [entidades registradas](#entidades-registradas), então uma aplicação com vários bancos consegue mantê-los separados. Passe o nome do contexto como segundo argumento do `setGlobalConfig()` e defina o `contextName` dos repositories dele:
-
-```typescript
-VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" }); // contexto padrão
-VSRepository.setGlobalConfig({ softDeleteField: "removed_at" }, "analytics"); // contexto "analytics"
-
-class EventRepository extends VSRepository<Event, string> {
-    constructor() {
-        super({ adapter, contextName: "analytics" });
-    }
-}
-```
-
-Os contextos não herdam uns dos outros: um repository de `"analytics"` ignora a configuração global do contexto padrão. O `contextName` pode ser omitido se o adapter já informar o contexto dele.
-
----
-
-## Métodos base
-
-Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um filtro [`VSRepoWhere`](./utility-types.pt-BR.md) — o mesmo usado pelos métodos dinâmicos e pelo query builder.
+Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um filtro [`VSRepoWhere`](./where.pt-BR.md) — o mesmo usado pelos métodos dinâmicos e pelo query builder. Veja todos os operadores em [Filtros](./where.pt-BR.md). As options do construtor estão em [Configuração](./configuration.pt-BR.md).
 
 **Leitura**
 
@@ -101,7 +38,7 @@ Disponíveis automaticamente em toda subclasse de `VSRepository`. `where` é um 
 | `merge(where, obj, options?)`               | Busca o registro que bate em `where` e o retorna com um merge profundo, em memória, com o objeto informado — **não** persiste nada; `null` se nenhum bater. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge). |
 | `combine(id, obj, options?)`                | O mesmo que `merge`, mas busca o registro pela chave primária em vez de um `where` — `null` se nenhum bater. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).                                                |
 
-**Remoção** (permanente — para soft-delete veja [abaixo](#soft-delete))
+**Remoção** (permanente — para soft-delete veja [Soft-delete](./soft-delete.pt-BR.md))
 
 | Método                                 | Descrição                                                                                                      |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -145,6 +82,19 @@ await userRepository.save([{ name: "Ana" }, { name: "Bia" }]); // vários regist
 await userRepository.update({ email: "maria@email.com" }, { active: false });
 await userRepository.deleteMany({ active: false });
 ```
+
+### Quando nenhum registro é encontrado
+
+| Métodos                                                                                                               | Resultado                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `findOne`, `get`, `merge`, `combine`, `sum`, `average`, `min`, `max`                                                  | `null`                                                                                                          |
+| `find`, `updateManyReturning`, `deleteManyReturning` e os outros `*ManyReturning`                                     | `[]`                                                                                                            |
+| `count`, `updateMany`, `deleteMany` e os outros `*Many`                                                               | `0`                                                                                                             |
+| `exists`, `has`                                                                                                       | `false`                                                                                                         |
+| `save`, `upsert`                                                                                                      | Criam o registro.                                                                                               |
+| `findOneOrThrow`, `getOrThrow`, `update`, `patch`, `delete`, `remove`, `increment`, `decrement`, `multiply`, `divide` | Lançam um `VSRepoAdapterError` com o código `NOT_FOUND`. Veja [Tratamento de erros](./error-handling.pt-BR.md). |
+
+Com o [soft-delete](./soft-delete.pt-BR.md) habilitado, um registro removido conta como não encontrado por padrão; use o `see` para mudar isso. A exceção é o `save`, que olha só a chave primária e atualiza o registro mesmo que ele esteja removido.
 
 ### Buscando registros e o total
 
@@ -211,12 +161,12 @@ await userRepository.merge({ id: "1" }, obj, { mergeConfig: { undefinedBehavior:
 
 Cada entrada de `fields` escolhe uma `strategy`. Só são aceitas as estratégias que combinam com o tipo do campo:
 
-| Estratégia | Tipo do campo      | Comportamento                                                                                                                                                                                                                                                                                                                                                    | Options extras                                                                                                                        |
-| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `to-one`   | Entidade aninhada  | Mescla o objeto da origem no armazenado em vez de substituí-lo. Com `pk`, substitui o armazenado quando os dois têm valor de `pk` e eles são diferentes (comparados com `===`), em vez de misturar dois registros. Quando não há um armazenado, ou ele é substituído, uma instância de classe da origem é mantida como está.                                     | `pk` (recomendado quando a relation pode apontar para outro registro); `fields` — estratégias da entidade aninhada (padrão: nenhuma). |
-| `to-many`  | Array de entidades | Casa os itens das duas listas por `pk`: itens que casam são mesclados, itens só na lista armazenada são mantidos e itens só na lista da origem são adicionados. Itens sem valor de `pk` não podem ser casados: os armazenados são mantidos e os da origem são adicionados.                                                                                       | `pk` (**obrigatório**); `fields` — estratégias de cada item (padrão: nenhuma).                                                        |
-| `concat`   | Array de escalares | Concatena a lista armazenada e a da origem. Valores repetidos podem ser descartados com `deduplicate`.                                                                                                                                                                                                                                                           | `whosFirst`: `"target"` (itens armazenados primeiro) ou `"source"`. Padrão: `"target"`. `deduplicate`: `boolean`. Padrão: `false`.    |
-| `custom`   | Qualquer campo     | Armazena o que `customFn(target, source)` retornar. Só é chamada quando o valor da origem não é `null` nem `undefined` (esses seguem `nullBehavior`/`undefinedBehavior`), e `target` pode ser `undefined`. `source` é tipado como um `DeepPartial` do campo. É também a única estratégia aceita por campos `CollectionLike` e `ReferenceLike` (wrappers de ORM). | `customFn` (**obrigatório**).                                                                                                         |
+| Estratégia | Tipo do campo      | Comportamento                                                                                                                                                                                                                                                                                                                                                    | Options extras                                                                                                                       |
+| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `to-one`   | Entidade aninhada  | Mescla o objeto da origem no armazenado em vez de substituí-lo. Com `pk`, substitui o armazenado quando os dois têm valor de `pk` e eles são diferentes (comparados com `===`), em vez de misturar dois registros. Quando não há um armazenado, ou ele é substituído, uma instância de classe da origem é mantida como está.                                     | `pk` (recomendado quando a relação pode apontar para outro registro); `fields` — estratégias da entidade aninhada (padrão: nenhuma). |
+| `to-many`  | Array de entidades | Casa os itens das duas listas por `pk`: itens que casam são mesclados, itens só na lista armazenada são mantidos e itens só na lista da origem são adicionados. Itens sem valor de `pk` não podem ser casados: os armazenados são mantidos e os da origem são adicionados.                                                                                       | `pk` (**obrigatório**); `fields` — estratégias de cada item (padrão: nenhuma).                                                       |
+| `concat`   | Array de escalares | Concatena a lista armazenada e a da origem. Valores repetidos podem ser descartados com `deduplicate`.                                                                                                                                                                                                                                                           | `whosFirst`: `"target"` (itens armazenados primeiro) ou `"source"`. Padrão: `"target"`. `deduplicate`: `boolean`. Padrão: `false`.   |
+| `custom`   | Qualquer campo     | Armazena o que `customFn(target, source)` retornar. Só é chamada quando o valor da origem não é `null` nem `undefined` (esses seguem `nullBehavior`/`undefinedBehavior`), e `target` pode ser `undefined`. `source` é tipado como um `DeepPartial` do campo. É também a única estratégia aceita por campos `CollectionLike` e `ReferenceLike` (wrappers de ORM). | `customFn` (**obrigatório**).                                                                                                        |
 
 ```typescript
 const user = await userRepository.merge(
@@ -238,7 +188,7 @@ const user = await userRepository.merge(
 if (user) await userRepository.save(user);
 ```
 
-Se uma relation to-one pode ser trocada por outro registro, configure o `pk` dela. Sem ele, o objeto recebido é sempre mesclado no armazenado, então os campos do registro anterior se misturam com a `pk` do novo:
+Se uma relação to-one pode ser trocada por outro registro, configure o `pk` dela. Sem ele, o objeto recebido é sempre mesclado no armazenado, então os campos do registro anterior se misturam com a `pk` do novo:
 
 ```typescript
 // `author` armazenado: { id: 1, name: "Ana" }; `author` recebido: { id: 2 }
@@ -255,7 +205,7 @@ Por padrão, o `concat` mantém todos os valores, inclusive os repetidos. Com `d
 { tags: { strategy: "concat", whosFirst: "source", deduplicate: true } }; // ["a", "c", "b"]
 ```
 
-O registro é buscado com o `select`/`relations` das options, então carregue as relations nas quais quer mesclar: sem elas não há com o que casar.
+O registro é buscado com o `select`/`relations` das options, então carregue as relações nas quais quer mesclar: sem elas não há com o que casar.
 
 ### Options dos métodos
 
@@ -282,199 +232,6 @@ await bookRepository.findOne({ id: 1 }, { adapterOptions: { lockMode: "optimisti
 - É um único objeto compartilhado por todos os métodos: a documentação do adapter diz quais campos cada método respeita, e um campo que não se aplica a um método é ignorado por ele.
 
 ---
-
-## Soft-delete
-
-O soft-delete é um conceito **nativo e de primeira classe**, habilitado por repository com o decorator de classe `@EnableSoftDelete`. Passe o campo (data, nullable) que marca um registro como removido:
-
-```typescript
-@EnableSoftDelete("deletedAt")
-class UserRepository extends VSRepository<User, string> {
-    constructor() {
-        super({ adapter });
-    }
-}
-```
-
-Se o campo é o mesmo em todos os seus repositories, defina-o uma vez com `VSRepository.setGlobalConfig({ softDeleteField: "deletedAt" })` e use `@EnableSoftDelete()` sem argumento. Habilitar o soft-delete sem um campo — no decorator ou globalmente — faz o construtor lançar um `VSRepoError`.
-
-> [!WARNING]
->
-> Se o seu ORM tem um soft-delete nativo, escolha um único para cada entidade: o nativo ou o do VSRepository. Misturar os dois pode resultar em um comportamento inesperado: um filtro que o ORM adicione por conta própria (como o do `@DeleteDateColumn` do TypeORM) esconderia os registros removidos mesmo com `see: "all"`, e quebraria o `restore`.
-
-Isso libera oito métodos extras:
-
-| Método                                     | Efeito                                                              |
-| ------------------------------------------ | ------------------------------------------------------------------- |
-| `softDelete(where, options?)`              | Define `deletedAt` para a data atual no registro que bater.         |
-| `softRemove(id, options?)`                 | O mesmo que `softDelete`, pela chave primária.                      |
-| `softDeleteMany(where, options?)`          | O mesmo, em lote — retorna quantos registros foram afetados.        |
-| `softDeleteManyReturning(where, options?)` | O mesmo que `softDeleteMany`, mas retorna os registros atualizados. |
-| `restore(where, options?)`                 | Volta `deletedAt` para `null` no registro que bater.                |
-| `recover(id, options?)`                    | O mesmo que `restore`, pela chave primária.                         |
-| `restoreMany(where, options?)`             | O mesmo, em lote — retorna quantos registros foram afetados.        |
-| `restoreManyReturning(where, options?)`    | O mesmo que `restoreMany`, mas retorna os registros atualizados.    |
-
-Chamar qualquer um deles num repository sem `@EnableSoftDelete` lança um `VSRepoError`. `delete`, `remove` e os outros métodos de remoção continuam **permanentes**, mesmo com o soft-delete habilitado.
-
-Todos os métodos aceitam uma option `see` que controla a visibilidade de registros com soft-delete — inclusive os oito métodos acima:
-
-```typescript
-await userRepository.find({}, { see: "active" }); // padrão — apenas registros não removidos
-await userRepository.find({}, { see: "removed" }); // apenas registros com soft-delete
-await userRepository.find({}, { see: "all" }); // todos, ignorando o soft-delete
-```
-
-O padrão de `see` é `"active"` em todos os métodos, **exceto** nos oito métodos de soft-delete, cujo padrão é `"all"` — assim, por padrão, eles conseguem encontrar o registro independentemente de ele estar ou não já removido (por exemplo, o `restore` precisa encontrar um registro que já está com soft-delete):
-
-```typescript
-await userRepository.recover(id); // equivale a { see: "all" } — acha o registro mesmo removido
-await userRepository.recover(id, { see: "removed" }); // só restaura se ele estiver com soft-delete
-await userRepository.softRemove(id, { see: "active" }); // só remove se ele ainda estiver ativo
-```
-
-Isso importa mais nos métodos `*ManyReturning`: por padrão, o `softDeleteManyReturning` também retorna os registros que já estavam removidos, com uma data nova. Passe o `see` para receber só os que a chamada alterou.
-
-### Soft-delete nas relations carregadas
-
-O `see` de uma chamada só vale para os registros do próprio repository. Por padrão, as relations carregadas via `select`/`relations` trazem **todos** os registros relacionados, inclusive os que estão com soft-delete. Para mudar isso, defina o padrão de cada relation com o `relationsConfig`, na config do construtor:
-
-```typescript
-@EnableSoftDelete("deletedAt")
-class PostRepository extends VSRepository<Post, string> {
-    constructor() {
-        super({ adapter });
-    }
-}
-
-class UserRepository extends VSRepository<User, string> {
-    constructor() {
-        super({ adapter, relationsConfig: { posts: { see: "active" } } });
-    }
-}
-
-await userRepository.find({}, { relations: { posts: true } }); // só os posts não removidos de cada usuário
-```
-
-Uma chamada pode sobrescrevê-lo, ou filtrar uma relation que não está configurada, com o `see` do `relationsOptions`:
-
-```typescript
-await userRepository.find({}, { relations: { posts: true }, relationsOptions: { posts: { see: "all" } } });
-```
-
-| Campo          | Padrão  | Descrição                                                                                                   |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `see`          | `"all"` | Quais registros relacionados são carregados: `"active"`, `"removed"` ou `"all"`.                            |
-| `applyOnMerge` | `false` | Se o `see` também vale para as relations carregadas pelo `merge()` e pelo `combine()`. Veja o aviso abaixo. |
-
-- A precedência é: `see` do `relationsOptions` da chamada, depois `see` do `relationsConfig`, depois `"all"`.
-- Relations aninhadas seguem o `relationsConfig` do repository da entidade dona delas: em `{ posts: { comments: true } }`, `comments` segue o `relationsConfig` do `PostRepository`.
-- Funciona nos métodos base, nos [métodos dinâmicos](./dynamic-methods.pt-BR.md) e no [query builder](./query-builder.pt-BR.md).
-- Só relations to-many e relations to-one que podem ser `null`/`undefined` o aceitam.
-- Ele também é a visibilidade padrão dos [filtros de relation](#soft-delete-nos-filtros-de-relation) do `where`.
-
-Com `"active"` ou `"removed"`, o repository da entidade relacionada precisa estar [registrado](#entidades-registradas) no mesmo contexto e ter o `@EnableSoftDelete`. Caso contrário, a chamada que carrega a relation lança um `VSRepoError` do tipo `VSRepoErrorType.RELATIONS`.
-
-> [!WARNING]
->
-> O `merge()` e o `combine()` ignoram o `see` do `relationsConfig` por padrão, porque o resultado deles é feito para ser salvo: os registros relacionados escondidos pelo `see` estariam faltando nele, e um adapter que substitui a lista inteira na escrita poderia desconectá-los ou removê-los. Só defina `applyOnMerge: true` se isso não for um problema para a relation. Um `see` passado no `relationsOptions` da chamada sempre prevalece.
-
-> [!WARNING]
->
-> Cuidado ao salvar um registro que foi carregado com relations escondidas. Uma relation to-one escondida vem como `null` e um item escondido fica faltando na lista, e o `save()` não consegue diferenciar isso de uma relation que você removeu de propósito. Dependendo do adapter e da configuração dele, os registros escondidos podem ser desconectados ou **removidos permanentemente**. O mesmo vale para relations filtradas com `where`.
-
-Se você não vai alterar a relation, deixe-a fora do que salvar, por exemplo com `patch(id, { name: "Maria" })`. Se vai, veja a próxima seção.
-
-#### Salvando registros com relations escondidas
-
-O `see` só afeta o que é lido: na escrita, o adapter recebe exatamente a relation que você passar. Há três formas de alterar uma relation sem perder os registros escondidos dela. Os exemplos usam `relationsConfig: { posts: { see: "active" } }`.
-
-**1. Faça o merge das alterações antes de salvar.** Use quando os dados vêm de fora, como a requisição de um cliente que só viu os registros ativos. Como o `applyOnMerge` é `false` por padrão, o `merge()` e o `combine()` carregam todos os registros relacionados, e a estratégia `to-many` mantém os que faltam na lista recebida:
-
-```typescript
-const merged = await userRepository.combine(
-    id,
-    { name: "Maria", posts: [{ id: postId, title: "Título novo" }] },
-    {
-        relations: { posts: true }, // sem isso, os posts armazenados não são carregados
-        mergeConfig: { fields: { posts: { strategy: "to-many", pk: "id" } } },
-    },
-);
-
-if (merged) await userRepository.save(merged);
-```
-
-- Sem uma estratégia para o campo, a lista recebida **substitui** a carregada, e os registros escondidos se perdem do mesmo jeito. Veja [Mesclando registros com `merge`](#mesclando-registros-com-merge).
-- O `to-many` só atualiza e adiciona: um item que falta na lista recebida não é removido. Para remover um, use uma das outras duas formas.
-- Uma relation to-one escondida chega como `null`, o que sobrescreve a armazenada. Deixe o campo de fora, ou passe `nullBehavior: "ignore"`, que ignora todo `null` dos dados recebidos.
-
-**2. Carregue todos os registros relacionados antes de alterar a lista.** Use quando o próprio código edita a lista:
-
-```typescript
-const user = await userRepository.getOrThrow(id, {
-    relations: { posts: true },
-    relationsOptions: { posts: { see: "all" } },
-});
-
-user.posts = user.posts.map(post => {...});
-await userRepository.save(user);
-```
-
-**3. Altere a relation no repository dela.** É a forma mais simples e segura quando você só precisa adicionar, editar ou remover registros relacionados, já que a lista do pai não é gravada:
-
-```typescript
-await postRepository.create({ title: "Post novo", authorId: id });
-await postRepository.patch(postId, { title: "Título novo" });
-await postRepository.softRemove(postId);
-```
-
-Para alterar o pai também, faça as duas escritas na mesma [transação](./transactions.pt-BR.md).
-
-#### Entidades registradas
-
-Quando um repository é instanciado, ele registra a sua entidade no seu [contexto](#contextos). É assim que os outros repositories encontram o campo de soft-delete e o `relationsConfig` das entidades que carregam como relations, então o repository da entidade relacionada precisa ser instanciado antes de a query rodar (a ordem entre os repositories não importa).
-
-Uma entidade só pode ser registrada por uma classe de repository por contexto: uma segunda, com outro nome de classe, faz o construtor lançar um `VSRepoError`. Se você tem mais de um repository para a mesma entidade, defina `registerEntity: false` nos outros:
-
-```typescript
-class UserReportRepository extends VSRepository<User, string> {
-    constructor() {
-        super({ adapter, registerEntity: false }); // o UserRepository é quem representa User
-    }
-}
-```
-
----
-
-### Soft-delete nos filtros de relation
-
-O `see` de uma relation também vale quando ela é usada como filtro, com `_some`, `_every`, `_none`, `_with` e `_without`. Com `relationsConfig: { posts: { see: "active" } }`:
-
-```typescript
-await userRepository.find({ posts: { _some: { published: true } } }); // pelo menos um post não removido está publicado
-await userRepository.find({ posts: { _every: { published: true } } }); // todo post não removido está publicado
-await userRepository.find({ posts: { _none: {} } }); // nenhum post, ou só posts com soft-delete
-```
-
-Para dar aos filtros uma visibilidade própria, use o `whereSee`, no `relationsConfig` ou no `relationsOptions` de uma chamada:
-
-```typescript
-super({ adapter, relationsConfig: { posts: { see: "active", whereSee: "all" } } });
-
-await userRepository.find(
-    { posts: { _some: { published: true } } },
-    { relationsOptions: { posts: { whereSee: "all" } } },
-);
-```
-
-- A precedência é: `whereSee` da chamada, `see` da chamada, `whereSee` do `relationsConfig`, `see` do `relationsConfig` e, por fim, `"all"`.
-- Vale para toda operação que recebe um `where`: leituras, escritas, agregações, `softDelete`/`restore`, métodos dinâmicos e query builder. SQL puro não é afetado.
-- A relation não precisa ser carregada.
-- Relations to-one obrigatórias aceitam `whereSee`, mas não `see`: `relationsConfig: { author: { whereSee: "active" } }`.
-- Ele é somado ao filtro, mesmo que o filtro já use o campo de soft-delete: com `"active"`, `{ posts: { _some: { deletedAt: { not: null } } } }` não encontra nada. Use `whereSee: "all"` nessa chamada.
-- Filtros aninhados seguem o `relationsConfig` do repository da entidade dona de cada relation.
-- Tem as mesmas exigências, e lança o mesmo erro, que o `see` de uma relation carregada.
-- O `merge()` o aplica independentemente do `applyOnMerge`, já que ele só afeta qual registro é encontrado.
 
 ## Métodos atômicos e de agregação
 

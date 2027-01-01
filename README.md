@@ -13,18 +13,18 @@
 
 🇺🇸 You're reading the English version. [🇧🇷 Ler em português](./README.pt-BR.md)
 
-VSRepository is an **ORM-agnostic repository pattern library for TypeScript**. Inspired by **Spring Data JPA**, it provides a consistent abstraction layer with support for **derived query methods**, **query builders**, **native soft-delete**, **raw SQL query methods**, **atomic and aggregate operations** and **native ORM transactions**. All of this is powered by **adapters**, allowing VSRepository to work with different ORMs.
+VSRepository is an **ORM-agnostic repository pattern library for TypeScript**, inspired by **Spring Data JPA**. You write the repository once, and an **adapter** connects it to your ORM.
 
 VSRepository lets you create typed repositories with:
 
-- Automatic **base methods**: `find`, `findAndCount`, `findOne`, `findOneOrThrow`, `get`, `getOrThrow`, `save`, `create`, `createMany`, `update`, `updateMany`, `upsert`, `patch`, `merge`, `combine`, `delete`, `deleteMany`, `remove`, `count`, `exists`, `has`, plus atomic (`increment`, `decrement`, ...) and aggregate (`sum`, `max`, ...) methods
-- **Native soft-delete** with `@EnableSoftDelete`: `softDelete`, `softRemove`, `softDeleteMany`, `softDeleteManyReturning`, `restore`, `recover`, `restoreMany`, `restoreManyReturning`
-- **Dynamic methods** inferred from a `declare` field name via the `@DynamicMethod` decorator: `findOneByEmail`, `findByStatusPaginated`, `updateById`
-- **Raw SQL query methods** via the `@QueryMethod` decorator, parameterized `VSql` fragments for ad-hoc `query()` calls, and agnostic `?1`, `?2` placeholders
-- Ad-hoc **`select`/`relations`** per call
-- Strong **TypeScript** typing across the repository API
-- Native ORM **transactions**, shared across repositories
-- An **ORM-agnostic core** — the same repository class works with any `VSRepoAdapter` implementation
+- Ready-made **base methods**: CRUD, batch, atomic (`increment`) and aggregate (`sum`) operations
+- **Dynamic methods** created from their name, such as `findOneByEmail`
+- **Native soft-delete** with `@EnableSoftDelete`
+- **`select` and `relations`** on each call
+- **Query builders** for queries assembled at runtime
+- **Raw SQL** with `@QueryMethod` and placeholders that work on any database
+- Native ORM **transactions**, shared between repositories
+- An **ORM-agnostic core**: the same API with any adapter
 
 ---
 
@@ -42,16 +42,20 @@ npm i vsrepo@dev @vsrepo/prisma7-adapter@dev
 
 ## Basic usage
 
+> **New here?** Follow [Getting started](./docs/getting-started.md): from an empty folder to a working repository, with **Prisma 7** or **MikroORM 7**. To see a complete application, check out [VSRepoExample](https://github.com/VSRepository/VSRepoExample).
+
+The example below assumes a project that already has Prisma 7 set up, with a `User` model.
+
 ### Creating a repository
 
 ```typescript
 // src/repositories/user.repository.ts
 import { VSRepository, DynamicMethod } from "vsrepo";
-import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
-import prisma from "../configs/db";
-import type { User } from "../../generated/prisma/client";
+import { Prisma7Adapter, type Prisma7OrmTypes } from "@vsrepo/prisma7-adapter";
+import prisma from "../configs/db.js";
+import type { PrismaClient, User } from "../../generated/prisma/client.js";
 
-class UserRepository extends VSRepository<User, string> {
+class UserRepository extends VSRepository<User, string, Prisma7OrmTypes<PrismaClient>> {
     constructor() {
         super({
             adapter: new Prisma7Adapter(prisma, { modelName: "user", pkName: "id" }),
@@ -68,12 +72,22 @@ class UserRepository extends VSRepository<User, string> {
 export default new UserRepository();
 ```
 
+`VSRepository` takes three generics:
+
+| Generic    | In the example                  | What it is                                                                                         |
+| ---------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Entity`   | `User`                          | The type of the entity, used in filters, data and return values.                                   |
+| `PKType`   | `string`                        | The type of the primary key, used in methods such as `get(id)` and `remove(id)`.                   |
+| `OrmTypes` | `Prisma7OrmTypes<PrismaClient>` | The types of your ORM, exported by the adapter. On MikroORM, it is `MikroOrmTypes<EntityManager>`. |
+
+`OrmTypes` is optional, but without it `getDbClient()`, the transaction, `db` and `adapterOptions` are typed as `any`.
+
 > The core API (`VSRepository`, `VSRepoAdapter`, `DynamicMethod`, `QueryMethod`, `VSRepoError`, enums and types) is imported from the single `vsrepo` entry point. The concrete adapter comes from a **separate** package (`@vsrepo/*-adapter`). On Prisma 7, install the published [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter); on MikroORM 7, the published [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter).
 
 ### Using the repository
 
 ```typescript
-import userRepository from "./repositories/user.repository";
+import userRepository from "./repositories/user.repository.js";
 
 const user = await userRepository.save({
     name: "Joao",
@@ -97,24 +111,17 @@ The sections above (installation, basic usage) are the essentials to get you sta
 
 ### Guides
 
-| Guide                                                               | Covers                                                                                                                                                                      |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Adapter status](./docs/adapters.md)                                | Which ORM adapters exist today, what "ORM-agnostic by design" means in practice, and how to install, write or publish your own.                                             |
-| [Base methods, configuration & soft-delete](./docs/base-methods.md) | Constructor config, global configuration, the automatic CRUD methods, native soft-delete (`@EnableSoftDelete`), and the atomic/aggregate methods (`increment`, `sum`, ...). |
-| [`select` and `relations`](./docs/select-and-relations.md)          | Ad-hoc field selection and eager relation loading on any call, and `InferMethodReturn` to narrow the return type accordingly.                                               |
-| [Dynamic methods](./docs/dynamic-methods.md)                        | `findByEmail`-style methods parsed from a `declare`d method name: prefixes, field filters, logical operators, relation filters, ordering/pagination.                        |
-| [Query methods (raw SQL)](./docs/query-methods.md)                  | Raw SQL via `@QueryMethod`, parameterized `VSql` fragments and the agnostic `?1`/`?2` placeholders (`vsPlaceholders`).                                                      |
-| [Query builder](./docs/query-builder.md)                            | The fluent `createQueryBuilder()` API for queries assembled at runtime.                                                                                                     |
-| [Raw query builder](./docs/raw-query-builder.md)                    | The fluent `createRawQueryBuilder()` API for hand-written `SELECT` queries.                                                                                                 |
-| [Transactions](./docs/transactions.md)                              | Running several repositories against the same native ORM transaction.                                                                                                       |
-| [NestJS integration](./docs/nestjs.md)                              | The `@vsrepo/nestjs` module: registering the adapter once, injecting repositories, multiple databases and `@Transactional()`.                                               |
-| [Utility types](./docs/utility-types.md)                            | The exported helper types (`InferMethodType`, `InferMethodReturn`, `KeysOfType`, ...) and where each one is used.                                                           |
-| [Writing your own adapter](./docs/writing-an-adapter.md)            | What an adapter is responsible for, and how to implement the `VSRepoAdapter` contract for a new ORM or database.                                                            |
-| [Error handling](./docs/error-handling.md)                          | `VSRepoError`, `VSRepoErrorType`, and `VSRepoAdapterError`/`AdapterErrorCode`.                                                                                              |
-| [Logging](./docs/logging.md)                                        | `logLevel`, and the log format used by the repository and the query builder.                                                                                                |
-| [Contributing](./CONTRIBUTING.md)                                   | Repository layout, the key scripts, conventions and CI — plus the contribution flow itself (issues, pull requests, review).                                                 |
-| [Migrating from v2 to v3](./docs/migrating-from-v2-to-v3.md)        | Everything that changed between v2 and v3 — base methods, soft-delete, dynamic methods, query methods, adapters and requirements — as a step-by-step checklist.             |
-| [Migrating from v1 to v2](./docs/migrating-from-v1-to-v2.md)        | Everything that changed between v1 and v2 — API, config, renamed suffixes, removed features — in a single reference for migrating existing repositories.                    |
+The guides go from basic to advanced. To see what each one covers, check the [table of contents](./docs/README.md).
+
+| When                            | Guides                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start here**                  | [Getting started](./docs/getting-started.md) · [Adapter status](./docs/adapters.md)                                                                                                                                                                                                                                    |
+| **Everyday use**                | [Base methods](./docs/base-methods.md) · [Filters (`where`)](./docs/where.md) · [`select` and `relations`](./docs/select-and-relations.md) · [Dynamic methods](./docs/dynamic-methods.md) · [Soft-delete](./docs/soft-delete.md) · [Transactions](./docs/transactions.md) · [Error handling](./docs/error-handling.md) |
+| **Advanced queries and SQL**    | [Query builder](./docs/query-builder.md) · [Query methods (raw SQL)](./docs/query-methods.md) · [Raw query builder](./docs/raw-query-builder.md)                                                                                                                                                                       |
+| **Configuration and reference** | [Configuration](./docs/configuration.md) · [Logging](./docs/logging.md) · [NestJS integration](./docs/nestjs.md) · [Utility types](./docs/utility-types.md)                                                                                                                                                            |
+| **Creating adapters**           | [Writing your own adapter](./docs/writing-an-adapter.md)                                                                                                                                                                                                                                                               |
+| **Migration**                   | [Migrating from v2 to v3](./docs/migrating-from-v2-to-v3.md) · [Migrating from v1 to v2](./docs/migrating-from-v1-to-v2.md)                                                                                                                                                                                            |
+| **Contributing**                | [Contributing](./CONTRIBUTING.md)                                                                                                                                                                                                                                                                                      |
 
 ---
 
@@ -135,7 +142,8 @@ The full status and how to install each one: [Adapter status](./docs/adapters.md
 
 ## Requirements
 
-- Node.js 22+
+- Node.js 22.12+
+- In a CommonJS project with TypeScript, use `"module": "nodenext"` or `"node20"`
 - TypeScript, with **legacy/experimental decorators** enabled (required by `@DynamicMethod`/`@QueryMethod`):
 
 ```json

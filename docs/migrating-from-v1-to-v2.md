@@ -76,7 +76,7 @@ The `fbMode` option — which let v1's `findBy` return the first match instead o
 
 | v1 concept                                | v2 replacement                                                       | Current guide                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `setupVSRepo` / `DynamicRepository`       | `extends VSRepository<Entity, PKType, OrmTypes>`                     | [Base methods, configuration & soft-delete](./base-methods.md)                                      |
+| `setupVSRepo` / `DynamicRepository`       | `extends VSRepository<Entity, PKType, OrmTypes>`                     | [Base methods](./base-methods.md), [Configuration](./configuration.md)                              |
 | `methods: {...}` config                   | `@DynamicMethod()` decorator                                         | [Dynamic methods](./dynamic-methods.md)                                                             |
 | `options.select` / `options.include` raw  | `select` / `relations` per call                                      | [`select` and `relations`](./select-and-relations.md)                                               |
 | `showWorking: true`                       | `logLevel` + `logSlowThresholdMs`                                    | [Logging](./logging.md)                                                                             |
